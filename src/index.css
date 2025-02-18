@@ -33,7 +33,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-[#54A3FF4D] text-foreground;
+    @apply bg-[#54A3FFB3] text-foreground;
   }
 }
 

@@ -4,63 +4,13 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import RouteMap from "@/components/RouteMap";
-
-const mockDaysLocations = {
-  1: [
-    {
-      lat: 55.7539,
-      lng: 37.6208,
-      title: "Красная площадь",
-      address: "Нижний Новгород, Нижегородская наб.",
-      duration: "30 мин",
-      distance: "1.2км",
-      type: "walking"
-    },
-    {
-      lat: 55.7600,
-      lng: 37.6186,
-      title: "Большой театр",
-      address: "Нижний Новгород, Нижегородская наб.",
-      duration: "10 мин",
-      distance: "800м",
-      type: "walking"
-    },
-    {
-      lat: 55.7614,
-      lng: 37.6089,
-      title: "Цветной бульвар",
-      address: "Театральная пл — Цветной бульвар",
-      duration: "2 мин",
-      distance: "200м",
-      type: "bus"
-    },
-    {
-      lat: 55.7620,
-      lng: 37.6100,
-      title: "Ribs — три кухни мира",
-      address: "Нижний Новгород, пр-т Мира, 80",
-      duration: "3 мин",
-      distance: "250м",
-      type: "walking"
-    }
-  ],
-  2: [
-    { lat: 55.7525, lng: 37.6231, title: "Парк Зарядье" },
-    { lat: 55.7473, lng: 37.6051, title: "Третьяковская галерея" },
-    { lat: 55.7417, lng: 37.6179, title: "Музеон" }
-  ],
-  3: [
-    { lat: 55.7520, lng: 37.5856, title: "Московский зоопарк" },
-    { lat: 55.7578, lng: 37.5911, title: "Планетарий" },
-    { lat: 55.7631, lng: 37.5955, title: "Патриаршие пруды" }
-  ]
-};
+import { eventsByDay } from "@/data/tripData";
 
 const Route = () => {
   const [selectedDay, setSelectedDay] = useState(1);
   const [optimizedRoute, setOptimizedRoute] = useState(true);
 
-  const selectedDayLocations = mockDaysLocations[selectedDay as keyof typeof mockDaysLocations];
+  const selectedDayEvents = eventsByDay[selectedDay as keyof typeof eventsByDay];
 
   return (
     <div className="min-h-screen bg-[#F1F5FB]">
@@ -72,7 +22,7 @@ const Route = () => {
                 <ChevronLeft className="h-5 w-5" />
               </Button>
             </Link>
-            <h1 className="text-xl font-medium text-black">Москва</h1>
+            <h1 className="text-xl font-medium text-black">Барселона</h1>
           </div>
           <Button variant="ghost" size="icon" className="text-black">
             <Settings2 className="h-5 w-5" />
@@ -97,7 +47,15 @@ const Route = () => {
 
       <div className="h-[calc(100vh-8rem)]">
         <RouteMap 
-          locations={selectedDayLocations}
+          locations={selectedDayEvents.map(event => ({
+            lat: event.latitude,
+            lng: event.langitude,
+            title: event.name,
+            address: event.adress,
+            duration: "30 мин",
+            distance: "1.2 км",
+            type: "walking"
+          }))}
           selectedDay={selectedDay} 
         />
       </div>
@@ -105,14 +63,14 @@ const Route = () => {
       <div className="fixed bottom-0 left-0 right-0 bg-white">
         <div className="container mx-auto px-4 pt-4">
           <div className="flex gap-2 mb-4">
-            {[1, 2, 3].map((day) => (
+            {Object.keys(eventsByDay).map((day) => (
               <Button
                 key={day}
-                variant={selectedDay === day ? "default" : "outline"}
+                variant={selectedDay === Number(day) ? "default" : "outline"}
                 className={`flex-1 ${
-                  selectedDay === day ? "bg-[#FF7F51] text-white" : "text-[#8B8B8B]"
+                  selectedDay === Number(day) ? "bg-[#FF7F51] text-white" : "text-[#8B8B8B]"
                 }`}
-                onClick={() => setSelectedDay(day)}
+                onClick={() => setSelectedDay(Number(day))}
               >
                 {`${day.toString().padStart(2, '0')} день`}
               </Button>
@@ -165,30 +123,24 @@ const Route = () => {
           </div>
 
           <div className="max-h-60 overflow-y-auto pb-4">
-            {selectedDayLocations.map((location, index) => (
-              <div key={index} className="flex gap-3 py-2">
+            {selectedDayEvents.map((event, index) => (
+              <div key={event.id} className="flex gap-3 py-2">
                 <div className="flex flex-col items-center">
                   <div className="w-2 h-2 rounded-full bg-[#FF7F51]" />
-                  {index < selectedDayLocations.length - 1 && (
+                  {index < selectedDayEvents.length - 1 && (
                     <div className="w-0.5 h-full bg-gray-200" />
                   )}
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-medium">{location.distance}</span>
-                    {location.type === "walking" ? (
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                        <path d="M8 3L4 7L8 11L12 7L8 3Z" fill="#8B8B8B"/>
-                      </svg>
-                    ) : (
-                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                        <rect x="3" y="5" width="10" height="6" rx="1" fill="#8B8B8B"/>
-                      </svg>
-                    )}
-                    <span className="text-sm text-[#8B8B8B]">{location.duration}</span>
+                    <span className="text-sm font-medium">1.2 км</span>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <path d="M8 3L4 7L8 11L12 7L8 3Z" fill="#8B8B8B"/>
+                    </svg>
+                    <span className="text-sm text-[#8B8B8B]">30 мин</span>
                   </div>
-                  <h3 className="font-medium mb-1">{location.title}</h3>
-                  <p className="text-sm text-[#8B8B8B]">{location.address}</p>
+                  <h3 className="font-medium mb-1">{event.name}</h3>
+                  <p className="text-sm text-[#8B8B8B]">{event.adress}</p>
                 </div>
               </div>
             ))}

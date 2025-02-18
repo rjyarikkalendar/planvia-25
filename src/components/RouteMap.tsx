@@ -28,6 +28,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [directions, setDirections] = useState<google.maps.DirectionsResult[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [markerPositions, setMarkerPositions] = useState<google.maps.LatLng[]>([]);
 
   useEffect(() => {
     if (isLoaded && locations.length >= 2) {
@@ -57,6 +58,17 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
       Promise.all(routePromises).then((results) => {
         const validResults = results.filter(Boolean) as google.maps.DirectionsResult[];
         setDirections(validResults);
+
+        // Получаем позиции для маркеров из маршрута
+        const positions: google.maps.LatLng[] = [];
+        validResults.forEach((result, index) => {
+          const path = result.routes[0].overview_path;
+          if (index === 0) {
+            positions.push(path[0]); // Первая точка первого маршрута
+          }
+          positions.push(path[path.length - 1]); // Последняя точка каждого маршрута
+        });
+        setMarkerPositions(positions);
 
         if (onRouteUpdate) {
           const routeInfo = validResults.map(result => ({
@@ -104,10 +116,10 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
           fullscreenControl: false,
         }}
       >
-        {locations.map((location, index) => (
+        {markerPositions.map((position, index) => (
           <Marker
             key={index}
-            position={{ lat: location.lat, lng: location.lng }}
+            position={position}
             label={{
               text: (index + 1).toString(),
               color: "white",

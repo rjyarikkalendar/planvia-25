@@ -107,13 +107,21 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           fullscreenControl: false,
         }}
       >
-        {locations.map((location, index) => (
-          <Marker
-            key={index}
-            position={{ lat: location.lat, lng: location.lng }}
-            label={(index + 1).toString()}
-          />
-        ))}
+        {locations.length > 0 && (
+          <>
+            <Marker
+              position={{ lat: locations[0].lat, lng: locations[0].lng }}
+              label="A"
+            />
+            <Marker
+              position={{ 
+                lat: locations[locations.length - 1].lat, 
+                lng: locations[locations.length - 1].lng 
+              }}
+              label="B"
+            />
+          </>
+        )}
         
         {isLoaded && routeSegments[currentSegmentIndex] && (
           <DirectionsService

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { tripData } from "@/data/tripData";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
 
 const InitializePlaces = () => {
   const [isInitializing, setIsInitializing] = useState(false);
@@ -61,7 +63,20 @@ const InitializePlaces = () => {
     checkExistingPlaces();
   }, []);
 
-  return null; // Компонент не рендерит UI
+  return (
+    <div className="fixed bottom-4 right-4 z-50">
+      <Button 
+        variant="outline"
+        size="sm"
+        onClick={initializePlaces}
+        disabled={isInitializing}
+        className="bg-white shadow-md"
+      >
+        <RefreshCw className={`h-4 w-4 mr-2 ${isInitializing ? 'animate-spin' : ''}`} />
+        {isInitializing ? 'Обновление...' : 'Обновить места'}
+      </Button>
+    </div>
+  );
 };
 
 export default InitializePlaces;

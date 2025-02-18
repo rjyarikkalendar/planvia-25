@@ -27,10 +27,11 @@ interface RouteMapProps {
 const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [directions, setDirections] = useState<google.maps.DirectionsResult[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    if (locations.length >= 2) {
-      const directionsService = new google.maps.DirectionsService();
+    if (isLoaded && locations.length >= 2) {
+      const directionsService = new window.google.maps.DirectionsService();
       const routePromises = [];
 
       for (let i = 0; i < locations.length - 1; i++) {
@@ -66,7 +67,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
         }
       });
     }
-  }, [locations]);
+  }, [locations, isLoaded]);
 
   useEffect(() => {
     if (map && locations.length > 0) {
@@ -80,10 +81,12 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
+    setIsLoaded(true);
   }, []);
 
   const onUnmount = useCallback(() => {
     setMap(null);
+    setIsLoaded(false);
   }, []);
 
   return (

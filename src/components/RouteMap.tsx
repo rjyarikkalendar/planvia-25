@@ -7,9 +7,10 @@ const containerStyle = {
   height: '100%'
 };
 
+// Центр Барселоны
 const center = {
-  lat: 55.7558,
-  lng: 37.6173
+  lat: 41.3851,
+  lng: 2.1734
 };
 
 interface Location {
@@ -54,7 +55,16 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
     setIsLoaded(true);
-  }, []);
+
+    // Устанавливаем границы карты, чтобы вместить все маркеры
+    if (locations.length > 0) {
+      const bounds = new google.maps.LatLngBounds();
+      locations.forEach((location) => {
+        bounds.extend({ lat: location.lat, lng: location.lng });
+      });
+      map.fitBounds(bounds);
+    }
+  }, [locations]);
 
   const onUnmount = useCallback(() => {
     setMap(null);

@@ -2,15 +2,8 @@
 import { motion } from "framer-motion";
 import { Plus, Settings2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Event } from "@/data/tripData";
 import EventCard from "./EventCard";
-
-interface Event {
-  title: string;
-  subtitle?: string;
-  address: string;
-  description?: string;
-  image: string;
-}
 
 interface DayProps {
   day: {
@@ -51,8 +44,16 @@ const TripDay = ({ day }: DayProps) => {
       </div>
 
       <div className="space-y-3">
-        {day.events.map((event, index) => (
-          <EventCard key={index} event={event} />
+        {day.events.map((event) => (
+          <EventCard 
+            key={event.id} 
+            event={{
+              title: event.name,
+              subtitle: event.description,
+              address: event.adress,
+              image: event.images[0]
+            }} 
+          />
         ))}
       </div>
     </motion.div>

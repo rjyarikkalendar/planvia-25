@@ -167,35 +167,6 @@ const Route = () => {
           </div>
 
           <div className="h-full overflow-auto pb-4">
-            <div className="flex items-center gap-6 py-2 border-t border-gray-200">
-              <div className="flex items-center gap-2">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                  <path d="M13 4L7 10L13 16" stroke="#8B8B8B" strokeWidth="2"/>
-                </svg>
-                <span className="text-[#8B8B8B]">Ты</span>
-                <span className="text-[#8B8B8B]">4 км</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                  <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="#8B8B8B" strokeWidth="2"/>
-                </svg>
-                <span className="text-[#8B8B8B]">20 мин</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                  <path d="M15 15L5 5M5 5V15M5 5H15" stroke="#8B8B8B" strokeWidth="2"/>
-                </svg>
-                <span className="text-[#8B8B8B]">30 мин</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                  <circle cx="10" cy="10" r="7" stroke="#8B8B8B" strokeWidth="2"/>
-                  <path d="M10 6V10L13 13" stroke="#8B8B8B" strokeWidth="2"/>
-                </svg>
-                <span className="text-[#8B8B8B]">1 ч</span>
-              </div>
-            </div>
-
             <div className="space-y-2">
               {selectedDayEvents.map((event, index) => (
                 <div key={event.id} className="flex gap-3 py-2">
@@ -206,17 +177,18 @@ const Route = () => {
                     )}
                   </div>
                   <div className="flex-1">
+                    <h3 className="font-medium mb-1">{event.name}</h3>
+                    <p className="text-sm text-[#8B8B8B] mb-2">{event.adress}</p>
                     {index < selectedDayEvents.length - 1 && routeSegments[index] && (
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium">{routeSegments[index].distance}</span>
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                          <path d="M8 3L4 7L8 11L12 7L8 3Z" fill="#8B8B8B"/>
-                        </svg>
-                        <span className="text-sm text-[#8B8B8B]">{routeSegments[index].duration}</span>
+                      <div className="flex items-center gap-4 mt-3 mb-4">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium">{routeSegments[index].distance}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-[#8B8B8B]">{routeSegments[index].duration}</span>
+                        </div>
                       </div>
                     )}
-                    <h3 className="font-medium mb-1">{event.name}</h3>
-                    <p className="text-sm text-[#8B8B8B]">{event.adress}</p>
                   </div>
                 </div>
               ))}

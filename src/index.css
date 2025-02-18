@@ -54,20 +54,20 @@
 }
 
 /* Стили для индикатора вкладок */
-.tab-container {
+.tabs-wrapper {
+  @apply inline-flex relative;
+}
+
+.tabs-wrapper::after {
+  content: '';
+  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51]/30 rounded-full;
+}
+
+.tab-item {
   @apply relative;
 }
 
-.tab-container::after {
+.tab-item.active::after {
   content: '';
-  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51]/30 rounded-full;
-}
-
-.tab-indicator {
-  @apply relative;
-}
-
-.tab-indicator::after {
-  content: '';
-  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51] rounded-full;
+  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51] rounded-full;
 }

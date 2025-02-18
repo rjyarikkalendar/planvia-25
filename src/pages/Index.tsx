@@ -27,27 +27,39 @@ const Index = () => {
           </Button>
         </div>
         <div className="container mx-auto px-4 pb-3">
-          <div className="flex gap-4 tab-container">
-            <Link to="/" className="relative">
+          <div className="tabs-wrapper">
+            <Link 
+              to="/" 
+              className={cn(
+                "tab-item",
+                location.pathname === "/" && "active"
+              )}
+            >
               <Button
                 variant="link"
                 className={cn(
                   "px-0 font-medium",
                   location.pathname === "/" 
-                    ? "text-[#FF7F51] tab-indicator" 
+                    ? "text-[#FF7F51]" 
                     : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
                 )}
               >
                 План
               </Button>
             </Link>
-            <Link to="/route" className="relative">
+            <Link 
+              to="/route" 
+              className={cn(
+                "tab-item ml-4",
+                location.pathname === "/route" && "active"
+              )}
+            >
               <Button
                 variant="link"
                 className={cn(
                   "px-0 font-medium",
                   location.pathname === "/route" 
-                    ? "text-[#FF7F51] tab-indicator" 
+                    ? "text-[#FF7F51]" 
                     : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
                 )}
               >

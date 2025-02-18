@@ -1,6 +1,6 @@
 
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, Plus, Settings2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -9,10 +9,11 @@ import TripDay from "@/components/TripDay";
 import { eventsByDay } from "@/data/tripData";
 
 const Index = () => {
+  const location = useLocation();
   const days = Object.keys(eventsByDay).map(Number);
 
   return (
-    <div className="min-h-screen bg-[#F1F5FB]">
+    <div className="min-h-screen bg-[#54A3FF4D]">
       <header className="sticky top-0 z-50 bg-white shadow-sm">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -27,14 +28,25 @@ const Index = () => {
         </div>
         <div className="container mx-auto px-4 pb-3">
           <div className="flex gap-4">
-            <Button
-              variant="link"
-              className="text-[#FF7F51] border-b-2 border-[#FF7F51] px-0 font-medium"
-            >
-              План
-            </Button>
-            <Link to="/route">
-              <Button variant="link" className="text-[#8B8B8B] px-0 font-medium hover:text-[#FF7F51]">
+            <Link to="/" className="relative">
+              <Button
+                variant="link"
+                className={cn(
+                  "px-0 font-medium",
+                  location.pathname === "/" ? "text-[#FF7F51] tab-indicator" : "text-[#8B8B8B] hover:text-[#FF7F51]"
+                )}
+              >
+                План
+              </Button>
+            </Link>
+            <Link to="/route" className="relative">
+              <Button
+                variant="link"
+                className={cn(
+                  "px-0 font-medium",
+                  location.pathname === "/route" ? "text-[#FF7F51] tab-indicator" : "text-[#8B8B8B] hover:text-[#FF7F51]"
+                )}
+              >
                 Маршрут
               </Button>
             </Link>

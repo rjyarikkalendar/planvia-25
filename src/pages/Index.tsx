@@ -27,7 +27,7 @@ const Index = () => {
           </Button>
         </div>
         <div className="container mx-auto px-4 pb-3">
-          <div className="tabs-wrapper">
+          <nav className="tabs-wrapper">
             <Link 
               to="/" 
               className={cn(
@@ -66,7 +66,7 @@ const Index = () => {
                 Маршрут
               </Button>
             </Link>
-          </div>
+          </nav>
         </div>
       </header>
 

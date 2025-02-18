@@ -58,13 +58,14 @@
   @apply inline-flex relative;
 }
 
-.tabs-wrapper::after {
+.tabs-wrapper::before {
   content: '';
   @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51]/30 rounded-full;
+  z-index: 0;
 }
 
 .tab-item {
-  @apply relative;
+  @apply relative z-10;
 }
 
 .tab-item.active::after {

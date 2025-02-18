@@ -24,6 +24,27 @@ const isNearby = (lat1: number, lng1: number, lat2: number, lng2: number, tolera
   return Math.abs(lat1 - lat2) < tolerance && Math.abs(lng1 - lng2) < tolerance;
 };
 
+// Функция для обновления названия места
+const updatePlaceName = (existingName: string, newName: string): string => {
+  // Если названия идентичны, оставляем как есть
+  if (existingName === newName) {
+    return existingName;
+  }
+
+  // Проверяем, есть ли уже это название в скобках
+  if (existingName.includes(`(${newName})`)) {
+    return existingName;
+  }
+
+  // Если название уже содержит скобки, добавляем новое название, если его там нет
+  const existingNames = existingName.split('(').map(n => n.replace(')', '').trim());
+  if (!existingNames.includes(newName)) {
+    return `${existingName}(${newName})`;
+  }
+
+  return existingName;
+};
+
 serve(async (req) => {
   console.log('Received request:', req.method);
   
@@ -150,8 +171,8 @@ serve(async (req) => {
       const placeData = {
         google_place_id: place.place_id,
         name: existingPlace 
-          ? `${existingPlace.name}(${placeDetails.name})` // Добавляем новое название в скобках
-          : query, // Для нового места используем оригинальный запрос
+          ? updatePlaceName(existingPlace.name, placeDetails.name)
+          : query,
         address: placeDetails.formatted_address,
         latitude: placeDetails.geometry.location.lat,
         longitude: placeDetails.geometry.location.lng,
@@ -164,20 +185,25 @@ serve(async (req) => {
 
       let result;
       if (existingPlace) {
-        // Обновляем существующее место
-        const { data, error } = await supabase
-          .from('places')
-          .update(placeData)
-          .eq('id', existingPlace.id)
-          .select()
-          .single();
+        // Обновляем существующее место только если название изменилось
+        if (existingPlace.name !== placeData.name) {
+          const { data, error } = await supabase
+            .from('places')
+            .update(placeData)
+            .eq('id', existingPlace.id)
+            .select()
+            .single();
 
-        if (error) {
-          console.error('Error updating place:', error);
-          return null;
+          if (error) {
+            console.error('Error updating place:', error);
+            return null;
+          }
+          result = data;
+          console.log('Updated existing place:', placeData.name);
+        } else {
+          result = existingPlace;
+          console.log('Place name unchanged:', existingPlace.name);
         }
-        result = data;
-        console.log('Updated existing place:', placeData.name);
       } else {
         // Создаем новое место
         const { data, error } = await supabase

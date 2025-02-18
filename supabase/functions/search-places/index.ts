@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -25,21 +24,69 @@ const isNearby = (lat1: number, lng1: number, lat2: number, lng2: number, tolera
 };
 
 serve(async (req) => {
+  // Добавляем логирование для отслеживания входящих запросов
+  console.log('Received request:', req.method);
+  
+  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...corsHeaders,
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      }
+    });
+  }
+
+  // Добавляем дополнительную проверку метода
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+      status: 405,
+      headers: {
+        ...corsHeaders,
+        'Content-Type': 'application/json'
+      }
+    });
   }
 
   try {
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
-    const { queries } = await req.json()
+    
+    // Добавляем проверку тела запроса
+    let body;
+    try {
+      body = await req.json();
+    } catch (e) {
+      console.error('Error parsing request body:', e);
+      return new Response(
+        JSON.stringify({ error: 'Invalid JSON in request body' }),
+        { 
+          status: 400,
+          headers: { 
+            ...corsHeaders,
+            'Content-Type': 'application/json' 
+          } 
+        }
+      );
+    }
+    
+    const { queries } = body;
 
     if (!queries || !Array.isArray(queries)) {
-      throw new Error('Queries array is required')
+      return new Response(
+        JSON.stringify({ error: 'Queries array is required' }),
+        { 
+          status: 400,
+          headers: { 
+            ...corsHeaders,
+            'Content-Type': 'application/json' 
+          } 
+        }
+      );
     }
 
     console.log(`Processing ${queries.length} queries`);
-    const results = [];
-
+    
     // Обрабатываем все запросы параллельно
     const searchPromises = queries.map(async (searchQuery: SearchQuery) => {
       const { query, location } = searchQuery;

@@ -60,7 +60,4 @@ export const updatePlaces = async () => {
   }
 };
 
-// Вызываем функцию обновления прямо сейчас
-updatePlaces();
-
 export default updatePlaces;

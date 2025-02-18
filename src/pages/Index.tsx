@@ -2,12 +2,13 @@
 import { motion } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, Plus, Settings2 } from "lucide-react";
+import { ChevronLeft, Plus, Settings2, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
 import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
+import { updatePlaces } from "@/components/InitializePlaces";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -46,9 +47,19 @@ const Index = () => {
               {isLoading ? <Skeleton className="h-6 w-32" /> : tripPlan?.name}
             </h1>
           </div>
-          <Button variant="ghost" size="icon" className="text-black">
-            <Settings2 className="h-5 w-5" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="text-black"
+              onClick={updatePlaces}
+            >
+              <RefreshCw className="h-5 w-5" />
+            </Button>
+            <Button variant="ghost" size="icon" className="text-black">
+              <Settings2 className="h-5 w-5" />
+            </Button>
+          </div>
         </div>
         <div className="container mx-auto px-4 pb-3">
           <nav className="tabs-wrapper">

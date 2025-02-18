@@ -7,26 +7,29 @@ import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
 
 const mockData = {
-  city: "Нижний Новгород",
+  city: "Барселона",
   days: [
     {
       dayNumber: 1,
       events: [
         {
-          title: "Квест по Нижегородскому кремлю",
-          subtitle: "«Тайны красных стен»",
-          address: "Нижний Новгород, пр-кт Мира, 80",
-          image: "/lovable-uploads/03d4167a-cf05-47d6-8fda-bcb29e3dc858.png"
+          title: "Готический квартал",
+          subtitle: "Исторический центр Барселоны",
+          address: "Barri Gòtic, 08002",
+          description: "Готический квартал (Barri Gòtic) — исторический центр Барселоны...",
+          image: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Barri_G%C3%B2tic_de_Barcelona.jpg"
         },
         {
-          title: "Чкаловская лестница",
-          address: "Нижний Новгород, пр-кт Мира, 80",
-          image: "/lovable-uploads/8b93fd9a-835e-48dc-99e2-8e4f271c51f2.png"
+          title: "Кафедральный собор Барселоны",
+          address: "Pla de la Seu, s/n, 08002",
+          description: "Кафедральный собор Святого Креста и Святой Евлалии...",
+          image: "https://upload.wikimedia.org/wikipedia/commons/1/1e/Catedral_de_la_Santa_Creu_i_Santa_Eul%C3%A0lia.jpg"
         },
         {
-          title: "Ribs — три кухни мира",
-          address: "Нижний Новгород, пр-кт Мира, 80",
-          image: "/placeholder.svg"
+          title: "Храм Санта-Мария-дель-Пи",
+          address: "Plaça del Pi, 7, 08002",
+          description: "Базилика Санта-Мария-дель-Пи — готическая церковь XIV века...",
+          image: "https://upload.wikimedia.org/wikipedia/commons/9/9d/Santa_Maria_del_Pi_Barcelona.jpg"
         }
       ]
     },
@@ -34,14 +37,22 @@ const mockData = {
       dayNumber: 2,
       events: [
         {
-          title: "Ribs — три кухни мира",
-          address: "Нижний Новгород, пр-кт Мира, 80",
-          image: "/lovable-uploads/03d4167a-cf05-47d6-8fda-bcb29e3dc858.png"
+          title: "Дом Бальо",
+          address: "Passeig de Gràcia, 43, 08007",
+          description: "Дом Бальо — знаменитое здание, спроектированное Антонио Гауди...",
+          image: "https://upload.wikimedia.org/wikipedia/commons/a/a7/Casa_Batll%C3%B3_%28Barcelona%29.jpg"
         },
         {
-          title: "Чкаловская лестница",
-          address: "Нижний Новгород, пр-кт Мира, 80",
-          image: "/lovable-uploads/8b93fd9a-835e-48dc-99e2-8e4f271c51f2.png"
+          title: "Дом Мила",
+          address: "Passeig de Gràcia, 92, 08008",
+          description: "Дом Мила, также известный как Ла Педрера...",
+          image: "https://upload.wikimedia.org/wikipedia/commons/5/5a/Casa_Mil%C3%A0_%28La_Pedrera%29.jpg"
+        },
+        {
+          title: "Дом Висенс",
+          address: "Carrer de les Carolines, 20-26, 08012",
+          description: "Дом Висенс — первое значительное произведение Антонио Гауди...",
+          image: "https://upload.wikimedia.org/wikipedia/commons/3/3d/Casa_Vicens_%28Barcelona%29.jpg"
         }
       ]
     }

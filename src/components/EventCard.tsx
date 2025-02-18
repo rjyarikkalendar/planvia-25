@@ -7,6 +7,7 @@ interface EventProps {
     title: string;
     subtitle?: string;
     address: string;
+    description?: string;
     image: string;
   };
 }
@@ -16,22 +17,26 @@ const EventCard = ({ event }: EventProps) => {
     <motion.div
       whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
+      className="animate-fadeIn"
     >
       <Card className="overflow-hidden">
         <div className="flex gap-4 p-4">
-          <div className="w-20 h-20 flex-shrink-0">
+          <div className="w-24 h-24 flex-shrink-0">
             <img
               src={event.image}
               alt={event.title}
               className="w-full h-full object-cover rounded-lg"
             />
           </div>
-          <div className="flex flex-col justify-center">
-            <h3 className="font-medium text-base">{event.title}</h3>
+          <div className="flex flex-col justify-center flex-1 min-w-0">
+            <h3 className="font-medium text-base truncate">{event.title}</h3>
             {event.subtitle && (
-              <p className="text-sm text-gray-500">{event.subtitle}</p>
+              <p className="text-sm text-gray-500 truncate">{event.subtitle}</p>
             )}
-            <p className="text-sm text-gray-500">{event.address}</p>
+            {event.description && (
+              <p className="text-sm text-gray-500 line-clamp-2 mt-1">{event.description}</p>
+            )}
+            <p className="text-sm text-gray-500 truncate mt-1">{event.address}</p>
           </div>
         </div>
       </Card>

@@ -8,6 +8,7 @@ interface Event {
   title: string;
   subtitle?: string;
   address: string;
+  description?: string;
   image: string;
 }
 
@@ -20,7 +21,12 @@ interface DayProps {
 
 const TripDay = ({ day }: DayProps) => {
   return (
-    <div className="space-y-3">
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="space-y-3"
+    >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-2xl font-bold">{String(day.dayNumber).padStart(2, '0')}</span>
@@ -49,7 +55,7 @@ const TripDay = ({ day }: DayProps) => {
           <EventCard key={index} event={event} />
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 };
 

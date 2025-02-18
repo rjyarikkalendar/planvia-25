@@ -17,7 +17,7 @@ const Route = () => {
   const getBottomSheetHeight = () => {
     switch (bottomSheetState) {
       case 'expanded':
-        return 'calc(100vh - 80px)';  // Уменьшили высоту в развернутом состоянии
+        return 'calc(100vh - 125px)';  // 80px шапка + 15px отступ + 30px паддинги
       case 'partial':
         return '60vh';
       case 'minimal':
@@ -28,7 +28,7 @@ const Route = () => {
   const getMapHeight = () => {
     switch (bottomSheetState) {
       case 'expanded':
-        return '80px';  // Увеличили минимальную высоту карты
+        return '125px';  // Соответствует отступу сверху
       case 'partial':
         return '40vh';
       case 'minimal':
@@ -95,7 +95,7 @@ const Route = () => {
         variant="default"
         className="fixed left-1/2 transform -translate-x-1/2 z-30 bg-white text-black hover:bg-gray-100 shadow-md"
         style={{ 
-          bottom: bottomSheetState === 'expanded' ? 'calc(100vh - 100px)' : 
+          bottom: bottomSheetState === 'expanded' ? 'calc(100vh - 145px)' : 
                  bottomSheetState === 'partial' ? 'calc(60vh - 20px)' : '60px'
         }}
         onClick={toggleBottomSheet}

@@ -30,22 +30,22 @@ const TripDay = ({ day }: DayProps) => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-2xl font-bold text-black">{String(day.dayNumber).padStart(2, '0')}</span>
-          <span className="text-black/50">день</span>
+          <span className="text-[#8B8B8B]">день</span>
         </div>
         <div className="flex gap-2">
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            className="p-2 rounded-full hover:bg-[#54A3FF]/30"
+            className="p-2 rounded-full hover:bg-black/5"
           >
-            <Plus className="h-5 w-5 text-black/50" />
+            <Plus className="h-5 w-5 text-[#8B8B8B]" />
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            className="p-2 rounded-full hover:bg-[#54A3FF]/30"
+            className="p-2 rounded-full hover:bg-black/5"
           >
-            <Settings2 className="h-5 w-5 text-black/50" />
+            <Settings2 className="h-5 w-5 text-[#8B8B8B]" />
           </motion.button>
         </div>
       </div>

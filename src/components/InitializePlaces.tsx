@@ -1,6 +1,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 
 const placeQueries = [
   {
@@ -30,34 +31,53 @@ const placeQueries = [
 ];
 
 // Функция для обновления мест
-export const updatePlaces = async () => {
-  try {
-    console.log('Starting places update...');
-    
-    // Отправляем массив запросов в edge function
-    const { data: searchResult, error: searchError } = await supabase.functions.invoke('search-places', {
-      body: { queries: placeQueries }
-    });
+export const UpdatePlacesButton = () => {
+  const queryClient = useQueryClient();
 
-    if (searchError) {
-      console.error('Error searching places:', searchError);
+  const updatePlaces = async () => {
+    try {
+      console.log('Starting places update...');
+      
+      // Отправляем массив запросов в edge function
+      const { data: searchResult, error: searchError } = await supabase.functions.invoke('search-places', {
+        body: { queries: placeQueries }
+      });
+
+      if (searchError) {
+        console.error('Error searching places:', searchError);
+        toast.error('Ошибка при обновлении мест');
+        return;
+      }
+
+      if (!searchResult?.places?.length) {
+        console.warn('No places found');
+        toast.warning('Места не найдены');
+        return;
+      }
+
+      console.log('Places updated successfully:', searchResult.places);
+      
+      // Инвалидируем кеш, чтобы получить свежие данные
+      await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
+      
+      toast.success('Места успешно обновлены');
+      
+    } catch (error) {
+      console.error('Error updating places:', error);
       toast.error('Ошибка при обновлении мест');
-      return;
     }
+  };
 
-    if (!searchResult?.places?.length) {
-      console.warn('No places found');
-      toast.warning('Места не найдены');
-      return;
-    }
-
-    console.log('Places updated successfully:', searchResult.places);
-    toast.success('Места успешно обновлены');
-    
-  } catch (error) {
-    console.error('Error updating places:', error);
-    toast.error('Ошибка при обновлении мест');
-  }
+  return (
+    <Button 
+      variant="ghost" 
+      size="icon" 
+      className="text-black"
+      onClick={updatePlaces}
+    >
+      <RefreshCw className="h-5 w-5" />
+    </Button>
+  );
 };
 
-export default updatePlaces;
+export default UpdatePlacesButton;

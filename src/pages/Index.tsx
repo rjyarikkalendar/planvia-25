@@ -1,4 +1,3 @@
-
 import { motion } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -6,6 +5,7 @@ import { ChevronLeft, Plus, Settings2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
+import InitializePlaces from "@/components/InitializePlaces";
 import { eventsByDay } from "@/data/tripData";
 
 const Index = () => {
@@ -14,6 +14,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-[#D3E4FD1A]">
+      <InitializePlaces />
       <header className="sticky top-0 z-50 bg-white shadow-sm">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">

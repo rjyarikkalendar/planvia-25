@@ -59,14 +59,13 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
         const validResults = results.filter(Boolean) as google.maps.DirectionsResult[];
         setDirections(validResults);
 
-        // Получаем позиции для маркеров из маршрута
         const positions: google.maps.LatLng[] = [];
         validResults.forEach((result, index) => {
           const path = result.routes[0].overview_path;
           if (index === 0) {
-            positions.push(path[0]); // Первая точка первого маршрута
+            positions.push(path[0]);
           }
-          positions.push(path[path.length - 1]); // Последняя точка каждого маршрута
+          positions.push(path[path.length - 1]);
         });
         setMarkerPositions(positions);
 
@@ -110,10 +109,13 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
         onLoad={onLoad}
         onUnmount={onUnmount}
         options={{
-          zoomControl: true,
+          zoomControl: true, // Включаем кнопки зума (+/-)
           mapTypeControl: false,
           streetViewControl: false,
           fullscreenControl: false,
+          gestureHandling: 'greedy', // Включаем зум при скролле и мультитач
+          minZoom: 3, // Минимальный уровень зума
+          maxZoom: 20, // Максимальный уровень зума
         }}
       >
         {markerPositions.map((position, index) => (

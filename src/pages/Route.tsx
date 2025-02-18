@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import { ChevronLeft, Settings2, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
@@ -11,13 +12,14 @@ const Route = () => {
   const [selectedDay, setSelectedDay] = useState(1);
   const [optimizedRoute, setOptimizedRoute] = useState(true);
   const [bottomSheetState, setBottomSheetState] = useState<'expanded' | 'partial' | 'minimal'>('partial');
+  const location = useLocation();
 
   const selectedDayEvents = eventsByDay[selectedDay as keyof typeof eventsByDay];
 
   const getBottomSheetHeight = () => {
     switch (bottomSheetState) {
       case 'expanded':
-        return 'calc(100vh - 125px)';  // 80px шапка + 15px отступ + 30px паддинги
+        return 'calc(100vh - 125px)';
       case 'partial':
         return '60vh';
       case 'minimal':
@@ -28,7 +30,7 @@ const Route = () => {
   const getMapHeight = () => {
     switch (bottomSheetState) {
       case 'expanded':
-        return '125px';  // Соответствует отступу сверху
+        return '125px';
       case 'partial':
         return '40vh';
       case 'minimal':
@@ -60,19 +62,46 @@ const Route = () => {
           </Button>
         </div>
         <div className="container mx-auto px-4 pb-3">
-          <div className="flex gap-4">
-            <Link to="/">
-              <Button variant="link" className="text-[#8B8B8B] px-0 font-medium hover:text-[#FF7F51]">
+          <nav className="tabs-wrapper">
+            <Link 
+              to="/" 
+              className={cn(
+                "tab-item",
+                location.pathname === "/" && "active"
+              )}
+            >
+              <Button
+                variant="link"
+                className={cn(
+                  "px-0 font-medium",
+                  location.pathname === "/" 
+                    ? "text-[#FF7F51]" 
+                    : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
+                )}
+              >
                 План
               </Button>
             </Link>
-            <Button
-              variant="link"
-              className="text-[#FF7F51] border-b-2 border-[#FF7F51] px-0 font-medium"
+            <Link 
+              to="/route" 
+              className={cn(
+                "tab-item ml-4",
+                location.pathname === "/route" && "active"
+              )}
             >
-              Маршрут
-            </Button>
-          </div>
+              <Button
+                variant="link"
+                className={cn(
+                  "px-0 font-medium",
+                  location.pathname === "/route" 
+                    ? "text-[#FF7F51]" 
+                    : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
+                )}
+              >
+                Маршрут
+              </Button>
+            </Link>
+          </nav>
         </div>
       </header>
 

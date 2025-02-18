@@ -73,7 +73,7 @@ const Route = () => {
               <Button
                 variant="link"
                 className={cn(
-                  "px-0 font-medium",
+                  "px-0 font-medium no-underline hover:no-underline",
                   location.pathname === "/" 
                     ? "text-[#FF7F51]" 
                     : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
@@ -92,7 +92,7 @@ const Route = () => {
               <Button
                 variant="link"
                 className={cn(
-                  "px-0 font-medium",
+                  "px-0 font-medium no-underline hover:no-underline",
                   location.pathname === "/route" 
                     ? "text-[#FF7F51]" 
                     : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"

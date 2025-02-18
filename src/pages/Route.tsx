@@ -119,11 +119,7 @@ const Route = () => {
           locations={selectedDayEvents.map(event => ({
             lat: event.latitude,
             lng: event.langitude,
-            title: event.name,
-            address: event.adress,
-            duration: "30 мин",
-            distance: "1.2 км",
-            type: "walking"
+            title: event.name
           }))}
           selectedDay={selectedDay}
           onRouteUpdate={handleRouteUpdate}

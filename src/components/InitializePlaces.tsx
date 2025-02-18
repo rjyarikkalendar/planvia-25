@@ -12,32 +12,72 @@ const InitializePlaces = () => {
   const initializePlaces = async () => {
     setIsInitializing(true);
     try {
-      // Проходим по всем местам в tripData
-      for (const event of tripData.events) {
-        // Ищем место через Google Places API
-        const { data: searchResult, error: searchError } = await supabase.functions.invoke('search-places', {
-          body: {
-            query: `${event.name} ${event.adress}`,
-            location: {
-              lat: event.latitude,
-              lng: event.langitude
-            }
-          }
-        });
+      // Формируем массив запросов для всех мест
+      const queries = tripData.events.map(event => ({
+        query: `${event.name} ${event.adress}`,
+        location: {
+          lat: event.latitude,
+          lng: event.langitude
+        }
+      }));
 
-        if (searchError) {
-          console.error('Error searching place:', searchError);
-          toast.error(`Ошибка при поиске места ${event.name}`);
-          continue;
+      // Отправляем массив запросов
+      const { data: searchResult, error: searchError } = await supabase.functions.invoke('search-places', {
+        body: { queries }
+      });
+
+      if (searchError) {
+        console.error('Error searching places:', searchError);
+        toast.error('Ошибка при поиске мест');
+        return;
+      }
+
+      if (searchResult?.places?.length > 0) {
+        // Теперь привяжем места к плану
+        const tripPlan = tripData.plan;
+        
+        // Создаем план поездки, если он еще не существует
+        const { data: plan, error: planError } = await supabase
+          .from('trip_plans')
+          .upsert({
+            id: '11111111-1111-1111-1111-111111111111',
+            name: tripPlan.name,
+            description: 'Тестовый план поездки по Барселоне'
+          })
+          .select()
+          .single();
+
+        if (planError) {
+          console.error('Error creating trip plan:', planError);
+          toast.error('Ошибка при создании плана поездки');
+          return;
         }
 
-        if (searchResult?.places?.length > 0) {
-          console.log(`Place ${event.name} saved successfully`);
-          toast.success(`Место "${event.name}" сохранено`);
-        } else {
-          console.warn(`No places found for ${event.name}`);
-          toast.warning(`Место "${event.name}" не найдено`);
+        // Связываем места с планом
+        const planPlaces = searchResult.places.map((place: any, index: number) => ({
+          trip_plan_id: plan.id,
+          place_id: place.id,
+          day_number: index < 3 ? 1 : 2, // Первые 3 места - день 1, остальные - день 2
+          order_number: index < 3 ? index + 1 : index - 2 // Порядковый номер в дне
+        }));
+
+        const { error: linkError } = await supabase
+          .from('trip_plan_places')
+          .upsert(planPlaces, {
+            onConflict: 'trip_plan_id,place_id'
+          });
+
+        if (linkError) {
+          console.error('Error linking places to plan:', linkError);
+          toast.error('Ошибка при привязке мест к плану');
+          return;
         }
+
+        console.log('Places initialized successfully');
+        toast.success('Места успешно обновлены');
+      } else {
+        console.warn('No places found');
+        toast.warning('Места не найдены');
       }
     } catch (error) {
       console.error('Error initializing places:', error);

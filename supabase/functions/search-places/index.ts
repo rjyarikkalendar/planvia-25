@@ -83,8 +83,7 @@ serve(async (req) => {
       const { data, error } = await supabase
         .from('places')
         .upsert(placeData, {
-          onConflict: 'google_place_id',
-          returning: 'representation'
+          onConflict: 'google_place_id'
         })
 
       if (error) {
@@ -93,7 +92,7 @@ serve(async (req) => {
       }
 
       console.log('Successfully saved place:', placeDetails.name, 'with', photoUrls.length, 'photos');
-      return data[0]
+      return placeData // Возвращаем сохраненные данные напрямую
     }))
 
     // Фильтруем null значения и возвращаем результат

@@ -45,7 +45,7 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
   );
 
   return (
-    <LoadScript googleMapsApiKey="YOUR_GOOGLE_MAPS_API_KEY">
+    <LoadScript googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec">
       <GoogleMap
         mapContainerStyle={containerStyle}
         center={center}

@@ -1,16 +1,48 @@
 
 import { useState } from 'react';
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { ChevronLeft, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import RouteMap from "@/components/RouteMap";
 
 const mockDaysLocations = {
   1: [
-    { lat: 55.7539, lng: 37.6208, title: "Красная площадь" },
-    { lat: 55.7600, lng: 37.6186, title: "Большой театр" },
-    { lat: 55.7614, lng: 37.6089, title: "Цветной бульвар" }
+    {
+      lat: 55.7539,
+      lng: 37.6208,
+      title: "Красная площадь",
+      address: "Нижний Новгород, Нижегородская наб.",
+      duration: "30 мин",
+      distance: "1.2км",
+      type: "walking"
+    },
+    {
+      lat: 55.7600,
+      lng: 37.6186,
+      title: "Большой театр",
+      address: "Нижний Новгород, Нижегородская наб.",
+      duration: "10 мин",
+      distance: "800м",
+      type: "walking"
+    },
+    {
+      lat: 55.7614,
+      lng: 37.6089,
+      title: "Цветной бульвар",
+      address: "Театральная пл — Цветной бульвар",
+      duration: "2 мин",
+      distance: "200м",
+      type: "bus"
+    },
+    {
+      lat: 55.7620,
+      lng: 37.6100,
+      title: "Ribs — три кухни мира",
+      address: "Нижний Новгород, пр-т Мира, 80",
+      duration: "3 мин",
+      distance: "250м",
+      type: "walking"
+    }
   ],
   2: [
     { lat: 55.7525, lng: 37.6231, title: "Парк Зарядье" },
@@ -26,6 +58,9 @@ const mockDaysLocations = {
 
 const Route = () => {
   const [selectedDay, setSelectedDay] = useState(1);
+  const [optimizedRoute, setOptimizedRoute] = useState(true);
+
+  const selectedDayLocations = mockDaysLocations[selectedDay as keyof typeof mockDaysLocations];
 
   return (
     <div className="min-h-screen bg-[#F1F5FB]">
@@ -62,25 +97,102 @@ const Route = () => {
 
       <div className="h-[calc(100vh-8rem)]">
         <RouteMap 
-          locations={mockDaysLocations[selectedDay as keyof typeof mockDaysLocations]} 
+          locations={selectedDayLocations}
           selectedDay={selectedDay} 
         />
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 bg-white p-4">
-        <div className="flex gap-2 mb-4">
-          {[1, 2, 3].map((day) => (
-            <Button
-              key={day}
-              variant={selectedDay === day ? "default" : "outline"}
-              className={`flex-1 ${
-                selectedDay === day ? "bg-[#FF7F51] text-white" : "text-[#8B8B8B]"
-              }`}
-              onClick={() => setSelectedDay(day)}
-            >
-              {`${day.toString().padStart(2, '0')} день`}
-            </Button>
-          ))}
+      <div className="fixed bottom-0 left-0 right-0 bg-white">
+        <div className="container mx-auto px-4 pt-4">
+          <div className="flex gap-2 mb-4">
+            {[1, 2, 3].map((day) => (
+              <Button
+                key={day}
+                variant={selectedDay === day ? "default" : "outline"}
+                className={`flex-1 ${
+                  selectedDay === day ? "bg-[#FF7F51] text-white" : "text-[#8B8B8B]"
+                }`}
+                onClick={() => setSelectedDay(day)}
+              >
+                {`${day.toString().padStart(2, '0')} день`}
+              </Button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-6 py-2 border-t border-gray-200">
+            <div className="flex items-center gap-2">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M13 4L7 10L13 16" stroke="#8B8B8B" strokeWidth="2"/>
+              </svg>
+              <span className="text-[#8B8B8B]">Ты</span>
+              <span className="text-[#8B8B8B]">4 км</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="#8B8B8B" strokeWidth="2"/>
+              </svg>
+              <span className="text-[#8B8B8B]">20 мин</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M15 15L5 5M5 5V15M5 5H15" stroke="#8B8B8B" strokeWidth="2"/>
+              </svg>
+              <span className="text-[#8B8B8B]">30 мин</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="7" stroke="#8B8B8B" strokeWidth="2"/>
+                <path d="M10 6V10L13 13" stroke="#8B8B8B" strokeWidth="2"/>
+              </svg>
+              <span className="text-[#8B8B8B]">1 ч</span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between py-2 border-t border-gray-200">
+            <div className="flex items-center gap-2">
+              <div className="h-4 w-4 rounded-full bg-[#FF7F51]" />
+              <span className="text-sm text-[#8B8B8B]">Оптимальный маршрут</span>
+            </div>
+            <div className="w-11 h-6 rounded-full bg-[#FF7F51] relative">
+              <div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full" />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 py-2 border-t border-gray-200">
+            <div className="h-4 w-4 rounded-full border-2 border-[#8B8B8B]" />
+            <span className="text-sm text-[#8B8B8B]">Мое местоположение</span>
+            <span className="text-xs text-[#8B8B8B]">(построить маршрут от меня)</span>
+          </div>
+
+          <div className="max-h-60 overflow-y-auto pb-4">
+            {selectedDayLocations.map((location, index) => (
+              <div key={index} className="flex gap-3 py-2">
+                <div className="flex flex-col items-center">
+                  <div className="w-2 h-2 rounded-full bg-[#FF7F51]" />
+                  {index < selectedDayLocations.length - 1 && (
+                    <div className="w-0.5 h-full bg-gray-200" />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-sm font-medium">{location.distance}</span>
+                    {location.type === "walking" ? (
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path d="M8 3L4 7L8 11L12 7L8 3Z" fill="#8B8B8B"/>
+                      </svg>
+                    ) : (
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <rect x="3" y="5" width="10" height="6" rx="1" fill="#8B8B8B"/>
+                      </svg>
+                    )}
+                    <span className="text-sm text-[#8B8B8B]">{location.duration}</span>
+                  </div>
+                  <h3 className="font-medium mb-1">{location.title}</h3>
+                  <p className="text-sm text-[#8B8B8B]">{location.address}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

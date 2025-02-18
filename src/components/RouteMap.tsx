@@ -30,6 +30,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [markerPositions, setMarkerPositions] = useState<google.maps.LatLng[]>([]);
   const prevDayRef = useRef(selectedDay);
+  const initialLoadRef = useRef(true);
 
   // Функция для центрирования карты на текущих локациях
   const centerMapOnLocations = useCallback(() => {
@@ -42,10 +43,11 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
     }
   }, [map, locations]);
 
-  // Эффект для отслеживания изменения дня
+  // Эффект для отслеживания изменения дня и начальной загрузки
   useEffect(() => {
-    if (prevDayRef.current !== selectedDay && isLoaded) {
+    if (isLoaded && (prevDayRef.current !== selectedDay || initialLoadRef.current)) {
       centerMapOnLocations();
+      initialLoadRef.current = false;
     }
     prevDayRef.current = selectedDay;
   }, [selectedDay, isLoaded, centerMapOnLocations]);

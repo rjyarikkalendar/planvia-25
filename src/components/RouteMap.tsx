@@ -34,7 +34,6 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [routeSegments, setRouteSegments] = useState<RouteSegment[]>([]);
-  const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
 
   // Создаем пары точек для маршрутов
   useEffect(() => {
@@ -48,7 +47,6 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
         });
       }
       setRouteSegments(segments);
-      setCurrentSegmentIndex(0);
     }
   }, [locations]);
 
@@ -72,24 +70,19 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
   }, []);
 
   const directionsCallback = useCallback(
-    (result: google.maps.DirectionsResult | null, status: google.maps.DirectionsStatus) => {
+    (result: google.maps.DirectionsResult | null, status: google.maps.DirectionsStatus, segmentIndex: number) => {
       if (status === 'OK' && result) {
         setRouteSegments(prevSegments => {
           const newSegments = [...prevSegments];
-          newSegments[currentSegmentIndex] = {
-            ...newSegments[currentSegmentIndex],
+          newSegments[segmentIndex] = {
+            ...newSegments[segmentIndex],
             directions: result
           };
           return newSegments;
         });
-
-        // Переходим к следующему сегменту
-        if (currentSegmentIndex < routeSegments.length - 1) {
-          setCurrentSegmentIndex(prev => prev + 1);
-        }
       }
     },
-    [currentSegmentIndex]
+    []
   );
 
   return (
@@ -115,27 +108,28 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           />
         ))}
         
-        {isLoaded && routeSegments[currentSegmentIndex] && (
+        {isLoaded && routeSegments.map((segment, index) => (
           <DirectionsService
+            key={`directions-service-${index}`}
             options={{
               destination: { 
-                lat: routeSegments[currentSegmentIndex].destination.lat, 
-                lng: routeSegments[currentSegmentIndex].destination.lng 
+                lat: segment.destination.lat, 
+                lng: segment.destination.lng 
               },
               origin: { 
-                lat: routeSegments[currentSegmentIndex].origin.lat, 
-                lng: routeSegments[currentSegmentIndex].origin.lng 
+                lat: segment.origin.lat, 
+                lng: segment.origin.lng 
               },
               travelMode: google.maps.TravelMode.WALKING
             }}
-            callback={directionsCallback}
+            callback={(result, status) => directionsCallback(result, status, index)}
           />
-        )}
+        ))}
         
         {routeSegments.map((segment, index) => 
           segment.directions && (
             <DirectionsRenderer
-              key={index}
+              key={`directions-renderer-${index}`}
               directions={segment.directions}
               options={{
                 suppressMarkers: true,

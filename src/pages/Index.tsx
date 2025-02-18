@@ -1,3 +1,4 @@
+
 import { motion } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -6,10 +7,32 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
 import InitializePlaces from "@/components/InitializePlaces";
-import { eventsByDay } from "@/data/tripData";
+import { useTripPlan } from "@/hooks/useTripPlan";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
 const Index = () => {
   const location = useLocation();
+  const { data: tripPlan, isLoading, error } = useTripPlan(DEMO_TRIP_ID);
+
+  // Группируем места по дням
+  const eventsByDay = tripPlan?.places.reduce((acc, place) => {
+    if (!acc[place.day_number]) {
+      acc[place.day_number] = [];
+    }
+    acc[place.day_number].push({
+      id: place.id,
+      name: place.place.name,
+      description: '',
+      adress: place.place.address,
+      images: place.place.photos || [],
+      latitude: place.place.latitude,
+      langitude: place.place.longitude,
+    });
+    return acc;
+  }, {} as Record<number, any[]>) || {};
+
   const days = Object.keys(eventsByDay).map(Number);
 
   return (
@@ -21,7 +44,9 @@ const Index = () => {
             <Button variant="ghost" size="icon" className="text-black">
               <ChevronLeft className="h-5 w-5" />
             </Button>
-            <h1 className="text-xl font-medium text-black">Барселона</h1>
+            <h1 className="text-xl font-medium text-black">
+              {isLoading ? <Skeleton className="h-6 w-32" /> : tripPlan?.name}
+            </h1>
           </div>
           <Button variant="ghost" size="icon" className="text-black">
             <Settings2 className="h-5 w-5" />
@@ -72,26 +97,56 @@ const Index = () => {
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-6">
-        {days.map((day) => (
-          <TripDay 
-            key={day} 
-            day={{
-              dayNumber: day,
-              events: eventsByDay[day as keyof typeof eventsByDay]
-            }} 
-          />
-        ))}
-        
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="w-full"
-        >
-          <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-[#FF7F51] transition-colors bg-white shadow-sm">
-            <Plus className="h-5 w-5" />
-            <span className="font-medium">Добавить день</span>
+        {isLoading ? (
+          Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-8 w-8" />
+                <Skeleton className="h-6 w-16" />
+              </div>
+              <div className="space-y-3">
+                {Array.from({ length: 2 }).map((_, cardIndex) => (
+                  <Card key={cardIndex} className="p-4">
+                    <div className="flex gap-4">
+                      <Skeleton className="w-20 h-20" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-5 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          ))
+        ) : error ? (
+          <Card className="p-4 text-center text-red-500">
+            Произошла ошибка при загрузке данных
           </Card>
-        </motion.button>
+        ) : (
+          <>
+            {days.map((day) => (
+              <TripDay 
+                key={day} 
+                day={{
+                  dayNumber: day,
+                  events: eventsByDay[day]
+                }} 
+              />
+            ))}
+            
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="w-full"
+            >
+              <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-[#FF7F51] transition-colors bg-white shadow-sm">
+                <Plus className="h-5 w-5" />
+                <span className="font-medium">Добавить день</span>
+              </Card>
+            </motion.button>
+          </>
+        )}
       </main>
     </div>
   );

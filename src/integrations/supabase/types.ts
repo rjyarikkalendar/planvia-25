@@ -57,6 +57,72 @@ export type Database = {
         }
         Relationships: []
       }
+      trip_plan_places: {
+        Row: {
+          created_at: string | null
+          day_number: number
+          id: string
+          order_number: number
+          place_id: string | null
+          trip_plan_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          day_number: number
+          id?: string
+          order_number: number
+          place_id?: string | null
+          trip_plan_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          day_number?: number
+          id?: string
+          order_number?: number
+          place_id?: string | null
+          trip_plan_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_plan_places_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_plan_places_trip_plan_id_fkey"
+            columns: ["trip_plan_id"]
+            isOneToOne: false
+            referencedRelation: "trip_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_plans: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

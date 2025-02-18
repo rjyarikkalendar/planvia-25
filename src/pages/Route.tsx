@@ -1,70 +1,43 @@
-import { useState } from 'react';
-import { Link, useLocation } from "react-router-dom";
-import { cn } from "@/lib/utils";
-import { ChevronLeft, Settings2, ChevronUp, ChevronDown } from "lucide-react";
+
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
+import { ChevronLeft, Settings2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import RouteMap from "@/components/RouteMap";
-import { eventsByDay } from "@/data/tripData";
+import { useTripPlan } from "@/hooks/useTripPlan";
+import { Skeleton } from "@/components/ui/skeleton";
 
-interface RouteInfo {
-  distance: string;
-  duration: string;
-}
+const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
-const Route = () => {
+const RouteView = () => {
   const [selectedDay, setSelectedDay] = useState(1);
-  const [optimizedRoute, setOptimizedRoute] = useState(true);
-  const [bottomSheetState, setBottomSheetState] = useState<'expanded' | 'partial' | 'minimal'>('partial');
-  const [routeSegments, setRouteSegments] = useState<RouteInfo[]>([]);
-  const location = useLocation();
+  const [routeInfo, setRouteInfo] = useState<Array<{ distance: string; duration: string }>>([]);
+  const { data: tripPlan, isLoading } = useTripPlan(DEMO_TRIP_ID);
 
-  const selectedDayEvents = eventsByDay[selectedDay as keyof typeof eventsByDay];
+  // Фильтруем места для выбранного дня
+  const selectedDayPlaces = tripPlan?.places
+    .filter(place => place.day_number === selectedDay)
+    .map(place => ({
+      lat: place.place.latitude,
+      lng: place.place.longitude,
+      title: place.place.name
+    })) || [];
 
-  const getBottomSheetHeight = () => {
-    switch (bottomSheetState) {
-      case 'expanded':
-        return 'calc(100vh - 125px)';
-      case 'partial':
-        return '60vh';
-      case 'minimal':
-        return '80px';
-    }
-  };
-
-  const getMapHeight = () => {
-    switch (bottomSheetState) {
-      case 'expanded':
-        return '125px';
-      case 'partial':
-        return '40vh';
-      case 'minimal':
-        return 'calc(100vh - 80px)';
-    }
-  };
-
-  const toggleBottomSheet = () => {
-    const states: ('expanded' | 'partial' | 'minimal')[] = ['expanded', 'partial', 'minimal'];
-    const currentIndex = states.indexOf(bottomSheetState);
-    const nextIndex = (currentIndex + 1) % states.length;
-    setBottomSheetState(states[nextIndex]);
-  };
-
-  const handleRouteUpdate = (routes: RouteInfo[]) => {
-    setRouteSegments(routes);
-  };
+  const days = tripPlan ? [...new Set(tripPlan.places.map(p => p.day_number))].sort() : [];
 
   return (
-    <div className="min-h-screen bg-[#F1F5FB]">
+    <div className="h-screen flex flex-col">
       <header className="sticky top-0 z-50 bg-white shadow-sm">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link to="/">
-              <Button variant="ghost" size="icon" className="text-black">
-                <ChevronLeft className="h-5 w-5" />
-              </Button>
-            </Link>
-            <h1 className="text-xl font-medium text-black">Барселона</h1>
+            <Button variant="ghost" size="icon" className="text-black">
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            <h1 className="text-xl font-medium text-black">
+              {isLoading ? <Skeleton className="h-6 w-32" /> : tripPlan?.name}
+            </h1>
           </div>
           <Button variant="ghost" size="icon" className="text-black">
             <Settings2 className="h-5 w-5" />
@@ -74,38 +47,22 @@ const Route = () => {
           <nav className="tabs-wrapper">
             <Link 
               to="/" 
-              className={cn(
-                "tab-item",
-                location.pathname === "/" && "active"
-              )}
+              className="tab-item"
             >
               <Button
                 variant="link"
-                className={cn(
-                  "px-0 font-medium no-underline hover:no-underline",
-                  location.pathname === "/" 
-                    ? "text-[#FF7F51]" 
-                    : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
-                )}
+                className="px-0 font-medium no-underline hover:no-underline text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
               >
                 План
               </Button>
             </Link>
             <Link 
               to="/route" 
-              className={cn(
-                "tab-item ml-4",
-                location.pathname === "/route" && "active"
-              )}
+              className="tab-item ml-4 active"
             >
               <Button
                 variant="link"
-                className={cn(
-                  "px-0 font-medium no-underline hover:no-underline",
-                  location.pathname === "/route" 
-                    ? "text-[#FF7F51]" 
-                    : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
-                )}
+                className="px-0 font-medium no-underline hover:no-underline text-[#FF7F51]"
               >
                 Маршрут
               </Button>
@@ -114,90 +71,66 @@ const Route = () => {
         </div>
       </header>
 
-      <div style={{ height: getMapHeight() }} className="transition-all duration-300">
-        <RouteMap 
-          locations={selectedDayEvents.map(event => ({
-            lat: event.latitude,
-            lng: event.langitude,
-            title: event.name
-          }))}
-          selectedDay={selectedDay}
-          onRouteUpdate={handleRouteUpdate}
-        />
-      </div>
-
-      <Button
-        variant="default"
-        className="fixed left-1/2 transform -translate-x-1/2 z-30 bg-white text-black hover:bg-gray-100 shadow-md"
-        style={{ 
-          bottom: bottomSheetState === 'expanded' ? 'calc(100vh - 145px)' : 
-                 bottomSheetState === 'partial' ? 'calc(60vh - 20px)' : '60px'
-        }}
-        onClick={toggleBottomSheet}
-      >
-        <span className="mr-2">Детали маршрута</span>
-        {bottomSheetState === 'minimal' ? (
-          <ChevronUp className="h-4 w-4" />
-        ) : (
-          <ChevronDown className="h-4 w-4" />
-        )}
-      </Button>
-
-      <motion.div 
-        className="fixed bottom-0 left-0 right-0 bg-white rounded-t-xl shadow-lg z-20"
-        style={{ 
-          height: getBottomSheetHeight(),
-          transition: 'height 0.3s ease-in-out'
-        }}
-      >
-        <div className="container mx-auto px-4 pt-4 h-full overflow-hidden">
-          <div className="flex gap-2 mb-4">
-            {Object.keys(eventsByDay).map((day) => (
-              <Button
-                key={day}
-                variant={selectedDay === Number(day) ? "default" : "outline"}
-                className={`flex-1 ${
-                  selectedDay === Number(day) ? "bg-[#FF7F51] text-white" : "text-[#8B8B8B]"
-                }`}
-                onClick={() => setSelectedDay(Number(day))}
-              >
-                {`${day.toString().padStart(2, '0')} день`}
-              </Button>
-            ))}
-          </div>
-
-          <div className="h-full overflow-auto pb-4">
-            <div className="space-y-2">
-              {selectedDayEvents.map((event, index) => (
-                <div key={event.id} className="flex gap-3 py-2">
-                  <div className="flex flex-col items-center">
-                    <div className="w-2 h-2 rounded-full bg-[#FF7F51]" />
-                    {index < selectedDayEvents.length - 1 && (
-                      <div className="w-0.5 h-full bg-gray-200" />
+      <div className="flex-1 grid grid-cols-1 md:grid-cols-[300px,1fr]">
+        <div className="p-4 space-y-4 overflow-auto bg-white shadow-sm">
+          <div className="space-y-2">
+            <h2 className="text-lg font-medium text-[#8B8B8B]">День</h2>
+            <div className="flex flex-wrap gap-2">
+              {isLoading ? (
+                Array.from({ length: 3 }).map((_, index) => (
+                  <Skeleton key={index} className="h-10 w-10" />
+                ))
+              ) : (
+                days.map((day) => (
+                  <Button
+                    key={day}
+                    variant={selectedDay === day ? "default" : "outline"}
+                    className={cn(
+                      "h-10 w-10",
+                      selectedDay === day && "bg-[#FF7F51] text-white hover:bg-[#FF7F51]/90"
                     )}
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-medium mb-1">{event.name}</h3>
-                    <p className="text-sm text-[#8B8B8B] mb-2">{event.adress}</p>
-                    {index < selectedDayEvents.length - 1 && routeSegments[index] && (
-                      <div className="flex items-center gap-4 mt-3 mb-4">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium">{routeSegments[index].distance}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-[#8B8B8B]">{routeSegments[index].duration}</span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+                    onClick={() => setSelectedDay(day)}
+                  >
+                    {day}
+                  </Button>
+                ))
+              )}
             </div>
           </div>
+
+          <div className="space-y-3">
+            {isLoading ? (
+              Array.from({ length: 3 }).map((_, index) => (
+                <Card key={index} className="p-4">
+                  <Skeleton className="h-4 w-3/4 mb-2" />
+                  <Skeleton className="h-4 w-1/2" />
+                </Card>
+              ))
+            ) : (
+              selectedDayPlaces.map((place, index) => (
+                <Card key={index} className="p-4">
+                  <h3 className="font-medium">{place.title}</h3>
+                  {index < routeInfo.length && (
+                    <p className="text-sm text-[#8B8B8B]">
+                      {routeInfo[index].distance} • {routeInfo[index].duration}
+                    </p>
+                  )}
+                </Card>
+              ))
+            )}
+          </div>
         </div>
-      </motion.div>
+
+        <div className="relative">
+          <RouteMap
+            locations={selectedDayPlaces}
+            selectedDay={selectedDay}
+            onRouteUpdate={setRouteInfo}
+          />
+        </div>
+      </div>
     </div>
   );
 };
 
-export default Route;
+export default RouteView;

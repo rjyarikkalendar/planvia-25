@@ -1,5 +1,5 @@
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { GoogleMap, LoadScript, Marker, DirectionsService, DirectionsRenderer } from "@react-google-maps/api";
 
 const containerStyle = {
@@ -29,6 +29,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
   const [directions, setDirections] = useState<google.maps.DirectionsResult[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [markerPositions, setMarkerPositions] = useState<google.maps.LatLng[]>([]);
+  const prevDayRef = useRef(selectedDay);
 
   useEffect(() => {
     if (isLoaded && locations.length >= 2) {
@@ -76,19 +77,23 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
           }));
           onRouteUpdate(routeInfo);
         }
-      });
-    }
-  }, [locations, isLoaded]);
 
-  useEffect(() => {
-    if (map && locations.length > 0) {
-      const bounds = new window.google.maps.LatLngBounds();
-      locations.forEach((location) => {
-        bounds.extend({ lat: location.lat, lng: location.lng });
+        // Центрируем карту только если изменился день
+        if (prevDayRef.current !== selectedDay && map) {
+          const bounds = new window.google.maps.LatLngBounds();
+          positions.forEach(position => {
+            bounds.extend(position);
+          });
+          map.fitBounds(bounds);
+        }
       });
-      map.fitBounds(bounds);
     }
-  }, [map, locations, selectedDay]);
+  }, [locations, isLoaded, selectedDay]);
+
+  // Обновляем ref при изменении selectedDay
+  useEffect(() => {
+    prevDayRef.current = selectedDay;
+  }, [selectedDay]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
@@ -109,13 +114,13 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
         onLoad={onLoad}
         onUnmount={onUnmount}
         options={{
-          zoomControl: true, // Включаем кнопки зума (+/-)
+          zoomControl: true,
           mapTypeControl: false,
           streetViewControl: false,
           fullscreenControl: false,
-          gestureHandling: 'greedy', // Включаем зум при скролле и мультитач
-          minZoom: 3, // Минимальный уровень зума
-          maxZoom: 20, // Максимальный уровень зума
+          gestureHandling: 'greedy',
+          minZoom: 3,
+          maxZoom: 20,
         }}
       >
         {markerPositions.map((position, index) => (

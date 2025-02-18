@@ -35,6 +35,7 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [routeSegments, setRouteSegments] = useState<RouteSegment[]>([]);
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
+  const [routePoints, setRoutePoints] = useState<google.maps.LatLng[]>([]);
 
   // Создаем пары точек для маршрутов
   useEffect(() => {
@@ -49,6 +50,7 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
       }
       setRouteSegments(segments);
       setCurrentSegmentIndex(0);
+      setRoutePoints([]);
     }
   }, [locations]);
 
@@ -83,6 +85,13 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           return newSegments;
         });
 
+        // Получаем точки маршрута для маркеров
+        if (result.routes[0]?.legs[0]?.steps) {
+          const points = result.routes[0].legs[0].steps.map(step => step.start_location);
+          points.push(result.routes[0].legs[0].end_location);
+          setRoutePoints(prevPoints => [...prevPoints, ...points]);
+        }
+
         // Переходим к следующему сегменту
         if (currentSegmentIndex < routeSegments.length - 1) {
           setCurrentSegmentIndex(prev => prev + 1);
@@ -107,21 +116,13 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           fullscreenControl: false,
         }}
       >
-        {locations.length > 0 && (
-          <>
-            <Marker
-              position={{ lat: locations[0].lat, lng: locations[0].lng }}
-              label="A"
-            />
-            <Marker
-              position={{ 
-                lat: locations[locations.length - 1].lat, 
-                lng: locations[locations.length - 1].lng 
-              }}
-              label="B"
-            />
-          </>
-        )}
+        {routePoints.map((point, index) => (
+          <Marker
+            key={index}
+            position={point}
+            label={(index + 1).toString()}
+          />
+        ))}
         
         {isLoaded && routeSegments[currentSegmentIndex] && (
           <DirectionsService

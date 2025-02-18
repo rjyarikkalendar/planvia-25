@@ -1,8 +1,9 @@
+
 import { useState } from 'react';
 import { Link } from "react-router-dom";
 import { ChevronLeft, Settings2, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import RouteMap from "@/components/RouteMap";
 import { eventsByDay } from "@/data/tripData";
 
@@ -16,7 +17,7 @@ const Route = () => {
   const getBottomSheetHeight = () => {
     switch (bottomSheetState) {
       case 'expanded':
-        return 'calc(100vh - 15px)';
+        return 'calc(100vh - 80px)';  // Уменьшили высоту в развернутом состоянии
       case 'partial':
         return '60vh';
       case 'minimal':
@@ -27,7 +28,7 @@ const Route = () => {
   const getMapHeight = () => {
     switch (bottomSheetState) {
       case 'expanded':
-        return '15px';
+        return '80px';  // Увеличили минимальную высоту карты
       case 'partial':
         return '40vh';
       case 'minimal':
@@ -94,16 +95,16 @@ const Route = () => {
         variant="default"
         className="fixed left-1/2 transform -translate-x-1/2 z-30 bg-white text-black hover:bg-gray-100 shadow-md"
         style={{ 
-          bottom: bottomSheetState === 'expanded' ? 'calc(100vh - 35px)' : 
+          bottom: bottomSheetState === 'expanded' ? 'calc(100vh - 100px)' : 
                  bottomSheetState === 'partial' ? 'calc(60vh - 20px)' : '60px'
         }}
         onClick={toggleBottomSheet}
       >
         <span className="mr-2">Детали маршрута</span>
-        {bottomSheetState === 'expanded' ? (
-          <ChevronDown className="h-4 w-4" />
-        ) : (
+        {bottomSheetState === 'minimal' ? (
           <ChevronUp className="h-4 w-4" />
+        ) : (
+          <ChevronDown className="h-4 w-4" />
         )}
       </Button>
 

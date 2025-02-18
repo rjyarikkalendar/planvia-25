@@ -30,10 +30,16 @@ interface RouteSegment {
   directions: google.maps.DirectionsResult | null;
 }
 
+interface MarkerPoint {
+  position: google.maps.LatLng;
+  label: string;
+}
+
 const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [routeSegments, setRouteSegments] = useState<RouteSegment[]>([]);
+  const [markerPoints, setMarkerPoints] = useState<MarkerPoint[]>([]);
 
   // Создаем пары точек для маршрутов
   useEffect(() => {
@@ -47,6 +53,8 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
         });
       }
       setRouteSegments(segments);
+      // Сбрасываем маркеры при изменении локаций
+      setMarkerPoints([]);
     }
   }, [locations]);
 
@@ -69,6 +77,30 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
     setIsLoaded(false);
   }, []);
 
+  const updateMarkerPoints = useCallback((result: google.maps.DirectionsResult, index: number) => {
+    const leg = result.routes[0].legs[0];
+    
+    setMarkerPoints(prevPoints => {
+      const newPoints = [...prevPoints];
+      
+      // Для первого сегмента добавляем начальную точку
+      if (index === 0) {
+        newPoints[0] = {
+          position: leg.start_location,
+          label: "1"
+        };
+      }
+      
+      // Добавляем конечную точку текущего сегмента
+      newPoints[index + 1] = {
+        position: leg.end_location,
+        label: (index + 2).toString()
+      };
+      
+      return newPoints;
+    });
+  }, []);
+
   const directionsCallback = useCallback(
     (result: google.maps.DirectionsResult | null, status: google.maps.DirectionsStatus, segmentIndex: number) => {
       if (status === 'OK' && result) {
@@ -80,9 +112,12 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           };
           return newSegments;
         });
+
+        // Обновляем точки маркеров
+        updateMarkerPoints(result, segmentIndex);
       }
     },
-    []
+    [updateMarkerPoints]
   );
 
   return (
@@ -100,11 +135,11 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           fullscreenControl: false,
         }}
       >
-        {locations.map((location, index) => (
+        {markerPoints.map((point, index) => (
           <Marker
-            key={index}
-            position={{ lat: location.lat, lng: location.lng }}
-            label={(index + 1).toString()}
+            key={`marker-${index}`}
+            position={point.position}
+            label={point.label}
           />
         ))}
         

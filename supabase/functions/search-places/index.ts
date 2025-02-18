@@ -19,6 +19,11 @@ interface SearchQuery {
   };
 }
 
+// Функция для проверки близости координат с погрешностью
+const isNearby = (lat1: number, lng1: number, lat2: number, lng2: number, tolerance = 0.0005) => {
+  return Math.abs(lat1 - lat2) < tolerance && Math.abs(lng1 - lng2) < tolerance;
+};
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -37,7 +42,7 @@ serve(async (req) => {
 
     // Обрабатываем все запросы параллельно
     const searchPromises = queries.map(async (searchQuery: SearchQuery) => {
-      const { query } = searchQuery;
+      const { query, location } = searchQuery;
       
       if (!query) {
         console.error('Invalid query:', searchQuery);
@@ -92,12 +97,34 @@ serve(async (req) => {
         types: placeDetails.types
       }
 
-      // Ищем существующее место по названию
-      const { data: existingPlace } = await supabase
+      // Сначала ищем место по координатам
+      const { data: existingPlaces } = await supabase
         .from('places')
-        .select('id')
-        .eq('name', placeData.name)
-        .single();
+        .select('id, latitude, longitude')
+        .not('latitude', 'is', null)
+        .not('longitude', 'is', null);
+
+      let existingPlace = null;
+      
+      if (existingPlaces) {
+        // Ищем место с близкими координатами
+        existingPlace = existingPlaces.find(p => 
+          isNearby(p.latitude, p.longitude, location.lat, location.lng)
+        );
+      }
+
+      // Если не нашли по координатам, ищем по названию
+      if (!existingPlace) {
+        const { data: placeByName } = await supabase
+          .from('places')
+          .select('id')
+          .eq('name', placeData.name)
+          .maybeSingle();
+
+        if (placeByName) {
+          existingPlace = placeByName;
+        }
+      }
 
       let result;
       if (existingPlace) {

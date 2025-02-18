@@ -53,39 +53,36 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
         });
       }
       setRouteSegments(segments);
-      setMarkerPoints([]);
+      setMarkerPoints([]); // Сбрасываем маркеры при изменении локаций
     }
   }, [locations]);
 
   // Обновляем границы карты при смене дня
   useEffect(() => {
-    if (map && locations.length > 0) {
-      const bounds = new google.maps.LatLngBounds();
-      locations.forEach((location) => {
-        bounds.extend({ lat: location.lat, lng: location.lng });
-      });
-      map.fitBounds(bounds);
-      
-      // Добавляем небольшой отступ от границ
-      const listener = map.addListener('idle', () => {
-        map.setZoom(map.getZoom()! - 0.5);
-        google.maps.event.removeListener(listener);
-      });
+    if (map && locations.length > 0 && isLoaded) {
+      try {
+        const bounds = new window.google.maps.LatLngBounds();
+        locations.forEach((location) => {
+          bounds.extend({ lat: location.lat, lng: location.lng });
+        });
+        map.fitBounds(bounds);
+        
+        // Добавляем небольшой отступ от границ после полной загрузки карты
+        window.google.maps.event.addListenerOnce(map, 'idle', () => {
+          if (map.getZoom()) {
+            map.setZoom(map.getZoom()! - 0.5);
+          }
+        });
+      } catch (error) {
+        console.error('Error updating map bounds:', error);
+      }
     }
-  }, [map, locations, selectedDay]);
+  }, [map, locations, selectedDay, isLoaded]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
     setIsLoaded(true);
-
-    if (locations.length > 0) {
-      const bounds = new google.maps.LatLngBounds();
-      locations.forEach((location) => {
-        bounds.extend({ lat: location.lat, lng: location.lng });
-      });
-      map.fitBounds(bounds);
-    }
-  }, [locations]);
+  }, []);
 
   const onUnmount = useCallback(() => {
     setMap(null);
@@ -150,12 +147,14 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           fullscreenControl: false,
         }}
       >
-        {markerPoints.map((point, index) => (
-          <Marker
-            key={`marker-${index}`}
-            position={point.position}
-            label={point.label}
-          />
+        {markerPoints.length > 0 && markerPoints.map((point, index) => (
+          point && point.position && (
+            <Marker
+              key={`marker-${index}`}
+              position={point.position}
+              label={point.label}
+            />
+          )
         ))}
         
         {isLoaded && routeSegments.map((segment, index) => (

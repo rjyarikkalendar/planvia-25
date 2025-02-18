@@ -13,7 +13,7 @@ const Index = () => {
   const days = Object.keys(eventsByDay).map(Number);
 
   return (
-    <div className="min-h-screen bg-[#54A3FF4D]">
+    <div className="min-h-screen bg-[#D3E4FD1A]">
       <header className="sticky top-0 z-50 bg-white shadow-sm">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -27,13 +27,15 @@ const Index = () => {
           </Button>
         </div>
         <div className="container mx-auto px-4 pb-3">
-          <div className="flex gap-4">
+          <div className="flex gap-4 tab-container">
             <Link to="/" className="relative">
               <Button
                 variant="link"
                 className={cn(
                   "px-0 font-medium",
-                  location.pathname === "/" ? "text-[#FF7F51] tab-indicator" : "text-[#8B8B8B] hover:text-[#FF7F51]"
+                  location.pathname === "/" 
+                    ? "text-[#FF7F51] tab-indicator" 
+                    : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
                 )}
               >
                 План
@@ -44,7 +46,9 @@ const Index = () => {
                 variant="link"
                 className={cn(
                   "px-0 font-medium",
-                  location.pathname === "/route" ? "text-[#FF7F51] tab-indicator" : "text-[#8B8B8B] hover:text-[#FF7F51]"
+                  location.pathname === "/route" 
+                    ? "text-[#FF7F51] tab-indicator" 
+                    : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
                 )}
               >
                 Маршрут

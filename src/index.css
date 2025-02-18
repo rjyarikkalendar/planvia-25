@@ -54,12 +54,20 @@
 }
 
 /* Стили для индикатора вкладок */
+.tab-container {
+  @apply relative;
+}
+
+.tab-container::after {
+  content: '';
+  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51]/30 rounded-full;
+}
+
 .tab-indicator {
   @apply relative;
 }
 
 .tab-indicator::after {
   content: '';
-  @apply absolute bottom-0 left-0 w-full h-0.5 bg-gradient-to-r from-[#FF7F51] to-[#FF7F51]/50 rounded-full;
-  box-shadow: 0 1px 3px rgba(255, 127, 81, 0.3);
+  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51] rounded-full;
 }

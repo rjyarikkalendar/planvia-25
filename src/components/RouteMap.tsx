@@ -24,12 +24,6 @@ interface RouteMapProps {
   onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
 }
 
-interface RouteSegment {
-  origin: Location;
-  destination: Location;
-  directions: google.maps.DirectionsResult | null;
-}
-
 const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [directions, setDirections] = useState<google.maps.DirectionsResult[]>([]);
@@ -111,7 +105,12 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
           <Marker
             key={index}
             position={{ lat: location.lat, lng: location.lng }}
-            label={(index + 1).toString()}
+            label={{
+              text: (index + 1).toString(),
+              color: "white",
+              fontSize: "14px",
+              fontWeight: "bold"
+            }}
           />
         ))}
 

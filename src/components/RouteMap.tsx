@@ -35,7 +35,6 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [routeSegments, setRouteSegments] = useState<RouteSegment[]>([]);
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
-  const [routePoints, setRoutePoints] = useState<google.maps.LatLng[]>([]);
 
   // Создаем пары точек для маршрутов
   useEffect(() => {
@@ -50,7 +49,6 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
       }
       setRouteSegments(segments);
       setCurrentSegmentIndex(0);
-      setRoutePoints([]); // Очищаем точки при изменении локаций
     }
   }, [locations]);
 
@@ -85,28 +83,6 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           return newSegments;
         });
 
-        // Получаем точки маршрута для маркеров
-        if (result.routes[0]?.legs[0]) {
-          const legs = result.routes[0].legs;
-          const points = [];
-          
-          // Добавляем только начальную и конечную точку каждого сегмента
-          if (currentSegmentIndex === 0) {
-            points.push(legs[0].start_location);
-          }
-          points.push(legs[0].end_location);
-          
-          setRoutePoints(prevPoints => {
-            const updatedPoints = [...prevPoints];
-            // Обновляем только точки для текущего сегмента
-            if (currentSegmentIndex === 0) {
-              updatedPoints[0] = points[0];
-            }
-            updatedPoints[currentSegmentIndex + 1] = points[points.length - 1];
-            return updatedPoints;
-          });
-        }
-
         // Переходим к следующему сегменту
         if (currentSegmentIndex < routeSegments.length - 1) {
           setCurrentSegmentIndex(prev => prev + 1);
@@ -131,10 +107,10 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           fullscreenControl: false,
         }}
       >
-        {routePoints.map((point, index) => (
+        {locations.map((location, index) => (
           <Marker
             key={index}
-            position={point}
+            position={{ lat: location.lat, lng: location.lng }}
             label={(index + 1).toString()}
           />
         ))}

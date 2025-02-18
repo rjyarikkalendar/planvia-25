@@ -53,16 +53,31 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
         });
       }
       setRouteSegments(segments);
-      // Сбрасываем маркеры при изменении локаций
       setMarkerPoints([]);
     }
   }, [locations]);
+
+  // Обновляем границы карты при смене дня
+  useEffect(() => {
+    if (map && locations.length > 0) {
+      const bounds = new google.maps.LatLngBounds();
+      locations.forEach((location) => {
+        bounds.extend({ lat: location.lat, lng: location.lng });
+      });
+      map.fitBounds(bounds);
+      
+      // Добавляем небольшой отступ от границ
+      const listener = map.addListener('idle', () => {
+        map.setZoom(map.getZoom()! - 0.5);
+        google.maps.event.removeListener(listener);
+      });
+    }
+  }, [map, locations, selectedDay]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
     setIsLoaded(true);
 
-    // Устанавливаем границы карты, чтобы вместить все маркеры
     if (locations.length > 0) {
       const bounds = new google.maps.LatLngBounds();
       locations.forEach((location) => {

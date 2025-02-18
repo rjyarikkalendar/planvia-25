@@ -50,7 +50,7 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
       }
       setRouteSegments(segments);
       setCurrentSegmentIndex(0);
-      setRoutePoints([]);
+      setRoutePoints([]); // Очищаем точки при изменении локаций
     }
   }, [locations]);
 
@@ -86,10 +86,25 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
         });
 
         // Получаем точки маршрута для маркеров
-        if (result.routes[0]?.legs[0]?.steps) {
-          const points = result.routes[0].legs[0].steps.map(step => step.start_location);
-          points.push(result.routes[0].legs[0].end_location);
-          setRoutePoints(prevPoints => [...prevPoints, ...points]);
+        if (result.routes[0]?.legs[0]) {
+          const legs = result.routes[0].legs;
+          const points = [];
+          
+          // Добавляем только начальную и конечную точку каждого сегмента
+          if (currentSegmentIndex === 0) {
+            points.push(legs[0].start_location);
+          }
+          points.push(legs[0].end_location);
+          
+          setRoutePoints(prevPoints => {
+            const updatedPoints = [...prevPoints];
+            // Обновляем только точки для текущего сегмента
+            if (currentSegmentIndex === 0) {
+              updatedPoints[0] = points[0];
+            }
+            updatedPoints[currentSegmentIndex + 1] = points[points.length - 1];
+            return updatedPoints;
+          });
         }
 
         // Переходим к следующему сегменту

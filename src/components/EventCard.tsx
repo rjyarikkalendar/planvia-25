@@ -19,7 +19,7 @@ const EventCard = ({ event }: EventProps) => {
       whileTap={{ scale: 0.98 }}
       className="animate-fadeIn"
     >
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden border border-[#E5C69B]/80 bg-white/70 backdrop-blur-md">
         <div className="flex gap-4 p-4">
           <div className="w-24 h-24 flex-shrink-0">
             <img
@@ -29,14 +29,14 @@ const EventCard = ({ event }: EventProps) => {
             />
           </div>
           <div className="flex flex-col justify-center flex-1 min-w-0">
-            <h3 className="font-medium text-base truncate">{event.title}</h3>
+            <h3 className="font-medium text-base truncate text-black">{event.title}</h3>
             {event.subtitle && (
-              <p className="text-sm text-gray-500 truncate">{event.subtitle}</p>
+              <p className="text-sm text-black/50 truncate">{event.subtitle}</p>
             )}
             {event.description && (
-              <p className="text-sm text-gray-500 line-clamp-2 mt-1">{event.description}</p>
+              <p className="text-sm text-black/50 line-clamp-2 mt-1">{event.description}</p>
             )}
-            <p className="text-sm text-gray-500 truncate mt-1">{event.address}</p>
+            <p className="text-sm text-black/50 truncate mt-1">{event.address}</p>
           </div>
         </div>
       </Card>

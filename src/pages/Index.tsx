@@ -61,16 +61,16 @@ const mockData = {
 
 const Index = () => {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="sticky top-0 z-50 bg-white border-b">
+    <div className="min-h-screen bg-[#FFFAF6]">
+      <header className="sticky top-0 z-50 bg-white/70 backdrop-blur-md border-b border-[#E5C69B]/80">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" className="text-black">
               <ChevronLeft className="h-5 w-5" />
             </Button>
-            <h1 className="text-xl font-semibold">{mockData.city}</h1>
+            <h1 className="text-xl font-semibold text-black">{mockData.city}</h1>
           </div>
-          <Button variant="ghost" size="icon">
+          <Button variant="ghost" size="icon" className="text-black">
             <Settings2 className="h-5 w-5" />
           </Button>
         </div>
@@ -78,11 +78,11 @@ const Index = () => {
           <div className="flex gap-4">
             <Button
               variant="link"
-              className="text-primary border-b-2 border-primary px-0"
+              className="text-[#54A3FF] border-b-2 border-[#54A3FF] px-0"
             >
               План
             </Button>
-            <Button variant="link" className="text-gray-500 px-0">
+            <Button variant="link" className="text-black/50 px-0">
               Маршрут
             </Button>
           </div>
@@ -99,7 +99,7 @@ const Index = () => {
           whileTap={{ scale: 0.98 }}
           className="w-full"
         >
-          <Card className="p-4 flex items-center justify-center gap-2 text-gray-500 hover:text-primary transition-colors">
+          <Card className="p-4 flex items-center justify-center gap-2 text-black/50 hover:text-[#54A3FF] transition-colors border border-[#E5C69B]/80">
             <Plus className="h-5 w-5" />
             <span>Добавить день</span>
           </Card>

@@ -60,7 +60,7 @@ export const updatePlaces = async () => {
   }
 };
 
-// Сразу вызываем функцию обновления при импорте модуля
+// Вызываем функцию обновления прямо сейчас
 updatePlaces();
 
 export default updatePlaces;

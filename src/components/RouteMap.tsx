@@ -7,7 +7,6 @@ const containerStyle = {
   height: '100%'
 };
 
-// Центр Барселоны
 const center = {
   lat: 41.3851,
   lng: 2.1734
@@ -22,6 +21,7 @@ interface Location {
 interface RouteMapProps {
   locations: Location[];
   selectedDay: number;
+  onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
 }
 
 interface RouteSegment {
@@ -35,13 +35,12 @@ interface MarkerPoint {
   label: string;
 }
 
-const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
+const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [routeSegments, setRouteSegments] = useState<RouteSegment[]>([]);
   const [markerPoints, setMarkerPoints] = useState<MarkerPoint[]>([]);
 
-  // Создаем пары точек для маршрутов
   useEffect(() => {
     if (locations.length >= 2) {
       const segments: RouteSegment[] = [];
@@ -53,11 +52,10 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
         });
       }
       setRouteSegments(segments);
-      setMarkerPoints([]); // Сбрасываем маркеры при изменении локаций
+      setMarkerPoints([]);
     }
   }, [locations]);
 
-  // Обновляем границы карты при смене дня
   useEffect(() => {
     if (map && locations.length > 0 && isLoaded) {
       try {
@@ -67,7 +65,6 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
         });
         map.fitBounds(bounds);
         
-        // Добавляем небольшой отступ от границ после полной загрузки карты
         window.google.maps.event.addListenerOnce(map, 'idle', () => {
           if (map.getZoom()) {
             map.setZoom(map.getZoom()! - 0.5);
@@ -95,7 +92,6 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
     setMarkerPoints(prevPoints => {
       const newPoints = [...prevPoints];
       
-      // Для первого сегмента добавляем начальную точку
       if (index === 0) {
         newPoints[0] = {
           position: leg.start_location,
@@ -103,7 +99,6 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
         };
       }
       
-      // Добавляем конечную точку текущего сегмента
       newPoints[index + 1] = {
         position: leg.end_location,
         label: (index + 2).toString()
@@ -127,9 +122,33 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
 
         // Обновляем точки маркеров
         updateMarkerPoints(result, segmentIndex);
+
+        // Собираем информацию о всех маршрутах
+        const routesInfo = routeSegments.map((segment, idx) => {
+          if (segment.directions) {
+            const leg = segment.directions.routes[0].legs[0];
+            return {
+              distance: leg.distance?.text || '',
+              duration: leg.duration?.text || ''
+            };
+          }
+          if (idx === segmentIndex && result) {
+            const leg = result.routes[0].legs[0];
+            return {
+              distance: leg.distance?.text || '',
+              duration: leg.duration?.text || ''
+            };
+          }
+          return null;
+        }).filter(Boolean);
+
+        // Отправляем обновленную информацию о маршрутах
+        if (onRouteUpdate && routesInfo.length === routeSegments.length) {
+          onRouteUpdate(routesInfo as Array<{distance: string; duration: string}>);
+        }
       }
     },
-    [updateMarkerPoints]
+    [routeSegments, updateMarkerPoints, onRouteUpdate]
   );
 
   return (

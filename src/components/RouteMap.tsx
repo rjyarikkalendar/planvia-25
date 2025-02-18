@@ -1,5 +1,5 @@
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { GoogleMap, LoadScript, Marker, DirectionsService, DirectionsRenderer } from "@react-google-maps/api";
 
 const containerStyle = {
@@ -23,10 +23,33 @@ interface RouteMapProps {
   selectedDay: number;
 }
 
+interface RouteSegment {
+  origin: Location;
+  destination: Location;
+  directions: google.maps.DirectionsResult | null;
+}
+
 const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
-  const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [routeSegments, setRouteSegments] = useState<RouteSegment[]>([]);
+  const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
+
+  // Создаем пары точек для маршрутов
+  useEffect(() => {
+    if (locations.length >= 2) {
+      const segments: RouteSegment[] = [];
+      for (let i = 0; i < locations.length - 1; i++) {
+        segments.push({
+          origin: locations[i],
+          destination: locations[i + 1],
+          directions: null
+        });
+      }
+      setRouteSegments(segments);
+      setCurrentSegmentIndex(0);
+    }
+  }, [locations]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
@@ -41,10 +64,22 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
   const directionsCallback = useCallback(
     (result: google.maps.DirectionsResult | null, status: google.maps.DirectionsStatus) => {
       if (status === 'OK' && result) {
-        setDirections(result);
+        setRouteSegments(prevSegments => {
+          const newSegments = [...prevSegments];
+          newSegments[currentSegmentIndex] = {
+            ...newSegments[currentSegmentIndex],
+            directions: result
+          };
+          return newSegments;
+        });
+
+        // Переходим к следующему сегменту
+        if (currentSegmentIndex < routeSegments.length - 1) {
+          setCurrentSegmentIndex(prev => prev + 1);
+        }
       }
     },
-    []
+    [currentSegmentIndex]
   );
 
   return (
@@ -70,22 +105,35 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           />
         ))}
         
-        {isLoaded && locations.length >= 2 && (
+        {isLoaded && routeSegments[currentSegmentIndex] && (
           <DirectionsService
             options={{
-              destination: { lat: locations[locations.length - 1].lat, lng: locations[locations.length - 1].lng },
-              origin: { lat: locations[0].lat, lng: locations[0].lng },
-              waypoints: locations.slice(1, -1).map(loc => ({
-                location: { lat: loc.lat, lng: loc.lng },
-                stopover: true
-              })),
-              travelMode: window.google?.maps?.TravelMode?.WALKING || 'WALKING'
+              destination: { 
+                lat: routeSegments[currentSegmentIndex].destination.lat, 
+                lng: routeSegments[currentSegmentIndex].destination.lng 
+              },
+              origin: { 
+                lat: routeSegments[currentSegmentIndex].origin.lat, 
+                lng: routeSegments[currentSegmentIndex].origin.lng 
+              },
+              travelMode: google.maps.TravelMode.WALKING
             }}
             callback={directionsCallback}
           />
         )}
         
-        {directions && <DirectionsRenderer directions={directions} />}
+        {routeSegments.map((segment, index) => 
+          segment.directions && (
+            <DirectionsRenderer
+              key={index}
+              directions={segment.directions}
+              options={{
+                suppressMarkers: true,
+                preserveViewport: true
+              }}
+            />
+          )
+        )}
       </GoogleMap>
     </LoadScript>
   );

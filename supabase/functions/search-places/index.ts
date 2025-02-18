@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -24,10 +25,8 @@ const isNearby = (lat1: number, lng1: number, lat2: number, lng2: number, tolera
 };
 
 serve(async (req) => {
-  // Добавляем логирование для отслеживания входящих запросов
   console.log('Received request:', req.method);
   
-  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
@@ -38,7 +37,6 @@ serve(async (req) => {
     });
   }
 
-  // Добавляем дополнительную проверку метода
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), {
       status: 405,
@@ -52,7 +50,6 @@ serve(async (req) => {
   try {
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
     
-    // Добавляем проверку тела запроса
     let body;
     try {
       body = await req.json();
@@ -87,7 +84,6 @@ serve(async (req) => {
 
     console.log(`Processing ${queries.length} queries`);
     
-    // Обрабатываем все запросы параллельно
     const searchPromises = queries.map(async (searchQuery: SearchQuery) => {
       const { query, location } = searchQuery;
       
@@ -96,22 +92,25 @@ serve(async (req) => {
         return null;
       }
 
-      // Используем поиск мест поблизости
-      const searchUrl = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${location.lat},${location.lng}&radius=100&keyword=${encodeURIComponent(query)}&key=${GOOGLE_PLACES_API_KEY}`
+      // Используем текстовый поиск вместо поиска по радиусу
+      const searchUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&location=${location.lat},${location.lng}&language=ru&key=${GOOGLE_PLACES_API_KEY}`
       
       console.log('Searching for place:', query);
+      console.log('Search URL:', searchUrl);
+      
       const searchResponse = await fetch(searchUrl)
       const searchData = await searchResponse.json()
+      
+      console.log('Search response status:', searchData.status);
+      console.log('Results count:', searchData.results?.length || 0);
       
       if (searchData.status !== 'OK' || !searchData.results.length) {
         console.log('No results found for query:', query);
         return null;
       }
 
-      // Берем только первый результат
       const place = searchData.results[0];
       
-      // Получение детальной информации о месте
       const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos,types&language=ru&key=${GOOGLE_PLACES_API_KEY}`
       const detailsResponse = await fetch(detailsUrl)
       const detailsData = await detailsResponse.json()
@@ -131,23 +130,10 @@ serve(async (req) => {
           })
         : [];
 
-      const placeData = {
-        google_place_id: place.place_id,
-        name: placeDetails.name,
-        address: placeDetails.formatted_address,
-        latitude: placeDetails.geometry.location.lat,
-        longitude: placeDetails.geometry.location.lng,
-        rating: placeDetails.rating,
-        phone: placeDetails.formatted_phone_number,
-        website: placeDetails.website,
-        photos: photoUrls,
-        types: placeDetails.types
-      }
-
       // Сначала ищем место по координатам
       const { data: existingPlaces } = await supabase
         .from('places')
-        .select('id, latitude, longitude')
+        .select('id, name, latitude, longitude')
         .not('latitude', 'is', null)
         .not('longitude', 'is', null);
 
@@ -156,21 +142,24 @@ serve(async (req) => {
       if (existingPlaces) {
         // Ищем место с близкими координатами
         existingPlace = existingPlaces.find(p => 
-          isNearby(p.latitude, p.longitude, location.lat, location.lng)
+          isNearby(p.latitude, p.longitude, placeDetails.geometry.location.lat, placeDetails.geometry.location.lng)
         );
       }
 
-      // Если не нашли по координатам, ищем по названию
-      if (!existingPlace) {
-        const { data: placeByName } = await supabase
-          .from('places')
-          .select('id')
-          .eq('name', placeData.name)
-          .maybeSingle();
-
-        if (placeByName) {
-          existingPlace = placeByName;
-        }
+      // Подготавливаем данные для обновления/создания
+      const placeData = {
+        google_place_id: place.place_id,
+        name: existingPlace 
+          ? `${existingPlace.name}(${placeDetails.name})` // Добавляем новое название в скобках
+          : query, // Для нового места используем оригинальный запрос
+        address: placeDetails.formatted_address,
+        latitude: placeDetails.geometry.location.lat,
+        longitude: placeDetails.geometry.location.lng,
+        rating: placeDetails.rating,
+        phone: placeDetails.formatted_phone_number,
+        website: placeDetails.website,
+        photos: photoUrls,
+        types: placeDetails.types
       }
 
       let result;
@@ -188,9 +177,9 @@ serve(async (req) => {
           return null;
         }
         result = data;
-        console.log('Updated existing place:', placeDetails.name);
+        console.log('Updated existing place:', placeData.name);
       } else {
-        // Создаем новое место только если не нашли существующее
+        // Создаем новое место
         const { data, error } = await supabase
           .from('places')
           .insert(placeData)
@@ -202,7 +191,7 @@ serve(async (req) => {
           return null;
         }
         result = data;
-        console.log('Created new place:', placeDetails.name);
+        console.log('Created new place:', placeData.name);
       }
 
       return result;

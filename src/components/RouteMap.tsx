@@ -31,6 +31,25 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
   const [markerPositions, setMarkerPositions] = useState<google.maps.LatLng[]>([]);
   const prevDayRef = useRef(selectedDay);
 
+  // Функция для центрирования карты на текущих локациях
+  const centerMapOnLocations = useCallback(() => {
+    if (map && locations.length > 0) {
+      const bounds = new window.google.maps.LatLngBounds();
+      locations.forEach((location) => {
+        bounds.extend({ lat: location.lat, lng: location.lng });
+      });
+      map.fitBounds(bounds);
+    }
+  }, [map, locations]);
+
+  // Эффект для отслеживания изменения дня
+  useEffect(() => {
+    if (prevDayRef.current !== selectedDay && isLoaded) {
+      centerMapOnLocations();
+    }
+    prevDayRef.current = selectedDay;
+  }, [selectedDay, isLoaded, centerMapOnLocations]);
+
   useEffect(() => {
     if (isLoaded && locations.length >= 2) {
       const directionsService = new window.google.maps.DirectionsService();
@@ -77,23 +96,9 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
           }));
           onRouteUpdate(routeInfo);
         }
-
-        // Центрируем карту только если изменился день
-        if (prevDayRef.current !== selectedDay && map) {
-          const bounds = new window.google.maps.LatLngBounds();
-          positions.forEach(position => {
-            bounds.extend(position);
-          });
-          map.fitBounds(bounds);
-        }
       });
     }
-  }, [locations, isLoaded, selectedDay]);
-
-  // Обновляем ref при изменении selectedDay
-  useEffect(() => {
-    prevDayRef.current = selectedDay;
-  }, [selectedDay]);
+  }, [locations, isLoaded]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);

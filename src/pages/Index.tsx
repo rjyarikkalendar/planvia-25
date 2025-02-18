@@ -1,5 +1,6 @@
 
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, Plus, Settings2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -82,9 +83,11 @@ const Index = () => {
             >
               План
             </Button>
-            <Button variant="link" className="text-[#8B8B8B] px-0 font-medium">
-              Маршрут
-            </Button>
+            <Link to="/route">
+              <Button variant="link" className="text-[#8B8B8B] px-0 font-medium hover:text-[#FF7F51]">
+                Маршрут
+              </Button>
+            </Link>
           </div>
         </div>
       </header>

@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ChevronLeft, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,9 +20,11 @@ const Route = () => {
       <header className="sticky top-0 z-50 bg-white shadow-sm">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="text-black">
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
+            <Link to="/">
+              <Button variant="ghost" size="icon" className="text-black">
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+            </Link>
             <h1 className="text-xl font-medium text-black">Москва</h1>
           </div>
           <Button variant="ghost" size="icon" className="text-black">
@@ -30,9 +33,11 @@ const Route = () => {
         </div>
         <div className="container mx-auto px-4 pb-3">
           <div className="flex gap-4">
-            <Button variant="link" className="text-[#8B8B8B] px-0 font-medium">
-              План
-            </Button>
+            <Link to="/">
+              <Button variant="link" className="text-[#8B8B8B] px-0 font-medium hover:text-[#FF7F51]">
+                План
+              </Button>
+            </Link>
             <Button
               variant="link"
               className="text-[#FF7F51] border-b-2 border-[#FF7F51] px-0 font-medium"

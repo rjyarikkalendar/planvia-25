@@ -26,13 +26,16 @@ interface RouteMapProps {
 const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
   const [directions, setDirections] = useState<google.maps.DirectionsResult | null>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
+    setIsLoaded(true);
   }, []);
 
   const onUnmount = useCallback(() => {
     setMap(null);
+    setIsLoaded(false);
   }, []);
 
   const directionsCallback = useCallback(
@@ -67,16 +70,16 @@ const RouteMap = ({ locations, selectedDay }: RouteMapProps) => {
           />
         ))}
         
-        {locations.length >= 2 && (
+        {isLoaded && locations.length >= 2 && (
           <DirectionsService
             options={{
-              destination: locations[locations.length - 1],
-              origin: locations[0],
+              destination: { lat: locations[locations.length - 1].lat, lng: locations[locations.length - 1].lng },
+              origin: { lat: locations[0].lat, lng: locations[0].lng },
               waypoints: locations.slice(1, -1).map(loc => ({
                 location: { lat: loc.lat, lng: loc.lng },
                 stopover: true
               })),
-              travelMode: google.maps.TravelMode.WALKING
+              travelMode: window.google?.maps?.TravelMode?.WALKING || 'WALKING'
             }}
             callback={directionsCallback}
           />

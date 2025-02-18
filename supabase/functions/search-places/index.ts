@@ -24,49 +24,57 @@ serve(async (req) => {
       throw new Error('Query and location are required')
     }
 
-    console.log('Searching for:', query, 'at location:', location);
-
-    // Поиск мест через Google Places API
-    const searchUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&location=${location.lat},${location.lng}&radius=5000&key=${GOOGLE_PLACES_API_KEY}`
+    // Сначала попробуем найти место по точным координатам
+    const nearbyUrl = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${location.lat},${location.lng}&radius=100&key=${GOOGLE_PLACES_API_KEY}`
     
-    const searchResponse = await fetch(searchUrl)
-    const searchData = await searchResponse.json()
-
-    console.log('Search response status:', searchData.status);
-    console.log('Found places:', searchData.results?.length || 0);
-
-    if (searchData.status !== 'OK') {
-      throw new Error(`Google Places API error: ${searchData.status}`)
+    console.log('Searching nearby:', nearbyUrl);
+    const nearbyResponse = await fetch(nearbyUrl)
+    const nearbyData = await nearbyResponse.json()
+    
+    // Если поблизости ничего не нашли, ищем по текстовому запросу
+    if (nearbyData.status !== 'OK' || nearbyData.results.length === 0) {
+      console.log('No nearby places found, trying text search');
+      const searchUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&location=${location.lat},${location.lng}&radius=5000&key=${GOOGLE_PLACES_API_KEY}`
+      
+      const searchResponse = await fetch(searchUrl)
+      const searchData = await searchResponse.json()
+      
+      if (searchData.status !== 'OK') {
+        throw new Error(`Google Places API error: ${searchData.status}`)
+      }
+      
+      nearbyData.results = searchData.results;
     }
 
     // Обработка результатов и сохранение в базу данных
-    const places = await Promise.all(searchData.results.map(async (place: any) => {
+    const places = await Promise.all(nearbyData.results.slice(0, 3).map(async (place: any) => {
       console.log('Processing place:', place.name);
       
       // Получение детальной информации о месте
-      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos&key=${GOOGLE_PLACES_API_KEY}`
+      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos,types&language=ru&key=${GOOGLE_PLACES_API_KEY}`
       const detailsResponse = await fetch(detailsUrl)
       const detailsData = await detailsResponse.json()
 
-      console.log('Details response status for', place.name, ':', detailsData.status);
       if (detailsData.status !== 'OK') {
         console.error(`Error fetching details for place ${place.place_id}:`, detailsData.status)
         return null
       }
 
       const placeDetails = detailsData.result
-      console.log('Photos available for', place.name, ':', placeDetails.photos?.length || 0);
+      console.log('Got details for:', placeDetails.name);
+      console.log('Address:', placeDetails.formatted_address);
+      console.log('Types:', placeDetails.types);
+      console.log('Photos count:', placeDetails.photos?.length || 0);
 
       // Формируем URL'ы фотографий
       const photoUrls = placeDetails.photos 
-        ? placeDetails.photos.map((photo: any) => {
+        ? placeDetails.photos.slice(0, 5).map((photo: any) => {
             const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`;
-            console.log('Generated photo URL for', place.name, ':', photoUrl);
+            console.log('Photo URL:', photoUrl);
             return photoUrl;
           })
         : [];
-      
-      // Подготовка данных для сохранения
+
       const placeData = {
         google_place_id: place.place_id,
         name: placeDetails.name,
@@ -76,11 +84,13 @@ serve(async (req) => {
         rating: placeDetails.rating,
         phone: placeDetails.formatted_phone_number,
         website: placeDetails.website,
-        photos: photoUrls
+        photos: photoUrls,
+        types: placeDetails.types
       }
 
-      // Сохранение или обновление места в базе данных
-      const { data, error } = await supabase
+      console.log('Saving place data:', placeData);
+
+      const { error } = await supabase
         .from('places')
         .upsert(placeData, {
           onConflict: 'google_place_id'
@@ -91,13 +101,12 @@ serve(async (req) => {
         return null
       }
 
-      console.log('Successfully saved place:', placeDetails.name, 'with', photoUrls.length, 'photos');
-      return placeData // Возвращаем сохраненные данные напрямую
+      console.log('Successfully saved place:', placeDetails.name);
+      return placeData
     }))
 
-    // Фильтруем null значения и возвращаем результат
     const validPlaces = places.filter(Boolean)
-    console.log('Total valid places saved:', validPlaces.length);
+    console.log('Total places saved:', validPlaces.length);
 
     return new Response(
       JSON.stringify({ places: validPlaces }),

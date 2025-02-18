@@ -5,27 +5,27 @@ import { toast } from "sonner";
 const placeQueries = [
   {
     query: "Готический квартал Барселона",
-    location: { lat: 41.383333, lng: 2.176944 }
+    location: { lat: 41.3839, lng: 2.1763 }
   },
   {
     query: "Кафедральный собор Барселоны",
-    location: { lat: 41.383889, lng: 2.176389 }
+    location: { lat: 41.384, lng: 2.1765 }
   },
   {
     query: "Санта-Мария-дель-Пи Барселона",
-    location: { lat: 41.381667, lng: 2.173889 }
+    location: { lat: 41.3813, lng: 2.173 }
   },
   {
     query: "Дом Бальо Барселона",
-    location: { lat: 41.391667, lng: 2.165000 }
+    location: { lat: 41.3917, lng: 2.1649 }
   },
   {
     query: "Дом Мила Барселона",
-    location: { lat: 41.395278, lng: 2.161944 }
+    location: { lat: 41.3954, lng: 2.1622 }
   },
   {
     query: "Дом Висенс Барселона",
-    location: { lat: 41.403889, lng: 2.150278 }
+    location: { lat: 41.4036, lng: 2.1568 }
   }
 ];
 

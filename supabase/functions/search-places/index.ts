@@ -49,8 +49,8 @@ serve(async (req) => {
         return null;
       }
 
-      // Используем текстовый поиск для нахождения конкретного места
-      const searchUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&key=${GOOGLE_PLACES_API_KEY}`
+      // Используем поиск мест поблизости
+      const searchUrl = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${location.lat},${location.lng}&radius=100&keyword=${encodeURIComponent(query)}&key=${GOOGLE_PLACES_API_KEY}`
       
       console.log('Searching for place:', query);
       const searchResponse = await fetch(searchUrl)
@@ -61,7 +61,7 @@ serve(async (req) => {
         return null;
       }
 
-      // Берем только первый результат, так как это должно быть самое релевантное совпадение
+      // Берем только первый результат
       const place = searchData.results[0];
       
       // Получение детальной информации о месте

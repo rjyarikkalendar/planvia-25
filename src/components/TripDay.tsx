@@ -49,7 +49,7 @@ const TripDay = ({ day }: DayProps) => {
             key={event.id} 
             event={{
               title: event.name,
-              subtitle: event.description,
+              description: event.description,
               address: event.adress,
               image: event.images[0]
             }} 

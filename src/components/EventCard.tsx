@@ -30,9 +30,7 @@ const EventCard = ({ event }: EventProps) => {
           </div>
           <div className="flex flex-col justify-center flex-1 min-w-0">
             <h3 className="font-medium text-base truncate text-black">{event.title}</h3>
-            {event.subtitle && (
-              <p className="text-sm text-[#8B8B8B] truncate">{event.subtitle}</p>
-            )}
+            <p className="text-sm text-[#8B8B8B] line-clamp-2">{event.description}</p>
             <p className="text-sm text-[#8B8B8B] truncate mt-1">{event.address}</p>
           </div>
         </div>

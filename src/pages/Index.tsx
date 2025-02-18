@@ -23,7 +23,7 @@ const Index = () => {
     acc[place.day_number].push({
       id: place.id,
       name: place.place.name,
-      description: '',
+      description: place.place.description || '',
       adress: place.place.address,
       images: place.place.photos || [],
       latitude: place.place.latitude,

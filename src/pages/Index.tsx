@@ -6,7 +6,6 @@ import { ChevronLeft, Plus, Settings2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
-import InitializePlaces from "@/components/InitializePlaces";
 import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -37,7 +36,6 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-[#D3E4FD1A]">
-      <InitializePlaces />
       <header className="sticky top-0 z-50 bg-white shadow-sm">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">

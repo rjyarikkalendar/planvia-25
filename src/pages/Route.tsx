@@ -84,65 +84,69 @@ const RouteView = () => {
           onRouteUpdate={setRouteInfo}
         />
 
+        <Button 
+          className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 bg-white text-black hover:bg-gray-100 shadow-lg"
+          onClick={handleSheetClick}
+        >
+          <ChevronUp className="h-5 w-5 mr-2" />
+          Детали маршрута
+        </Button>
+
         <Sheet>
-          <SheetTrigger asChild>
-            <Button 
-              className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-10 bg-white text-black hover:bg-gray-100 shadow-lg"
-              onClick={handleSheetClick}
-            >
-              <ChevronUp className="h-5 w-5 mr-2" />
-              Детали маршрута
-            </Button>
-          </SheetTrigger>
           <SheetContent 
             side="bottom" 
             className="p-0 overflow-hidden"
             style={{ height: SHEET_HEIGHTS[sheetHeightIndex] }}
           >
             <div className="p-6 space-y-4 h-full overflow-auto">
-              <div className="space-y-2">
-                <h2 className="text-lg font-medium text-[#8B8B8B]">День</h2>
-                <div className="flex flex-wrap gap-2">
-                  {isLoading ? (
-                    Array.from({ length: 3 }).map((_, index) => (
-                      <Skeleton key={index} className="h-10 w-10" />
-                    ))
-                  ) : (
-                    days.map((day) => (
-                      <Button
-                        key={day}
-                        variant={selectedDay === day ? "default" : "outline"}
-                        className={cn(
-                          "h-10 w-10",
-                          selectedDay === day && "bg-[#FF7F51] text-white hover:bg-[#FF7F51]/90"
-                        )}
-                        onClick={() => setSelectedDay(day)}
-                      >
-                        {day}
-                      </Button>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-3">
+              <div className="flex flex-col gap-2 px-4">
                 {isLoading ? (
                   Array.from({ length: 3 }).map((_, index) => (
-                    <Card key={index} className="p-4">
-                      <Skeleton className="h-4 w-3/4 mb-2" />
-                      <Skeleton className="h-4 w-1/2" />
-                    </Card>
+                    <Skeleton key={index} className="h-12 w-full" />
+                  ))
+                ) : (
+                  days.map((day) => (
+                    <Button
+                      key={day}
+                      variant={selectedDay === day ? "default" : "outline"}
+                      className={cn(
+                        "w-full h-12 text-base",
+                        selectedDay === day && "bg-[#FF7F51] text-white hover:bg-[#FF7F51]/90"
+                      )}
+                      onClick={() => setSelectedDay(day)}
+                    >
+                      {String(day).padStart(2, '0')} день
+                    </Button>
+                  ))
+                )}
+              </div>
+
+              <div className="space-y-3 mt-6">
+                {isLoading ? (
+                  Array.from({ length: 3 }).map((_, index) => (
+                    <div key={index}>
+                      <Card className="p-4">
+                        <Skeleton className="h-4 w-3/4 mb-2" />
+                      </Card>
+                      <div className="py-2 px-4">
+                        <Skeleton className="h-4 w-1/2" />
+                      </div>
+                    </div>
                   ))
                 ) : (
                   selectedDayPlaces.map((place, index) => (
-                    <Card key={index} className="p-4">
-                      <h3 className="font-medium">{place.title}</h3>
+                    <div key={index}>
+                      <Card className="p-4">
+                        <h3 className="font-medium">{place.title}</h3>
+                      </Card>
                       {index < routeInfo.length && (
-                        <p className="text-sm text-[#8B8B8B]">
-                          {routeInfo[index].distance} • {routeInfo[index].duration}
-                        </p>
+                        <div className="py-2 px-4">
+                          <p className="text-sm text-[#8B8B8B]">
+                            {routeInfo[index].distance} • {routeInfo[index].duration}
+                          </p>
+                        </div>
                       )}
-                    </Card>
+                    </div>
                   ))
                 )}
               </div>

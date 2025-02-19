@@ -7,6 +7,11 @@ const containerStyle = {
   height: '100%'
 };
 
+const center = {
+  lat: 41.3851,
+  lng: 2.1734
+};
+
 interface Location {
   lat: number;
   lng: number;
@@ -35,13 +40,13 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
       });
       map.fitBounds(bounds);
 
-      // Небольшая задержка для корректного центрирования
-      setTimeout(() => {
-        const currentZoom = map.getZoom();
-        if (currentZoom && currentZoom > 15) {
-          map.setZoom(15);
+      // Устанавливаем зум после центрирования
+      const listener = google.maps.event.addListener(map, 'idle', () => {
+        if (map.getZoom()! > 13) {
+          map.setZoom(13);
         }
-      }, 100);
+        google.maps.event.removeListener(listener);
+      });
     }
   }, [map, locations]);
 
@@ -53,15 +58,13 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
     }
   }, [isLoaded, locations, centerMapOnLocations]);
 
-  // Эффект для обновления маршрутов и маркеров при смене дня
+  // Эффект для обновления маршрутов и маркеров
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isLoaded || JSON.stringify(locations) === JSON.stringify(prevLocationsRef.current)) {
+      return;
+    }
 
-    // Обновляем маркеры сразу при смене локаций
-    const positions = locations.map(location => 
-      new google.maps.LatLng(location.lat, location.lng)
-    );
-    setMarkerPositions(positions);
+    prevLocationsRef.current = locations;
 
     if (locations.length >= 2) {
       const directionsService = new window.google.maps.DirectionsService();
@@ -92,6 +95,12 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
         const validResults = results.filter(Boolean) as google.maps.DirectionsResult[];
         setDirections(validResults);
 
+        // Обновляем маркеры
+        const positions = locations.map(location => 
+          new google.maps.LatLng(location.lat, location.lng)
+        );
+        setMarkerPositions(positions);
+
         if (onRouteUpdate) {
           const routeInfo = validResults.map(result => ({
             distance: result.routes[0].legs[0].distance?.text || '',
@@ -103,9 +112,15 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
         // Центрируем карту при смене дня
         centerMapOnLocations();
       });
-    } else {
+    } else if (locations.length === 1) {
+      // Если только одна локация, показываем только маркер
       setDirections([]);
+      setMarkerPositions([new google.maps.LatLng(locations[0].lat, locations[0].lng)]);
       centerMapOnLocations();
+    } else {
+      // Если нет локаций, очищаем карту
+      setDirections([]);
+      setMarkerPositions([]);
     }
   }, [locations, isLoaded, onRouteUpdate, centerMapOnLocations]);
 
@@ -123,7 +138,8 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
     <LoadScript googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec">
       <GoogleMap
         mapContainerStyle={containerStyle}
-        zoom={15}
+        center={center}
+        zoom={13}
         onLoad={onLoad}
         onUnmount={onUnmount}
         options={{

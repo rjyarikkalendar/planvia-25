@@ -1,10 +1,10 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { ChevronLeft, ChevronUp, Settings2 } from "lucide-react";
+import { ChevronLeft, ChevronUp, ChevronDown, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteMap from "@/components/RouteMap";
 import { useTripPlan } from "@/hooks/useTripPlan";
@@ -18,7 +18,6 @@ const RouteView = () => {
   const [routeInfo, setRouteInfo] = useState<Array<{ distance: string; duration: string }>>([]);
   const [sheetHeightIndex, setSheetHeightIndex] = useState(0);
   const { data: tripPlan, isLoading } = useTripPlan(DEMO_TRIP_ID);
-  const navigate = useNavigate();
 
   const selectedDayPlaces = tripPlan?.places
     .filter(place => place.day_number === selectedDay)
@@ -33,11 +32,6 @@ const RouteView = () => {
 
   const handleSheetClick = () => {
     setSheetHeightIndex((prev) => (prev === 0 ? 1 : 0));
-  };
-
-  const handlePlanClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    navigate('/');
   };
 
   return (
@@ -59,15 +53,14 @@ const RouteView = () => {
         <div className="container mx-auto px-4 pb-3">
           <nav className="tabs-wrapper">
             <Link 
-              to="/"
-              onClick={handlePlanClick}
-              className="tab-item z-10"
+              to="/" 
+              className="tab-item"
             >
               План
             </Link>
             <Link 
               to="/route" 
-              className="tab-item ml-4 active z-10"
+              className="tab-item ml-4 active"
             >
               Маршрут
             </Link>
@@ -77,7 +70,6 @@ const RouteView = () => {
 
       <div className="flex-1 relative">
         <RouteMap
-          key={selectedDay}
           locations={selectedDayPlaces}
           selectedDay={selectedDay}
           onRouteUpdate={setRouteInfo}

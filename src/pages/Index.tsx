@@ -1,3 +1,4 @@
+
 import { motion } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -54,11 +55,11 @@ const Index = () => {
           </div>
         </div>
         <div className="container mx-auto px-4 pb-3">
-          <nav className="tabs-wrapper">
+          <div className="nav-tabs-list">
             <Link 
               to="/" 
               className={cn(
-                "tab-item",
+                "nav-tab",
                 location.pathname === "/" && "active"
               )}
             >
@@ -77,7 +78,7 @@ const Index = () => {
             <Link 
               to="/route" 
               className={cn(
-                "tab-item ml-4",
+                "nav-tab",
                 location.pathname === "/route" && "active"
               )}
             >
@@ -93,7 +94,7 @@ const Index = () => {
                 Маршрут
               </Button>
             </Link>
-          </nav>
+          </div>
         </div>
       </header>
 

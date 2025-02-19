@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -64,62 +63,30 @@
 }
 
 /* Tabs Navigation Styles */
-.nav-tabs {
-  @apply container mx-auto px-4 pb-3;
-}
-
 .nav-tabs-list {
   @apply flex items-center space-x-4 relative;
 }
 
-/* План tab styles */
-.tabs-wrapper {
-  @apply relative inline-block pb-3 font-medium text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
-}
-
-.tabs-wrapper::before {
+.nav-tabs-list::before {
   content: '';
   @apply absolute bottom-0 left-0 w-[45px] h-0.5 bg-[#FF7F51]/30;
 }
 
-.tab-item {
-  @apply relative inline-block;
-}
-.tab-item.active {
-  @apply text-[#FF7F51];
-}
-.tab-item.active::after {
-  content: '';
-  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51];
-}
-
-.tab-item {
+.nav-tab {
   @apply relative inline-block pb-3 font-medium text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
 }
 
-.tab-item.active {
+.nav-tab.active {
   @apply text-[#FF7F51];
 }
 
-.tab-item.active::after {
-  content: '';
-  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51];
-}
-/* Маршрут tab styles */
-.nav-tab.route {
-  @apply relative inline-block pb-3 font-medium text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
-}
-
-.nav-tab.route.active {
-  @apply text-[#FF7F51];
-}
-
-.nav-tab.route.active::after {
+.nav-tab.active::after {
   content: '';
   @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51];
 }
 
-.nav-tabs-list::before {
+/* Route-specific styles */
+.nav-tab:not(.active) + .nav-tab.active::before {
   content: '';
   @apply absolute bottom-0 left-0 w-[65px] h-0.5 bg-[#FF7F51]/30;
 }

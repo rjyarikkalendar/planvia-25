@@ -59,7 +59,6 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     const loadRouteForDay = async (dayNumber: number, dayLocations: Location[]) => {
       if (dayLocations.length < 2) return;
       
-      // Проверяем, есть ли уже закешированный маршрут для этого дня
       if (cachedRoutesRef.current[dayNumber]) {
         return;
       }
@@ -76,8 +75,6 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
 
         try {
           const result = await directionsService.route(request);
-          
-          // Сохраняем только координаты пути
           const path = result.routes[0].overview_path.map(point => ({
             lat: point.lat(),
             lng: point.lng()
@@ -88,14 +85,12 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
             distance: result.routes[0].legs[0].distance?.text || '',
             duration: result.routes[0].legs[0].duration?.text || ''
           });
-
         } catch (error) {
           console.error(`Error loading route for day ${dayNumber}:`, error);
         }
       }
 
       if (routesForDay.length > 0) {
-        // Кешируем маршрут
         cachedRoutesRef.current[dayNumber] = routesForDay;
       }
     };
@@ -162,6 +157,23 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
           maxZoom: 20,
         }}
       >
+        {/* Сначала отрисовываем все маршруты */}
+        {routesLoaded && Object.entries(cachedRoutesRef.current).map(([day, routes]) => (
+          routes.map((route, routeIndex) => (
+            <Polyline
+              key={`${day}-${routeIndex}`}
+              path={route.path}
+              options={{
+                strokeColor: '#FF7F51',
+                strokeOpacity: Number(day) === selectedDay ? 1.0 : 0.3,
+                strokeWeight: Number(day) === selectedDay ? 4 : 2,
+                zIndex: Number(day) === selectedDay ? 2 : 1
+              }}
+            />
+          ))
+        ))}
+
+        {/* Затем отрисовываем маркеры поверх маршрутов */}
         {locations.map((location, index) => (
           <Marker
             key={`${location.lat}-${location.lng}-${index}`}
@@ -172,22 +184,8 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
               fontSize: "14px",
               fontWeight: "bold"
             }}
+            zIndex={3}
           />
-        ))}
-
-        {/* Отрисовка закешированных маршрутов */}
-        {Object.entries(cachedRoutesRef.current).map(([day, routes]) => (
-          routes.map((route, routeIndex) => (
-            <Polyline
-              key={`${day}-${routeIndex}`}
-              path={route.path}
-              options={{
-                strokeColor: Number(day) === selectedDay ? '#FF7F51' : '#FF7F51',
-                strokeOpacity: Number(day) === selectedDay ? 1.0 : 0.3,
-                strokeWeight: Number(day) === selectedDay ? 3 : 2
-              }}
-            />
-          ))
         ))}
       </GoogleMap>
     </LoadScript>

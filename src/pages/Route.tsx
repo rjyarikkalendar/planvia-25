@@ -1,6 +1,5 @@
-
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -35,11 +34,6 @@ const RouteView = () => {
     setSheetHeightIndex((prev) => (prev === 0 ? 1 : 0));
   };
 
-  const handleNavClick = (e: React.MouseEvent, path: string) => {
-    e.preventDefault();
-    navigate(path);
-  };
-
   return (
     <div className="h-screen flex flex-col">
       <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -58,20 +52,23 @@ const RouteView = () => {
         </div>
         <div className="container mx-auto px-4 pb-3">
           <nav className="tabs-wrapper">
-            <a 
-              href="/"
-              onClick={(e) => handleNavClick(e, '/')}
-              className="tab-item"
+            <Button
+              variant="link"
+              onClick={() => navigate('/')}
+              className={cn(
+                "px-0 font-medium no-underline hover:no-underline text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
+              )}
             >
               План
-            </a>
-            <a 
-              href="/route"
-              onClick={(e) => handleNavClick(e, '/route')}
-              className="tab-item ml-4 active"
+            </Button>
+            <Button
+              variant="link"
+              className={cn(
+                "px-0 ml-4 font-medium no-underline hover:no-underline text-[#FF7F51]"
+              )}
             >
               Маршрут
-            </a>
+            </Button>
           </nav>
         </div>
       </header>

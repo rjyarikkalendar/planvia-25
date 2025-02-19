@@ -1,6 +1,6 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { GoogleMap, LoadScript, Marker, DirectionsRenderer } from "@react-google-maps/api";
+import { GoogleMap, LoadScript, Marker, Polyline } from "@react-google-maps/api";
 
 const containerStyle = {
   width: '100%',
@@ -19,17 +19,20 @@ interface RouteMapProps {
   onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
 }
 
+interface CachedRoute {
+  path: google.maps.LatLngLiteral[];
+  distance: string;
+  duration: string;
+}
+
 const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
-  const [directions, setDirections] = useState<google.maps.DirectionsResult[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [markerPositions, setMarkerPositions] = useState<google.maps.LatLng[]>([]);
-  const cachedDirectionsRef = useRef<Record<number, google.maps.DirectionsResult[]>>({});
+  const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
   const initialLoadRef = useRef(true);
-  const userInteractedRef = useRef(false);
 
   const centerMapOnLocations = useCallback(() => {
-    if (map && locations.length > 0 && !userInteractedRef.current) {
+    if (map && locations.length > 0) {
       const bounds = new window.google.maps.LatLngBounds();
       locations.forEach((location) => {
         bounds.extend({ lat: location.lat, lng: location.lng });
@@ -45,72 +48,62 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
     }
   }, [map, locations]);
 
-  // Отслеживание взаимодействия пользователя с картой
-  useEffect(() => {
-    if (map) {
-      const handlers = ['dragstart', 'zoom_changed'].map(eventName => 
-        google.maps.event.addListener(map, eventName, () => {
-          userInteractedRef.current = true;
-        })
-      );
-
-      return () => {
-        handlers.forEach(handler => google.maps.event.removeListener(handler));
-      };
-    }
-  }, [map]);
-
   // Эффект для загрузки всех маршрутов при первой загрузке
   useEffect(() => {
     if (!isLoaded || !initialLoadRef.current) return;
 
     const loadAllRoutes = async () => {
       const directionsService = new window.google.maps.DirectionsService();
-      const days = [1, 2]; // Фиксированные дни для загрузки
+      const days = [1, 2];
 
       for (const day of days) {
-        const dayLocations = locations.filter((_, index) => index < 2); // Временно используем текущие локации
+        const dayLocations = locations;
         if (dayLocations.length >= 2) {
-          const request = {
-            origin: { lat: dayLocations[0].lat, lng: dayLocations[0].lng },
-            destination: { lat: dayLocations[1].lat, lng: dayLocations[1].lng },
-            travelMode: google.maps.TravelMode.WALKING
-          };
+          const routesForDay: CachedRoute[] = [];
 
-          try {
-            const result = await new Promise<google.maps.DirectionsResult | null>((resolve) => {
-              directionsService.route(request, (result, status) => {
-                if (status === 'OK' && result) {
-                  resolve(result);
-                } else {
-                  console.error('Directions request failed:', status);
-                  resolve(null);
-                }
+          for (let i = 0; i < dayLocations.length - 1; i++) {
+            const request = {
+              origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
+              destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
+              travelMode: google.maps.TravelMode.WALKING
+            };
+
+            try {
+              const result = await new Promise<google.maps.DirectionsResult>((resolve, reject) => {
+                directionsService.route(request, (result, status) => {
+                  if (status === 'OK' && result) {
+                    resolve(result);
+                  } else {
+                    reject(new Error(`Directions request failed: ${status}`));
+                  }
+                });
               });
-            });
 
-            if (result) {
-              cachedDirectionsRef.current[day] = [result];
+              const path = result.routes[0].overview_path.map(point => ({
+                lat: point.lat(),
+                lng: point.lng()
+              }));
+
+              routesForDay.push({
+                path,
+                distance: result.routes[0].legs[0].distance?.text || '',
+                duration: result.routes[0].legs[0].duration?.text || ''
+              });
+            } catch (error) {
+              console.error('Error loading route:', error);
             }
-          } catch (error) {
-            console.error('Error loading route:', error);
+          }
+
+          if (routesForDay.length > 0) {
+            cachedRoutesRef.current[day] = routesForDay;
           }
         }
       }
 
-      // Устанавливаем начальные маршруты и маркеры
-      const currentDayDirections = cachedDirectionsRef.current[selectedDay] || [];
-      setDirections(currentDayDirections);
-      
-      const positions = locations.map(location => 
-        new google.maps.LatLng(location.lat, location.lng)
-      );
-      setMarkerPositions(positions);
-
-      if (onRouteUpdate && currentDayDirections.length > 0) {
-        const routeInfo = currentDayDirections.map(result => ({
-          distance: result.routes[0].legs[0].distance?.text || '',
-          duration: result.routes[0].legs[0].duration?.text || ''
+      if (onRouteUpdate && cachedRoutesRef.current[selectedDay]) {
+        const routeInfo = cachedRoutesRef.current[selectedDay].map(route => ({
+          distance: route.distance,
+          duration: route.duration
         }));
         onRouteUpdate(routeInfo);
       }
@@ -126,25 +119,16 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
   useEffect(() => {
     if (!isLoaded || initialLoadRef.current) return;
 
-    const currentDayDirections = cachedDirectionsRef.current[selectedDay] || [];
-    setDirections(currentDayDirections);
-
-    const positions = locations.map(location => 
-      new google.maps.LatLng(location.lat, location.lng)
-    );
-    setMarkerPositions(positions);
-
-    if (onRouteUpdate && currentDayDirections.length > 0) {
-      const routeInfo = currentDayDirections.map(result => ({
-        distance: result.routes[0].legs[0].distance?.text || '',
-        duration: result.routes[0].legs[0].duration?.text || ''
+    if (onRouteUpdate && cachedRoutesRef.current[selectedDay]) {
+      const routeInfo = cachedRoutesRef.current[selectedDay].map(route => ({
+        distance: route.distance,
+        duration: route.duration
       }));
       onRouteUpdate(routeInfo);
     }
 
-    userInteractedRef.current = false;
     centerMapOnLocations();
-  }, [selectedDay, locations, isLoaded, onRouteUpdate, centerMapOnLocations]);
+  }, [selectedDay, isLoaded, onRouteUpdate, centerMapOnLocations]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
@@ -173,10 +157,10 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
           maxZoom: 20,
         }}
       >
-        {markerPositions.map((position, index) => (
+        {locations.map((location, index) => (
           <Marker
-            key={`${position.lat()}-${position.lng()}-${index}`}
-            position={position}
+            key={`${location.lat}-${location.lng}-${index}`}
+            position={{ lat: location.lat, lng: location.lng }}
             label={{
               text: (index + 1).toString(),
               color: "white",
@@ -186,13 +170,14 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
           />
         ))}
 
-        {directions.map((direction, index) => (
-          <DirectionsRenderer
+        {cachedRoutesRef.current[selectedDay]?.map((route, index) => (
+          <Polyline
             key={index}
-            directions={direction}
+            path={route.path}
             options={{
-              suppressMarkers: true,
-              preserveViewport: true
+              strokeColor: '#FF7F51',
+              strokeOpacity: 1.0,
+              strokeWeight: 3
             }}
           />
         ))}

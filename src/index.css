@@ -74,7 +74,7 @@
 
 /* План tab styles */
 .tabs-wrapper {
-  @apply relative;
+  @apply relative inline-block pb-3 font-medium text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
 }
 
 .tabs-wrapper::before {
@@ -85,7 +85,9 @@
 .tab-item {
   @apply relative inline-block;
 }
-
+.tab-item.active {
+  @apply text-[#FF7F51];
+}
 .tab-item.active::after {
   content: '';
   @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51];

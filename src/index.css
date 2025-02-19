@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -68,8 +67,13 @@
   @apply flex items-center space-x-4 relative;
 }
 
+.nav-tabs-list::before {
+  content: '';
+  @apply absolute bottom-0 left-0 w-[45px] h-0.5 bg-[#FF7F51]/30;
+}
+
 .nav-tab {
-  @apply relative inline-block pb-3 text-base font-medium text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
+  @apply relative inline-block pb-3 font-medium text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
 }
 
 .nav-tab.active {
@@ -81,23 +85,8 @@
   @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51];
 }
 
-.nav-tab.active::before {
-  content: '';
-  @apply absolute bottom-0 left-0 w-[65px] h-0.5 bg-[#FF7F51]/30;
-}
-
-/* Adjusting the width for План tab */
-.nav-tab.plan.active::before {
-  @apply w-[45px];
-}
-
-/* Show light line under inactive tab when next tab is active */
+/* Route-specific styles */
 .nav-tab:not(.active) + .nav-tab.active::before {
   content: '';
-  @apply absolute bottom-0 left-[-76px] w-[65px] h-0.5 bg-[#FF7F51]/30;
-}
-
-/* Specific adjustment for План tab */
-.nav-tab.plan:not(.active) + .nav-tab.active::before {
-  @apply left-[-56px] w-[45px];
+  @apply absolute bottom-0 left-0 w-[65px] h-0.5 bg-[#FF7F51]/30;
 }

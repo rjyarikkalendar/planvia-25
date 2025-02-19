@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -7,7 +8,6 @@ import { cn } from "@/lib/utils";
 import RouteMap from "@/components/RouteMap";
 import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useIsMobile } from "@/hooks/use-mobile";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 129px)']; // 114px header + 15px offset
@@ -18,7 +18,6 @@ const RouteView = () => {
   const [sheetHeightIndex, setSheetHeightIndex] = useState(0);
   const { data: tripPlan, isLoading } = useTripPlan(DEMO_TRIP_ID);
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
 
   const allPlacesByDay = tripPlan?.places.reduce((acc, place) => {
     if (!acc[place.day_number]) {
@@ -59,7 +58,7 @@ const RouteView = () => {
             <Settings2 className="h-5 w-5" />
           </button>
         </div>
-        <div className="container mx-auto px-4 pb-3">
+        <nav className="nav-tabs">
           <div className="nav-tabs-list">
             <button
               onClick={() => navigate('/')}
@@ -73,7 +72,7 @@ const RouteView = () => {
               Маршрут
             </button>
           </div>
-        </div>
+        </nav>
       </header>
 
       <div className="flex-1 relative">
@@ -91,7 +90,7 @@ const RouteView = () => {
             onClick={handleSheetClick}
           >
             <ChevronUp className="h-5 w-5 mr-2" />
-            {isMobile ? "Детали" : "Детали маршрута"}
+            Детали маршрута
           </button>
         </div>
 

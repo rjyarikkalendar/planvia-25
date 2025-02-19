@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -19,15 +20,20 @@ const RouteView = () => {
   const { data: tripPlan, isLoading } = useTripPlan(DEMO_TRIP_ID);
   const navigate = useNavigate();
 
-  const selectedDayPlaces = tripPlan?.places
-    .filter(place => place.day_number === selectedDay)
-    .map(place => ({
+  const allPlacesByDay = tripPlan?.places.reduce((acc, place) => {
+    if (!acc[place.day_number]) {
+      acc[place.day_number] = [];
+    }
+    acc[place.day_number].push({
       lat: place.place.latitude,
       lng: place.place.longitude,
       title: place.place.name,
       address: place.place.address
-    })) || [];
+    });
+    return acc;
+  }, {} as Record<number, Array<{ lat: number; lng: number; title: string; address: string }>>) || {};
 
+  const selectedDayPlaces = allPlacesByDay[selectedDay] || [];
   const days = tripPlan ? [...new Set(tripPlan.places.map(p => p.day_number))].sort() : [];
 
   const handleSheetClick = () => {
@@ -55,17 +61,13 @@ const RouteView = () => {
             <Button
               variant="link"
               onClick={() => navigate('/')}
-              className={cn(
-                "px-0 font-medium no-underline hover:no-underline text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
-              )}
+              className="px-0 font-medium no-underline hover:no-underline text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
             >
               План
             </Button>
             <Button
               variant="link"
-              className={cn(
-                "px-0 ml-4 font-medium no-underline hover:no-underline text-[#FF7F51]"
-              )}
+              className="px-0 ml-4 font-medium no-underline hover:no-underline text-[#FF7F51]"
             >
               Маршрут
             </Button>
@@ -77,6 +79,7 @@ const RouteView = () => {
         <RouteMap
           locations={selectedDayPlaces}
           selectedDay={selectedDay}
+          allLocations={allPlacesByDay}
           onRouteUpdate={setRouteInfo}
         />
 

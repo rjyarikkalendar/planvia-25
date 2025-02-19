@@ -16,6 +16,7 @@ interface Location {
 interface RouteMapProps {
   locations: Location[];
   selectedDay: number;
+  allLocations: Record<number, Location[]>;
   onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
 }
 
@@ -25,7 +26,7 @@ interface CachedRoute {
   duration: string;
 }
 
-const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
+const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
@@ -54,10 +55,9 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
 
     const loadAllRoutes = async () => {
       const directionsService = new window.google.maps.DirectionsService();
-      const days = [1, 2];
-
-      for (const day of days) {
-        const dayLocations = locations;
+      
+      // Загрузка маршрутов для всех дней
+      for (const [day, dayLocations] of Object.entries(allLocations)) {
         if (dayLocations.length >= 2) {
           const routesForDay: CachedRoute[] = [];
 
@@ -95,7 +95,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
           }
 
           if (routesForDay.length > 0) {
-            cachedRoutesRef.current[day] = routesForDay;
+            cachedRoutesRef.current[Number(day)] = routesForDay;
           }
         }
       }
@@ -113,7 +113,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
     };
 
     loadAllRoutes();
-  }, [isLoaded, locations, selectedDay, onRouteUpdate, centerMapOnLocations]);
+  }, [isLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations]);
 
   // Эффект для обновления отображения при смене дня
   useEffect(() => {

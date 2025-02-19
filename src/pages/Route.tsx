@@ -84,23 +84,25 @@ const RouteView = () => {
           onRouteUpdate={setRouteInfo}
         />
 
-        <Button 
-          className="fixed left-1/2 transform -translate-x-1/2 z-[60] bg-white text-black hover:bg-gray-100 shadow-lg"
-          style={{ bottom: `calc(${SHEET_HEIGHTS[0]} + 12px)` }}
-          onClick={handleSheetClick}
-        >
-          {sheetHeightIndex === 0 ? (
-            <>
-              <ChevronUp className="h-5 w-5 mr-2" />
-              Детали маршрута
-            </>
-          ) : (
-            <>
-              <ChevronDown className="h-5 w-5 mr-2" />
-              Свернуть
-            </>
-          )}
-        </Button>
+        <div className="fixed left-1/2 transform -translate-x-1/2 z-[999] pointer-events-auto"
+             style={{ bottom: `calc(${SHEET_HEIGHTS[0]} + 12px)` }}>
+          <Button 
+            className="bg-white text-black hover:bg-gray-100 shadow-lg"
+            onClick={handleSheetClick}
+          >
+            {sheetHeightIndex === 0 ? (
+              <>
+                <ChevronUp className="h-5 w-5 mr-2" />
+                Детали маршрута
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-5 w-5 mr-2" />
+                Свернуть
+              </>
+            )}
+          </Button>
+        </div>
 
         <Sheet open>
           <SheetContent 

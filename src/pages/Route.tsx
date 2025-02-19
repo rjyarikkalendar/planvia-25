@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { ChevronLeft, ChevronUp, Settings2, Car, Bike, Walk } from "lucide-react";
+import { ChevronLeft, ChevronUp, Settings2, Car, Bike, PersonStanding } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteMap from "@/components/RouteMap";
 import { useTripPlan } from "@/hooks/useTripPlan";
@@ -35,7 +35,7 @@ const RouteView = () => {
       case "BICYCLING":
         return <Bike className="h-4 w-4" />;
       case "WALKING":
-        return <Walk className="h-4 w-4" />;
+        return <PersonStanding className="h-4 w-4" />;
       default:
         return null;
     }

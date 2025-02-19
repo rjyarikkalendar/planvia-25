@@ -22,9 +22,10 @@ interface RouteMapProps {
   locations: Location[];
   selectedDay: number;
   onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
+  travelMode: "DRIVING" | "BICYCLING" | "WALKING";
 }
 
-const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
+const RouteMap = ({ locations, selectedDay, onRouteUpdate, travelMode }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [directions, setDirections] = useState<google.maps.DirectionsResult[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -61,7 +62,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
         const request = {
           origin: { lat: locations[i].lat, lng: locations[i].lng },
           destination: { lat: locations[i + 1].lat, lng: locations[i + 1].lng },
-          travelMode: google.maps.TravelMode.WALKING
+          travelMode: travelMode as google.maps.TravelMode
         };
 
         routePromises.push(
@@ -100,7 +101,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
         }
       });
     }
-  }, [locations, isLoaded]);
+  }, [locations, isLoaded, travelMode]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);

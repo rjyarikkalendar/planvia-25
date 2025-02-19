@@ -30,7 +30,6 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
-  const initialLoadRef = useRef(true);
 
   const centerMapOnLocations = useCallback(() => {
     if (map && locations.length > 0) {
@@ -49,86 +48,71 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     }
   }, [map, locations]);
 
-  // Эффект для загрузки всех маршрутов при первой загрузке
   useEffect(() => {
-    if (!isLoaded || !initialLoadRef.current) return;
+    if (!isLoaded || !allLocations) return;
 
-    const loadAllRoutes = async () => {
-      const directionsService = new window.google.maps.DirectionsService();
+    const loadRouteForDay = async (dayNumber: number, dayLocations: Location[]) => {
+      if (dayLocations.length < 2) return;
       
-      // Загрузка маршрутов для всех дней
-      for (const [day, dayLocations] of Object.entries(allLocations)) {
-        if (dayLocations.length >= 2) {
-          const routesForDay: CachedRoute[] = [];
+      const directionsService = new window.google.maps.DirectionsService();
+      const routesForDay: CachedRoute[] = [];
 
-          for (let i = 0; i < dayLocations.length - 1; i++) {
-            const request = {
-              origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
-              destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
-              travelMode: google.maps.TravelMode.WALKING
-            };
+      for (let i = 0; i < dayLocations.length - 1; i++) {
+        const request = {
+          origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
+          destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
+          travelMode: google.maps.TravelMode.WALKING
+        };
 
-            try {
-              const result = await new Promise<google.maps.DirectionsResult>((resolve, reject) => {
-                directionsService.route(request, (result, status) => {
-                  if (status === 'OK' && result) {
-                    resolve(result);
-                  } else {
-                    reject(new Error(`Directions request failed: ${status}`));
-                  }
-                });
-              });
+        try {
+          const result = await directionsService.route(request);
+          const path = result.routes[0].overview_path.map(point => ({
+            lat: point.lat(),
+            lng: point.lng()
+          }));
 
-              const path = result.routes[0].overview_path.map(point => ({
-                lat: point.lat(),
-                lng: point.lng()
-              }));
-
-              routesForDay.push({
-                path,
-                distance: result.routes[0].legs[0].distance?.text || '',
-                duration: result.routes[0].legs[0].duration?.text || ''
-              });
-            } catch (error) {
-              console.error('Error loading route:', error);
-            }
-          }
-
-          if (routesForDay.length > 0) {
-            cachedRoutesRef.current[Number(day)] = routesForDay;
-          }
+          routesForDay.push({
+            path,
+            distance: result.routes[0].legs[0].distance?.text || '',
+            duration: result.routes[0].legs[0].duration?.text || ''
+          });
+        } catch (error) {
+          console.error(`Error loading route for day ${dayNumber}:`, error);
         }
       }
 
-      if (onRouteUpdate && cachedRoutesRef.current[selectedDay]) {
-        const routeInfo = cachedRoutesRef.current[selectedDay].map(route => ({
-          distance: route.distance,
-          duration: route.duration
-        }));
-        onRouteUpdate(routeInfo);
+      if (routesForDay.length > 0) {
+        cachedRoutesRef.current[dayNumber] = routesForDay;
+      }
+    };
+
+    const loadAllRoutes = async () => {
+      for (const [day, dayLocations] of Object.entries(allLocations)) {
+        await loadRouteForDay(Number(day), dayLocations);
       }
 
-      initialLoadRef.current = false;
+      if (onRouteUpdate && cachedRoutesRef.current[selectedDay]) {
+        onRouteUpdate(cachedRoutesRef.current[selectedDay].map(route => ({
+          distance: route.distance,
+          duration: route.duration
+        })));
+      }
+
       centerMapOnLocations();
     };
 
     loadAllRoutes();
   }, [isLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations]);
 
-  // Эффект для обновления отображения при смене дня
   useEffect(() => {
-    if (!isLoaded || initialLoadRef.current) return;
-
     if (onRouteUpdate && cachedRoutesRef.current[selectedDay]) {
-      const routeInfo = cachedRoutesRef.current[selectedDay].map(route => ({
+      onRouteUpdate(cachedRoutesRef.current[selectedDay].map(route => ({
         distance: route.distance,
         duration: route.duration
-      }));
-      onRouteUpdate(routeInfo);
+      })));
     }
-
     centerMapOnLocations();
-  }, [selectedDay, isLoaded, onRouteUpdate, centerMapOnLocations]);
+  }, [selectedDay, onRouteUpdate, centerMapOnLocations]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
@@ -140,9 +124,8 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     setIsLoaded(false);
   }, []);
 
-  console.log('Cached routes:', cachedRoutesRef.current);
   console.log('Current day:', selectedDay);
-  console.log('Current routes:', cachedRoutesRef.current[selectedDay]);
+  console.log('All cached routes:', cachedRoutesRef.current);
 
   return (
     <LoadScript googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec">
@@ -174,16 +157,18 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
           />
         ))}
 
-        {cachedRoutesRef.current[selectedDay]?.map((route, index) => (
-          <Polyline
-            key={index}
-            path={route.path}
-            options={{
-              strokeColor: '#FF7F51',
-              strokeOpacity: 1.0,
-              strokeWeight: 3
-            }}
-          />
+        {Object.entries(cachedRoutesRef.current).map(([day, routes]) => (
+          routes.map((route, routeIndex) => (
+            <Polyline
+              key={`${day}-${routeIndex}`}
+              path={route.path}
+              options={{
+                strokeColor: Number(day) === selectedDay ? '#FF7F51' : '#FF7F51/30',
+                strokeOpacity: Number(day) === selectedDay ? 1.0 : 0.3,
+                strokeWeight: Number(day) === selectedDay ? 3 : 2
+              }}
+            />
+          ))
         ))}
       </GoogleMap>
     </LoadScript>

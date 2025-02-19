@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -45,33 +44,33 @@ const RouteView = () => {
       <header className="sticky top-0 z-50 bg-white shadow-sm">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="text-black">
+            <button 
+              onClick={() => navigate(-1)}
+              className="p-2.5 rounded-md text-black hover:bg-gray-100"
+            >
               <ChevronLeft className="h-5 w-5" />
-            </Button>
+            </button>
             <h1 className="text-xl font-medium text-black">
               {isLoading ? <Skeleton className="h-6 w-32" /> : tripPlan?.name}
             </h1>
           </div>
-          <Button variant="ghost" size="icon" className="text-black">
+          <button className="p-2.5 rounded-md text-black hover:bg-gray-100">
             <Settings2 className="h-5 w-5" />
-          </Button>
+          </button>
         </div>
         <div className="container mx-auto px-4 pb-3">
-          <nav className="tabs-wrapper">
-            <Button
-              variant="link"
+          <nav className="flex items-center">
+            <button
               onClick={() => navigate('/')}
-              className="px-0 font-medium no-underline hover:no-underline pointer-events-auto text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
+              className="text-[#FF7F51]/30 hover:text-[#FF7F51]/50 font-medium"
             >
               План
-            </Button>
-            <Button
-              variant="link"
-              onClick={() => navigate('/route')}
-              className="px-0 ml-4 font-medium no-underline hover:no-underline pointer-events-auto text-[#FF7F51]"
+            </button>
+            <button
+              className="ml-4 text-[#FF7F51] font-medium"
             >
               Маршрут
-            </Button>
+            </button>
           </nav>
         </div>
       </header>

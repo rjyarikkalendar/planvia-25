@@ -35,16 +35,28 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   const centerMapOnLocations = useCallback(() => {
     if (map && locations.length > 0) {
       const bounds = new window.google.maps.LatLngBounds();
+      
+      // Добавляем все точки текущего дня в границы
       locations.forEach((location) => {
         bounds.extend({ lat: location.lat, lng: location.lng });
       });
-      map.fitBounds(bounds);
 
-      const listener = google.maps.event.addListener(map, 'idle', () => {
-        if (map.getZoom()! > 15) {
-          map.setZoom(15);
+      // Добавляем небольшой отступ для границ карты
+      const padding = {
+        top: 50,
+        right: 50,
+        bottom: 50,
+        left: 50
+      };
+
+      map.fitBounds(bounds, padding);
+
+      // Ограничиваем максимальный зум после центрирования
+      const zoomListener = google.maps.event.addListener(map, 'idle', () => {
+        if (map.getZoom()! > 16) {
+          map.setZoom(16);
         }
-        google.maps.event.removeListener(listener);
+        google.maps.event.removeListener(zoomListener);
       });
     }
   }, [map, locations]);
@@ -62,7 +74,8 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
         const request = {
           origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
           destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
-          travelMode: google.maps.TravelMode.WALKING
+          travelMode: google.maps.TravelMode.WALKING,
+          optimizeWaypoints: true
         };
 
         try {
@@ -129,9 +142,6 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     setRoutesLoaded(false);
   }, []);
 
-  console.log('Current day:', selectedDay);
-  console.log('All cached routes:', cachedRoutesRef.current);
-
   return (
     <LoadScript googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec">
       <GoogleMap
@@ -147,6 +157,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
           gestureHandling: 'greedy',
           minZoom: 3,
           maxZoom: 20,
+          disableDefaultUI: false,
         }}
       >
         {locations.map((location, index) => (

@@ -32,9 +32,6 @@ const RouteView = () => {
 
   const handleSheetClick = () => {
     setSheetHeightIndex((prev) => (prev + 1) % SHEET_HEIGHTS.length);
-    if (!sheetOpen) {
-      setSheetOpen(true);
-    }
   };
 
   return (
@@ -88,25 +85,25 @@ const RouteView = () => {
           onRouteUpdate={setRouteInfo}
         />
 
-        <Button 
-          className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 bg-white text-black hover:bg-gray-100 shadow-lg"
-          onClick={handleSheetClick}
-        >
-          <ChevronUp className="h-5 w-5 mr-2" />
-          Детали маршрута
-        </Button>
-
-        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <Sheet defaultOpen open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetContent 
             side="bottom" 
             className="p-0 overflow-hidden"
             style={{ height: SHEET_HEIGHTS[sheetHeightIndex] }}
           >
+            <Button 
+              className="absolute -top-12 left-1/2 transform -translate-x-1/2 z-50 bg-white text-black hover:bg-gray-100 shadow-lg"
+              onClick={handleSheetClick}
+            >
+              <ChevronUp className="h-5 w-5 mr-2" />
+              Детали маршрута
+            </Button>
+
             <div className="p-6 space-y-4 h-full overflow-auto">
-              <div className="flex flex-col gap-2 px-4">
+              <div className="flex gap-2 px-4 overflow-x-auto no-scrollbar">
                 {isLoading ? (
                   Array.from({ length: 3 }).map((_, index) => (
-                    <Skeleton key={index} className="h-12 w-full" />
+                    <Skeleton key={index} className="h-12 w-[120px] flex-shrink-0" />
                   ))
                 ) : (
                   days.map((day) => (
@@ -114,7 +111,7 @@ const RouteView = () => {
                       key={day}
                       variant={selectedDay === day ? "default" : "outline"}
                       className={cn(
-                        "w-full h-12 text-base",
+                        "h-12 w-[120px] flex-shrink-0 text-base",
                         selectedDay === day && "bg-[#FF7F51] text-white hover:bg-[#FF7F51]/90"
                       )}
                       onClick={() => setSelectedDay(day)}
@@ -144,7 +141,15 @@ const RouteView = () => {
                         <h3 className="font-medium">{place.title}</h3>
                       </Card>
                       {index < routeInfo.length && (
-                        <div className="py-2 px-4">
+                        <div className="py-3 px-4 flex items-center">
+                          <div className="w-1 h-14 bg-[#FF7F51]/10 rounded-full relative mr-3">
+                            <div className="absolute top-0 left-0 w-full bg-[#FF7F51] rounded-full h-full" 
+                                 style={{ 
+                                   transform: 'scaleY(0.7)', 
+                                   transformOrigin: 'top' 
+                                 }} 
+                            />
+                          </div>
                           <p className="text-sm text-[#8B8B8B]">
                             {routeInfo[index].distance} • {routeInfo[index].duration}
                           </p>

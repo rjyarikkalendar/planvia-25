@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -23,7 +24,8 @@ const RouteView = () => {
     .map(place => ({
       lat: place.place.latitude,
       lng: place.place.longitude,
-      title: place.place.name
+      title: place.place.name,
+      address: place.place.address
     })) || [];
 
   const days = tripPlan ? [...new Set(tripPlan.places.map(p => p.day_number))].sort() : [];
@@ -54,23 +56,13 @@ const RouteView = () => {
               to="/" 
               className="tab-item"
             >
-              <Button
-                variant="link"
-                className="px-0 font-medium no-underline hover:no-underline text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
-              >
-                План
-              </Button>
+              План
             </Link>
             <Link 
               to="/route" 
               className="tab-item ml-4 active"
             >
-              <Button
-                variant="link"
-                className="px-0 font-medium no-underline hover:no-underline text-[#FF7F51]"
-              >
-                Маршрут
-              </Button>
+              Маршрут
             </Link>
           </nav>
         </div>
@@ -84,7 +76,7 @@ const RouteView = () => {
         />
 
         <div className="fixed left-1/2 transform -translate-x-1/2 z-[999] pointer-events-auto transition-[bottom] duration-300"
-             style={{ bottom: sheetHeightIndex === 0 ? `calc(${SHEET_HEIGHTS[0]} + 12px)` : `calc(${SHEET_HEIGHTS[1]} + 12px)` }}>
+             style={{ bottom: sheetHeightIndex === 0 ? `${SHEET_HEIGHTS[0]}` : `${SHEET_HEIGHTS[1]}` }}>
           <Button 
             className="bg-white text-black hover:bg-gray-100 shadow-lg"
             onClick={handleSheetClick}
@@ -138,8 +130,9 @@ const RouteView = () => {
                 ) : (
                   selectedDayPlaces.map((place, index) => (
                     <div key={index}>
-                      <Card className="p-4">
+                      <Card className="p-4 space-y-1">
                         <h3 className="font-medium">{place.title}</h3>
+                        <p className="text-sm text-[#8B8B8B]">{place.address}</p>
                       </Card>
                       {index < routeInfo.length && (
                         <div className="py-3 px-4 flex items-center">

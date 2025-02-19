@@ -85,19 +85,19 @@ const RouteView = () => {
         />
 
         <Sheet defaultOpen>
+          <Button 
+            className="fixed bottom-[calc(25vh-12px)] left-1/2 transform -translate-x-1/2 z-[60] bg-white text-black hover:bg-gray-100 shadow-lg"
+            onClick={handleSheetClick}
+          >
+            <ChevronUp className="h-5 w-5 mr-2" />
+            Детали маршрута
+          </Button>
+
           <SheetContent 
             side="bottom" 
             className="p-0 overflow-hidden"
             style={{ height: SHEET_HEIGHTS[sheetHeightIndex] }}
           >
-            <Button 
-              className="absolute -top-12 left-1/2 transform -translate-x-1/2 z-50 bg-white text-black hover:bg-gray-100 shadow-lg"
-              onClick={handleSheetClick}
-            >
-              <ChevronUp className="h-5 w-5 mr-2" />
-              Детали маршрута
-            </Button>
-
             <div className="p-6 space-y-4 h-full overflow-auto">
               <div className="flex gap-2 px-4 overflow-x-auto no-scrollbar">
                 {isLoading ? (

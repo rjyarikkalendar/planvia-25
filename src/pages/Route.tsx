@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { ChevronLeft, ChevronUp, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteMap from "@/components/RouteMap";
@@ -17,6 +17,7 @@ const RouteView = () => {
   const [selectedDay, setSelectedDay] = useState(1);
   const [routeInfo, setRouteInfo] = useState<Array<{ distance: string; duration: string }>>([]);
   const [sheetHeightIndex, setSheetHeightIndex] = useState(0);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const { data: tripPlan, isLoading } = useTripPlan(DEMO_TRIP_ID);
 
   const selectedDayPlaces = tripPlan?.places
@@ -31,6 +32,9 @@ const RouteView = () => {
 
   const handleSheetClick = () => {
     setSheetHeightIndex((prev) => (prev + 1) % SHEET_HEIGHTS.length);
+    if (!sheetOpen) {
+      setSheetOpen(true);
+    }
   };
 
   return (
@@ -92,7 +96,7 @@ const RouteView = () => {
           Детали маршрута
         </Button>
 
-        <Sheet>
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetContent 
             side="bottom" 
             className="p-0 overflow-hidden"

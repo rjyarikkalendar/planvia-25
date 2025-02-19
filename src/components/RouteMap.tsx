@@ -53,52 +53,54 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     }
   }, [map, locations]);
 
+  const loadRouteForDay = useCallback(async (dayNumber: number, dayLocations: Location[]) => {
+    if (dayLocations.length < 2) return;
+    
+    // Проверяем, есть ли уже закешированный маршрут для этого дня
+    if (cachedRoutesRef.current[dayNumber]) {
+      return;
+    }
+
+    const directionsService = new window.google.maps.DirectionsService();
+    const routesForDay: CachedRoute[] = [];
+
+    for (let i = 0; i < dayLocations.length - 1; i++) {
+      const request = {
+        origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
+        destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
+        travelMode: window.google.maps.TravelMode.WALKING
+      };
+
+      try {
+        const result = await directionsService.route(request);
+        const path = result.routes[0].overview_path.map(point => ({
+          lat: point.lat(),
+          lng: point.lng()
+        }));
+
+        routesForDay.push({
+          path,
+          distance: result.routes[0].legs[0].distance?.text || '',
+          duration: result.routes[0].legs[0].duration?.text || ''
+        });
+      } catch (error) {
+        console.error(`Error loading route for day ${dayNumber}:`, error);
+      }
+    }
+
+    if (routesForDay.length > 0) {
+      cachedRoutesRef.current[dayNumber] = routesForDay;
+      return routesForDay;
+    }
+  }, []);
+
+  // Эффект для загрузки всех маршрутов при первом рендере
   useEffect(() => {
     if (!isLoaded || !allLocations || routesLoaded) return;
-
-    const loadRouteForDay = async (dayNumber: number, dayLocations: Location[]) => {
-      if (dayLocations.length < 2) return;
-      
-      if (cachedRoutesRef.current[dayNumber]) {
-        return;
-      }
-
-      const directionsService = new window.google.maps.DirectionsService();
-      const routesForDay: CachedRoute[] = [];
-
-      for (let i = 0; i < dayLocations.length - 1; i++) {
-        const request = {
-          origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
-          destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
-          travelMode: window.google.maps.TravelMode.WALKING
-        };
-
-        try {
-          const result = await directionsService.route(request);
-          const path = result.routes[0].overview_path.map(point => ({
-            lat: point.lat(),
-            lng: point.lng()
-          }));
-
-          routesForDay.push({
-            path,
-            distance: result.routes[0].legs[0].distance?.text || '',
-            duration: result.routes[0].legs[0].duration?.text || ''
-          });
-        } catch (error) {
-          console.error(`Error loading route for day ${dayNumber}:`, error);
-        }
-      }
-
-      if (routesForDay.length > 0) {
-        cachedRoutesRef.current[dayNumber] = routesForDay;
-      }
-    };
 
     const loadAllRoutes = async () => {
       const days = Object.keys(allLocations).map(Number);
       
-      // Загружаем маршруты последовательно, чтобы избежать проблем с параллельными запросами
       for (const day of days) {
         await loadRouteForDay(day, allLocations[day]);
       }
@@ -116,17 +118,35 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     };
 
     loadAllRoutes();
-  }, [isLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations, routesLoaded]);
+  }, [isLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations, routesLoaded, loadRouteForDay]);
 
+  // Эффект для обработки изменения выбранного дня
   useEffect(() => {
-    if (onRouteUpdate && cachedRoutesRef.current[selectedDay]) {
-      onRouteUpdate(cachedRoutesRef.current[selectedDay].map(route => ({
-        distance: route.distance,
-        duration: route.duration
-      })));
-    }
-    centerMapOnLocations();
-  }, [selectedDay, onRouteUpdate, centerMapOnLocations]);
+    const updateSelectedDayRoute = async () => {
+      if (!isLoaded || !allLocations[selectedDay]) return;
+
+      // Если маршрут еще не закеширован, загружаем его
+      if (!cachedRoutesRef.current[selectedDay]) {
+        const routes = await loadRouteForDay(selectedDay, allLocations[selectedDay]);
+        if (routes && onRouteUpdate) {
+          onRouteUpdate(routes.map(route => ({
+            distance: route.distance,
+            duration: route.duration
+          })));
+        }
+      } else if (onRouteUpdate) {
+        // Если маршрут уже закеширован, просто обновляем информацию
+        onRouteUpdate(cachedRoutesRef.current[selectedDay].map(route => ({
+          distance: route.distance,
+          duration: route.duration
+        })));
+      }
+
+      centerMapOnLocations();
+    };
+
+    updateSelectedDayRoute();
+  }, [selectedDay, isLoaded, allLocations, onRouteUpdate, centerMapOnLocations, loadRouteForDay]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);

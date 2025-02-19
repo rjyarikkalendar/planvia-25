@@ -72,45 +72,21 @@
   @apply flex items-center space-x-4 relative;
 }
 
-/* Removing the global bottom line */
+/* Common tab styles */
 .nav-tab {
-  @apply relative pb-3 font-medium text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
+  @apply relative inline-block pb-3 font-medium text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
 }
 
-/* План tab styles */
-.tabs-wrapper {
-  @apply relative;
-}
-
-.tabs-wrapper::before {
-  content: '';
-  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51]/30;
-}
-
-.tab-item {
-  @apply relative inline-block;
-}
-
-.tab-item.active::after {
-  content: '';
-  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51];
-}
-
-/* Маршрут tab styles */
-.nav-tab.route {
-  @apply relative inline-block;
-}
-
-.nav-tab.route.active {
+.nav-tab.active {
   @apply text-[#FF7F51];
 }
 
-.nav-tab.route.active::after {
+.nav-tab.active::after {
   content: '';
   @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51];
 }
 
 .nav-tabs-list::before {
   content: '';
-  @apply absolute bottom-0 left-0 w-[65px] h-0.5 bg-[#FF7F51]/30;
+  @apply absolute bottom-0 left-0 w-[45px] h-0.5 bg-[#FF7F51]/30;
 }

@@ -1,16 +1,17 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { ChevronLeft, ChevronUp, Settings2 } from "lucide-react";
+import { ChevronLeft, ChevronUp, ChevronDown, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteMap from "@/components/RouteMap";
 import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
-const SHEET_HEIGHTS = ['25vh', '50vh', '80vh'];
+const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 115px)']; // 100px header + 15px offset
 
 const RouteView = () => {
   const [selectedDay, setSelectedDay] = useState(1);
@@ -29,7 +30,7 @@ const RouteView = () => {
   const days = tripPlan ? [...new Set(tripPlan.places.map(p => p.day_number))].sort() : [];
 
   const handleSheetClick = () => {
-    setSheetHeightIndex((prev) => (prev + 1) % SHEET_HEIGHTS.length);
+    setSheetHeightIndex((prev) => (prev === 0 ? 1 : 0));
   };
 
   return (
@@ -87,14 +88,23 @@ const RouteView = () => {
           className="fixed bottom-[25vh] left-1/2 transform -translate-x-1/2 z-[60] bg-white text-black hover:bg-gray-100 shadow-lg"
           onClick={handleSheetClick}
         >
-          <ChevronUp className="h-5 w-5 mr-2" />
-          Детали маршрута
+          {sheetHeightIndex === 0 ? (
+            <>
+              <ChevronUp className="h-5 w-5 mr-2" />
+              Детали маршрута
+            </>
+          ) : (
+            <>
+              <ChevronDown className="h-5 w-5 mr-2" />
+              Свернуть
+            </>
+          )}
         </Button>
 
         <Sheet open>
           <SheetContent 
             side="bottom" 
-            className="p-0 overflow-hidden"
+            className="p-0 overflow-hidden transition-[height] duration-300"
             style={{ height: SHEET_HEIGHTS[sheetHeightIndex] }}
           >
             <div className="p-6 space-y-4 h-full overflow-auto">

@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -85,7 +86,7 @@ const RouteView = () => {
         <div className="fixed left-1/2 transform -translate-x-1/2 z-[999] pointer-events-auto transition-[bottom] duration-300"
              style={{ bottom: sheetHeightIndex === 0 ? `${SHEET_HEIGHTS[0]}` : `${SHEET_HEIGHTS[1]}` }}>
           <button 
-            className="bg-white text-black hover:bg-gray-100 shadow-lg"
+            className="bg-white text-black hover:bg-gray-100 shadow-lg rounded-t-lg px-4 py-2 flex items-center"
             onClick={handleSheetClick}
           >
             <ChevronUp className="h-5 w-5 mr-2" />
@@ -109,12 +110,13 @@ const RouteView = () => {
                   days.map((day) => (
                     <button
                       key={day}
-                      variant={selectedDay === day ? "default" : "outline"}
-                      className={cn(
-                        "h-12 w-[120px] flex-shrink-0 text-base",
-                        selectedDay === day && "bg-[#FF7F51] text-white hover:bg-[#FF7F51]/90"
-                      )}
                       onClick={() => setSelectedDay(day)}
+                      className={cn(
+                        "h-12 w-[120px] flex-shrink-0 text-base rounded-md",
+                        selectedDay === day 
+                          ? "bg-[#FF7F51] text-white hover:bg-[#FF7F51]/90" 
+                          : "border border-gray-200 hover:bg-gray-50"
+                      )}
                     >
                       {String(day).padStart(2, '0')} день
                     </button>

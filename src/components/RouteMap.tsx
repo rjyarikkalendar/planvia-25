@@ -30,6 +30,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
+  const [routesLoaded, setRoutesLoaded] = useState(false);
 
   const centerMapOnLocations = useCallback(() => {
     if (map && locations.length > 0) {
@@ -49,7 +50,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   }, [map, locations]);
 
   useEffect(() => {
-    if (!isLoaded || !allLocations) return;
+    if (!isLoaded || !allLocations || routesLoaded) return;
 
     const loadRouteForDay = async (dayNumber: number, dayLocations: Location[]) => {
       if (dayLocations.length < 2) return;
@@ -87,9 +88,12 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     };
 
     const loadAllRoutes = async () => {
-      for (const [day, dayLocations] of Object.entries(allLocations)) {
-        await loadRouteForDay(Number(day), dayLocations);
-      }
+      const promises = Object.entries(allLocations).map(([day, dayLocations]) => 
+        loadRouteForDay(Number(day), dayLocations)
+      );
+
+      await Promise.all(promises);
+      setRoutesLoaded(true);
 
       if (onRouteUpdate && cachedRoutesRef.current[selectedDay]) {
         onRouteUpdate(cachedRoutesRef.current[selectedDay].map(route => ({
@@ -102,7 +106,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     };
 
     loadAllRoutes();
-  }, [isLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations]);
+  }, [isLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations, routesLoaded]);
 
   useEffect(() => {
     if (onRouteUpdate && cachedRoutesRef.current[selectedDay]) {
@@ -122,6 +126,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   const onUnmount = useCallback(() => {
     setMap(null);
     setIsLoaded(false);
+    setRoutesLoaded(false);
   }, []);
 
   console.log('Current day:', selectedDay);
@@ -163,7 +168,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
               key={`${day}-${routeIndex}`}
               path={route.path}
               options={{
-                strokeColor: Number(day) === selectedDay ? '#FF7F51' : '#FF7F51/30',
+                strokeColor: Number(day) === selectedDay ? '#FF7F51' : '#FF7F51',
                 strokeOpacity: Number(day) === selectedDay ? 1.0 : 0.3,
                 strokeWeight: Number(day) === selectedDay ? 3 : 2
               }}

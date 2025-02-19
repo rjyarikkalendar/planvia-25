@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { ChevronLeft, ChevronUp, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -41,12 +40,12 @@ const RouteView = () => {
 
   return (
     <div className="h-screen flex flex-col">
-      <header className="sticky top-0 z-50 bg-white shadow-sm">
+      <header className="sticky top-0 z-[1000] bg-white shadow-sm pointer-events-auto">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button 
               onClick={() => navigate(-1)}
-              className="p-2.5 rounded-md text-black hover:bg-gray-100"
+              className="p-2.5 rounded-md text-black hover:bg-gray-100 pointer-events-auto"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -54,7 +53,7 @@ const RouteView = () => {
               {isLoading ? <Skeleton className="h-6 w-32" /> : tripPlan?.name}
             </h1>
           </div>
-          <button className="p-2.5 rounded-md text-black hover:bg-gray-100">
+          <button className="p-2.5 rounded-md text-black hover:bg-gray-100 pointer-events-auto">
             <Settings2 className="h-5 w-5" />
           </button>
         </div>
@@ -62,12 +61,12 @@ const RouteView = () => {
           <nav className="flex items-center">
             <button
               onClick={() => navigate('/')}
-              className="text-[#FF7F51]/30 hover:text-[#FF7F51]/50 font-medium"
+              className="text-[#FF7F51]/30 hover:text-[#FF7F51]/50 font-medium pointer-events-auto"
             >
               План
             </button>
             <button
-              className="ml-4 text-[#FF7F51] font-medium"
+              className="ml-4 text-[#FF7F51] font-medium pointer-events-auto"
             >
               Маршрут
             </button>
@@ -85,13 +84,13 @@ const RouteView = () => {
 
         <div className="fixed left-1/2 transform -translate-x-1/2 z-[999] pointer-events-auto transition-[bottom] duration-300"
              style={{ bottom: sheetHeightIndex === 0 ? `${SHEET_HEIGHTS[0]}` : `${SHEET_HEIGHTS[1]}` }}>
-          <Button 
+          <button 
             className="bg-white text-black hover:bg-gray-100 shadow-lg"
             onClick={handleSheetClick}
           >
             <ChevronUp className="h-5 w-5 mr-2" />
             Детали маршрута
-          </Button>
+          </button>
         </div>
 
         <Sheet open>
@@ -108,7 +107,7 @@ const RouteView = () => {
                   ))
                 ) : (
                   days.map((day) => (
-                    <Button
+                    <button
                       key={day}
                       variant={selectedDay === day ? "default" : "outline"}
                       className={cn(
@@ -118,7 +117,7 @@ const RouteView = () => {
                       onClick={() => setSelectedDay(day)}
                     >
                       {String(day).padStart(2, '0')} день
-                    </Button>
+                    </button>
                   ))
                 )}
               </div>

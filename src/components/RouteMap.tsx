@@ -1,6 +1,6 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { GoogleMap, LoadScript, Marker, Polyline, Libraries } from "@react-google-maps/api";
+import { GoogleMap, useJsApiLoader, Marker, Polyline, Libraries } from "@react-google-maps/api";
 
 const containerStyle = {
   width: '100%',
@@ -29,14 +29,19 @@ interface CachedRoute {
 }
 
 const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: RouteMapProps) => {
+  const { isLoaded: isApiLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: "AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec",
+    libraries
+  });
+
   const [map, setMap] = useState<google.maps.Map | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
   const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
   const [routesLoaded, setRoutesLoaded] = useState(false);
 
   const centerMapOnLocations = useCallback(() => {
     if (map && locations.length > 0) {
-      const bounds = new window.google.maps.LatLngBounds();
+      const bounds = new google.maps.LatLngBounds();
       
       locations.forEach((location) => {
         bounds.extend({ lat: location.lat, lng: location.lng });
@@ -44,31 +49,30 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
 
       map.fitBounds(bounds);
 
-      const zoomListener = window.google.maps.event.addListener(map, 'idle', () => {
+      const zoomListener = google.maps.event.addListener(map, 'idle', () => {
         if (map.getZoom()! > 16) {
           map.setZoom(16);
         }
-        window.google.maps.event.removeListener(zoomListener);
+        google.maps.event.removeListener(zoomListener);
       });
     }
   }, [map, locations]);
 
   const loadRouteForDay = useCallback(async (dayNumber: number, dayLocations: Location[]) => {
-    if (dayLocations.length < 2) return;
+    if (dayLocations.length < 2 || !isApiLoaded) return;
     
-    // Проверяем, есть ли уже закешированный маршрут для этого дня
     if (cachedRoutesRef.current[dayNumber]) {
       return;
     }
 
-    const directionsService = new window.google.maps.DirectionsService();
+    const directionsService = new google.maps.DirectionsService();
     const routesForDay: CachedRoute[] = [];
 
     for (let i = 0; i < dayLocations.length - 1; i++) {
       const request = {
         origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
         destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
-        travelMode: window.google.maps.TravelMode.WALKING
+        travelMode: google.maps.TravelMode.WALKING
       };
 
       try {
@@ -92,11 +96,11 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
       cachedRoutesRef.current[dayNumber] = routesForDay;
       return routesForDay;
     }
-  }, []);
+  }, [isApiLoaded]);
 
   // Эффект для загрузки всех маршрутов при первом рендере
   useEffect(() => {
-    if (!isLoaded || !allLocations || routesLoaded) return;
+    if (!isApiLoaded || !allLocations || routesLoaded) return;
 
     const loadAllRoutes = async () => {
       const days = Object.keys(allLocations).map(Number);
@@ -118,14 +122,13 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     };
 
     loadAllRoutes();
-  }, [isLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations, routesLoaded, loadRouteForDay]);
+  }, [isApiLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations, routesLoaded, loadRouteForDay]);
 
   // Эффект для обработки изменения выбранного дня
   useEffect(() => {
     const updateSelectedDayRoute = async () => {
-      if (!isLoaded || !allLocations[selectedDay]) return;
+      if (!isApiLoaded || !allLocations[selectedDay]) return;
 
-      // Если маршрут еще не закеширован, загружаем его
       if (!cachedRoutesRef.current[selectedDay]) {
         const routes = await loadRouteForDay(selectedDay, allLocations[selectedDay]);
         if (routes && onRouteUpdate) {
@@ -135,7 +138,6 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
           })));
         }
       } else if (onRouteUpdate) {
-        // Если маршрут уже закеширован, просто обновляем информацию
         onRouteUpdate(cachedRoutesRef.current[selectedDay].map(route => ({
           distance: route.distance,
           duration: route.duration
@@ -146,71 +148,68 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     };
 
     updateSelectedDayRoute();
-  }, [selectedDay, isLoaded, allLocations, onRouteUpdate, centerMapOnLocations, loadRouteForDay]);
+  }, [selectedDay, isApiLoaded, allLocations, onRouteUpdate, centerMapOnLocations, loadRouteForDay]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
-    setIsLoaded(true);
   }, []);
 
   const onUnmount = useCallback(() => {
     setMap(null);
-    setIsLoaded(false);
     setRoutesLoaded(false);
   }, []);
 
-  return (
-    <LoadScript 
-      googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec"
-      libraries={libraries}
-    >
-      <GoogleMap
-        mapContainerStyle={containerStyle}
-        zoom={15}
-        onLoad={onLoad}
-        onUnmount={onUnmount}
-        options={{
-          zoomControl: true,
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-          gestureHandling: 'greedy',
-          minZoom: 3,
-          maxZoom: 20,
-        }}
-      >
-        {/* Сначала отрисовываем все маршруты */}
-        {routesLoaded && Object.entries(cachedRoutesRef.current).map(([day, routes]) => (
-          routes.map((route, routeIndex) => (
-            <Polyline
-              key={`${day}-${routeIndex}`}
-              path={route.path}
-              options={{
-                strokeColor: '#FF7F51',
-                strokeOpacity: Number(day) === selectedDay ? 1.0 : 0.3,
-                strokeWeight: Number(day) === selectedDay ? 4 : 2,
-                zIndex: Number(day) === selectedDay ? 2 : 1
-              }}
-            />
-          ))
-        ))}
+  if (!isApiLoaded) {
+    return <div>Loading...</div>;
+  }
 
-        {/* Затем отрисовываем маркеры поверх маршрутов */}
-        {locations.map((location, index) => (
-          <Marker
-            key={`${location.lat}-${location.lng}-${index}`}
-            position={{ lat: location.lat, lng: location.lng }}
-            label={{
-              text: (index + 1).toString(),
-              color: "white",
-              fontSize: "14px",
-              fontWeight: "bold"
+  return (
+    <GoogleMap
+      mapContainerStyle={containerStyle}
+      zoom={15}
+      onLoad={onLoad}
+      onUnmount={onUnmount}
+      options={{
+        zoomControl: true,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+        gestureHandling: 'greedy',
+        minZoom: 3,
+        maxZoom: 20,
+      }}
+    >
+      {/* Сначала отрисовываем все маршруты */}
+      {routesLoaded && Object.entries(cachedRoutesRef.current).map(([day, routes]) => (
+        routes.map((route, routeIndex) => (
+          <Polyline
+            key={`${day}-${routeIndex}`}
+            path={route.path}
+            options={{
+              strokeColor: '#FF7F51',
+              strokeOpacity: Number(day) === selectedDay ? 1.0 : 0.3,
+              strokeWeight: Number(day) === selectedDay ? 4 : 2,
+              zIndex: Number(day) === selectedDay ? 2 : 1
             }}
-            zIndex={3}
           />
-        ))}
-      </GoogleMap>
-    </LoadScript>
+        ))
+      ))}
+
+      {/* Затем отрисовываем маркеры поверх маршрутов */}
+      {locations.map((location, index) => (
+        <Marker
+          key={`${location.lat}-${location.lng}-${index}`}
+          position={{ lat: location.lat, lng: location.lng }}
+          label={{
+            text: (index + 1).toString(),
+            color: "white",
+            fontSize: "14px",
+            fontWeight: "bold"
+          }}
+          zIndex={3}
+        />
+      ))}
+    </GoogleMap>
   );
 };
 

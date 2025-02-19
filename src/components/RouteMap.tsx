@@ -7,6 +7,8 @@ const containerStyle = {
   height: '100%'
 };
 
+const libraries: ("places" | "drawing" | "geometry" | "localContext" | "visualization")[] = ["places"];
+
 interface Location {
   lat: number;
   lng: number;
@@ -33,24 +35,24 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   const [routesLoaded, setRoutesLoaded] = useState(false);
 
   const centerMapOnLocations = useCallback(() => {
-    if (map && locations.length > 0) {
+    if (map && locations.length > 0 && window.google) {
       const bounds = new window.google.maps.LatLngBounds();
       locations.forEach((location) => {
         bounds.extend({ lat: location.lat, lng: location.lng });
       });
       map.fitBounds(bounds);
 
-      const listener = google.maps.event.addListener(map, 'idle', () => {
+      const listener = window.google.maps.event.addListener(map, 'idle', () => {
         if (map.getZoom()! > 15) {
           map.setZoom(15);
         }
-        google.maps.event.removeListener(listener);
+        window.google.maps.event.removeListener(listener);
       });
     }
   }, [map, locations]);
 
   useEffect(() => {
-    if (!isLoaded || !allLocations || routesLoaded) return;
+    if (!isLoaded || !allLocations || routesLoaded || !window.google) return;
 
     const loadRouteForDay = async (dayNumber: number, dayLocations: Location[]) => {
       if (dayLocations.length < 2) return;
@@ -62,7 +64,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
         const request = {
           origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
           destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
-          travelMode: google.maps.TravelMode.WALKING
+          travelMode: window.google.maps.TravelMode.WALKING
         };
 
         try {
@@ -129,11 +131,11 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     setRoutesLoaded(false);
   }, []);
 
-  console.log('Current day:', selectedDay);
-  console.log('All cached routes:', cachedRoutesRef.current);
-
   return (
-    <LoadScript googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec">
+    <LoadScript 
+      googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec"
+      libraries={libraries}
+    >
       <GoogleMap
         mapContainerStyle={containerStyle}
         zoom={15}

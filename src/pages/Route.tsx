@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -11,7 +10,7 @@ import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
-const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 115px)']; // 100px header + 15px offset
+const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 129px)']; // 114px header + 15px offset
 
 const RouteView = () => {
   const [selectedDay, setSelectedDay] = useState(1);
@@ -84,23 +83,14 @@ const RouteView = () => {
           onRouteUpdate={setRouteInfo}
         />
 
-        <div className="fixed left-1/2 transform -translate-x-1/2 z-[999] pointer-events-auto"
-             style={{ bottom: `calc(${SHEET_HEIGHTS[0]} + 12px)` }}>
+        <div className="fixed left-1/2 transform -translate-x-1/2 z-[999] pointer-events-auto transition-[bottom] duration-300"
+             style={{ bottom: sheetHeightIndex === 0 ? `calc(${SHEET_HEIGHTS[0]} + 12px)` : `calc(${SHEET_HEIGHTS[1]} + 12px)` }}>
           <Button 
             className="bg-white text-black hover:bg-gray-100 shadow-lg"
             onClick={handleSheetClick}
           >
-            {sheetHeightIndex === 0 ? (
-              <>
-                <ChevronUp className="h-5 w-5 mr-2" />
-                Детали маршрута
-              </>
-            ) : (
-              <>
-                <ChevronDown className="h-5 w-5 mr-2" />
-                Свернуть
-              </>
-            )}
+            <ChevronUp className="h-5 w-5 mr-2" />
+            Детали маршрута
           </Button>
         </div>
 

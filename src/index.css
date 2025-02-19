@@ -90,3 +90,21 @@
   content: '';
   @apply absolute bottom-0 left-0 w-[65px] h-0.5 bg-[#FF7F51]/30;
 }
+<<<<<<< HEAD
+/* Adjusting the width for План tab */
+.nav-tab.plan.active::before {
+  @apply w-[45px];
+}
+
+/* Show light line under inactive tab when next tab is active */
+.nav-tab:not(.active) + .nav-tab.active::before {
+  content: '';
+  @apply absolute bottom-0 left-[-76px] w-[65px] h-0.5 bg-[#FF7F51]/30;
+}
+
+/* Specific adjustment for План tab */
+.nav-tab.plan:not(.active) + .nav-tab.active::before {
+  @apply left-[-56px] w-[45px];
+}
+=======
+>>>>>>> d35544d682cd7f59f8d58e6fcb1d9c61e57c1763

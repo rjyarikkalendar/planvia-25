@@ -84,7 +84,7 @@ const RouteView = () => {
           onRouteUpdate={setRouteInfo}
         />
 
-        <Sheet>
+        <Sheet open>
           <SheetContent 
             side="bottom" 
             className="p-0 overflow-hidden transition-[height] duration-300"

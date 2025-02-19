@@ -17,7 +17,6 @@ const RouteView = () => {
   const [selectedDay, setSelectedDay] = useState(1);
   const [routeInfo, setRouteInfo] = useState<Array<{ distance: string; duration: string }>>([]);
   const [sheetHeightIndex, setSheetHeightIndex] = useState(0);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const { data: tripPlan, isLoading } = useTripPlan(DEMO_TRIP_ID);
 
   const selectedDayPlaces = tripPlan?.places
@@ -85,7 +84,7 @@ const RouteView = () => {
           onRouteUpdate={setRouteInfo}
         />
 
-        <Sheet defaultOpen open={sheetOpen} onOpenChange={setSheetOpen}>
+        <Sheet defaultOpen>
           <SheetContent 
             side="bottom" 
             className="p-0 overflow-hidden"

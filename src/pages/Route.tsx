@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,11 +35,6 @@ const RouteView = () => {
     setSheetHeightIndex((prev) => (prev === 0 ? 1 : 0));
   };
 
-  const handlePlanClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    navigate('/');
-  };
-
   return (
     <div className="h-screen flex flex-col">
       <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -58,28 +53,36 @@ const RouteView = () => {
         </div>
         <div className="container mx-auto px-4 pb-3">
           <nav className="tabs-wrapper">
-            <Link 
-              to="/"
-              onClick={handlePlanClick}
-              className="tab-item cursor-pointer"
+            <Button
+              variant="link"
+              onClick={() => navigate('/')}
+              className={cn(
+                "tab-item px-0 font-medium no-underline hover:no-underline",
+                "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
+              )}
             >
               План
-            </Link>
-            <Link 
-              to="/route" 
-              className="tab-item ml-4 active"
+            </Button>
+            <Button
+              variant="link"
+              className={cn(
+                "tab-item ml-4 px-0 font-medium no-underline hover:no-underline active",
+                "text-[#FF7F51]"
+              )}
             >
               Маршрут
-            </Link>
+            </Button>
           </nav>
         </div>
       </header>
 
       <div className="flex-1 relative">
         <RouteMap
+          key={selectedDay} // Добавляем key для принудительного ререндера при смене дня
           locations={selectedDayPlaces}
           selectedDay={selectedDay}
           onRouteUpdate={setRouteInfo}
+          initialZoom={13}
         />
 
         <div className="fixed left-1/2 transform -translate-x-1/2 z-[999] pointer-events-auto transition-[bottom] duration-300"

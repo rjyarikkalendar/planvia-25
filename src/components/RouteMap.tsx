@@ -7,11 +7,6 @@ const containerStyle = {
   height: '100%'
 };
 
-const center = {
-  lat: 41.3851,
-  lng: 2.1734
-};
-
 interface Location {
   lat: number;
   lng: number;
@@ -21,10 +16,11 @@ interface Location {
 interface RouteMapProps {
   locations: Location[];
   selectedDay: number;
+  initialZoom?: number;
   onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
 }
 
-const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
+const RouteMap = ({ locations, selectedDay, initialZoom = 13, onRouteUpdate }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [directions, setDirections] = useState<google.maps.DirectionsResult[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -41,30 +37,27 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
         bounds.extend({ lat: location.lat, lng: location.lng });
       });
       map.fitBounds(bounds);
-    }
-  }, [map, locations]);
 
-  // Эффект для отслеживания изменения дня и начальной загрузки
-  useEffect(() => {
-    if (isLoaded && (prevDayRef.current !== selectedDay || initialLoadRef.current)) {
-      centerMapOnLocations();
-      if (cachedRoutesRef.current[selectedDay]) {
-        setDirections(cachedRoutesRef.current[selectedDay]);
-        if (onRouteUpdate) {
-          const routeInfo = cachedRoutesRef.current[selectedDay].map(result => ({
-            distance: result.routes[0].legs[0].distance?.text || '',
-            duration: result.routes[0].legs[0].duration?.text || ''
-          }));
-          onRouteUpdate(routeInfo);
+      // Устанавливаем минимальный зум, если текущий зум слишком большой
+      const listener = google.maps.event.addListener(map, 'idle', () => {
+        if (map.getZoom()! > initialZoom) {
+          map.setZoom(initialZoom);
         }
-      }
-      initialLoadRef.current = false;
+        google.maps.event.removeListener(listener);
+      });
     }
-    prevDayRef.current = selectedDay;
-  }, [selectedDay, isLoaded, centerMapOnLocations]);
+  }, [map, locations, initialZoom]);
 
+  // Эффект для начальной загрузки и изменения дня
   useEffect(() => {
-    if (isLoaded && locations.length >= 2 && !cachedRoutesRef.current[selectedDay]) {
+    if (isLoaded && locations.length > 0) {
+      centerMapOnLocations();
+    }
+  }, [isLoaded, locations, centerMapOnLocations]);
+
+  // Эффект для обработки маршрутов
+  useEffect(() => {
+    if (isLoaded && locations.length >= 2) {
       const directionsService = new window.google.maps.DirectionsService();
       const routePromises = [];
 
@@ -91,17 +84,11 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
 
       Promise.all(routePromises).then((results) => {
         const validResults = results.filter(Boolean) as google.maps.DirectionsResult[];
-        cachedRoutesRef.current[selectedDay] = validResults;
         setDirections(validResults);
 
-        const positions: google.maps.LatLng[] = [];
-        validResults.forEach((result, index) => {
-          const path = result.routes[0].overview_path;
-          if (index === 0) {
-            positions.push(path[0]);
-          }
-          positions.push(path[path.length - 1]);
-        });
+        const positions = locations.map(location => 
+          new google.maps.LatLng(location.lat, location.lng)
+        );
         setMarkerPositions(positions);
 
         if (onRouteUpdate) {
@@ -112,8 +99,15 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
           onRouteUpdate(routeInfo);
         }
       });
+    } else {
+      // Если локаций меньше 2, просто устанавливаем маркеры
+      const positions = locations.map(location => 
+        new google.maps.LatLng(location.lat, location.lng)
+      );
+      setMarkerPositions(positions);
+      setDirections([]);
     }
-  }, [locations, isLoaded, selectedDay]);
+  }, [locations, isLoaded, onRouteUpdate]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
@@ -129,8 +123,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
     <LoadScript googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec">
       <GoogleMap
         mapContainerStyle={containerStyle}
-        center={center}
-        zoom={13}
+        zoom={initialZoom}
         onLoad={onLoad}
         onUnmount={onUnmount}
         options={{
@@ -145,7 +138,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
       >
         {markerPositions.map((position, index) => (
           <Marker
-            key={index}
+            key={`${position.lat()}-${position.lng()}-${index}`}
             position={position}
             label={{
               text: (index + 1).toString(),

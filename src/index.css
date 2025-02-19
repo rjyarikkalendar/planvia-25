@@ -78,7 +78,7 @@
 }
 
 .nav-tab {
-  @apply relative pb-3 font-medium text-[#FF7F51]/30 hover:text-[#FF7F51]/50 px-0;
+  @apply relative pb-3 font-medium text-[#FF7F51]/30 hover:text-[#FF7F51]/50 inline-block;
 }
 
 /* План tab styles */
@@ -88,7 +88,7 @@
 
 .nav-tab.plan.active::after {
   content: '';
-  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51];
+  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51];
 }
 
 /* Маршрут tab styles */
@@ -98,5 +98,5 @@
 
 .nav-tab.route.active::after {
   content: '';
-  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51];
+  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51];
 }

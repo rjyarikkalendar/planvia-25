@@ -1,6 +1,6 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { GoogleMap, LoadScript, Marker, DirectionsService, DirectionsRenderer } from "@react-google-maps/api";
+import { GoogleMap, LoadScript, Marker, DirectionsRenderer } from "@react-google-maps/api";
 
 const containerStyle = {
   width: '100%',
@@ -22,16 +22,16 @@ interface RouteMapProps {
   locations: Location[];
   selectedDay: number;
   onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
-  travelMode: "DRIVING" | "BICYCLING" | "WALKING";
 }
 
-const RouteMap = ({ locations, selectedDay, onRouteUpdate, travelMode }: RouteMapProps) => {
+const RouteMap = ({ locations, selectedDay, onRouteUpdate }: RouteMapProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [directions, setDirections] = useState<google.maps.DirectionsResult[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [markerPositions, setMarkerPositions] = useState<google.maps.LatLng[]>([]);
   const prevDayRef = useRef(selectedDay);
   const initialLoadRef = useRef(true);
+  const cachedRoutesRef = useRef<Record<number, google.maps.DirectionsResult[]>>({});
 
   // Функция для центрирования карты на текущих локациях
   const centerMapOnLocations = useCallback(() => {
@@ -48,13 +48,23 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate, travelMode }: RouteMa
   useEffect(() => {
     if (isLoaded && (prevDayRef.current !== selectedDay || initialLoadRef.current)) {
       centerMapOnLocations();
+      if (cachedRoutesRef.current[selectedDay]) {
+        setDirections(cachedRoutesRef.current[selectedDay]);
+        if (onRouteUpdate) {
+          const routeInfo = cachedRoutesRef.current[selectedDay].map(result => ({
+            distance: result.routes[0].legs[0].distance?.text || '',
+            duration: result.routes[0].legs[0].duration?.text || ''
+          }));
+          onRouteUpdate(routeInfo);
+        }
+      }
       initialLoadRef.current = false;
     }
     prevDayRef.current = selectedDay;
   }, [selectedDay, isLoaded, centerMapOnLocations]);
 
   useEffect(() => {
-    if (isLoaded && locations.length >= 2) {
+    if (isLoaded && locations.length >= 2 && !cachedRoutesRef.current[selectedDay]) {
       const directionsService = new window.google.maps.DirectionsService();
       const routePromises = [];
 
@@ -62,7 +72,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate, travelMode }: RouteMa
         const request = {
           origin: { lat: locations[i].lat, lng: locations[i].lng },
           destination: { lat: locations[i + 1].lat, lng: locations[i + 1].lng },
-          travelMode: travelMode as google.maps.TravelMode
+          travelMode: google.maps.TravelMode.WALKING
         };
 
         routePromises.push(
@@ -71,6 +81,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate, travelMode }: RouteMa
               if (status === 'OK' && result) {
                 resolve(result);
               } else {
+                console.error('Directions request failed:', status);
                 resolve(null);
               }
             });
@@ -80,6 +91,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate, travelMode }: RouteMa
 
       Promise.all(routePromises).then((results) => {
         const validResults = results.filter(Boolean) as google.maps.DirectionsResult[];
+        cachedRoutesRef.current[selectedDay] = validResults;
         setDirections(validResults);
 
         const positions: google.maps.LatLng[] = [];
@@ -101,7 +113,7 @@ const RouteMap = ({ locations, selectedDay, onRouteUpdate, travelMode }: RouteMa
         }
       });
     }
-  }, [locations, isLoaded, travelMode]);
+  }, [locations, isLoaded, selectedDay]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);

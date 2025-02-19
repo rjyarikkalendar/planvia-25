@@ -4,18 +4,19 @@ import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { ChevronLeft, ChevronUp, Settings2, Car, Bike, PersonStanding } from "lucide-react";
+import { ChevronLeft, ChevronUp, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteMap from "@/components/RouteMap";
 import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
+const SHEET_HEIGHTS = ['25vh', '50vh', '80vh'];
 
 const RouteView = () => {
   const [selectedDay, setSelectedDay] = useState(1);
   const [routeInfo, setRouteInfo] = useState<Array<{ distance: string; duration: string }>>([]);
-  const [travelMode, setTravelMode] = useState<"DRIVING" | "BICYCLING" | "WALKING">("DRIVING");
+  const [sheetHeightIndex, setSheetHeightIndex] = useState(0);
   const { data: tripPlan, isLoading } = useTripPlan(DEMO_TRIP_ID);
 
   const selectedDayPlaces = tripPlan?.places
@@ -28,17 +29,8 @@ const RouteView = () => {
 
   const days = tripPlan ? [...new Set(tripPlan.places.map(p => p.day_number))].sort() : [];
 
-  const getTravelModeIcon = (mode: string) => {
-    switch (mode) {
-      case "DRIVING":
-        return <Car className="h-4 w-4" />;
-      case "BICYCLING":
-        return <Bike className="h-4 w-4" />;
-      case "WALKING":
-        return <PersonStanding className="h-4 w-4" />;
-      default:
-        return null;
-    }
+  const handleSheetClick = () => {
+    setSheetHeightIndex((prev) => (prev + 1) % SHEET_HEIGHTS.length);
   };
 
   return (
@@ -90,20 +82,24 @@ const RouteView = () => {
           locations={selectedDayPlaces}
           selectedDay={selectedDay}
           onRouteUpdate={setRouteInfo}
-          travelMode={travelMode}
         />
 
         <Sheet>
           <SheetTrigger asChild>
             <Button 
               className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-10 bg-white text-black hover:bg-gray-100 shadow-lg"
+              onClick={handleSheetClick}
             >
               <ChevronUp className="h-5 w-5 mr-2" />
               Детали маршрута
             </Button>
           </SheetTrigger>
-          <SheetContent side="bottom" className="h-[80vh]">
-            <div className="space-y-4 h-full overflow-auto pb-20">
+          <SheetContent 
+            side="bottom" 
+            className="p-0 overflow-hidden"
+            style={{ height: SHEET_HEIGHTS[sheetHeightIndex] }}
+          >
+            <div className="p-6 space-y-4 h-full overflow-auto">
               <div className="space-y-2">
                 <h2 className="text-lg font-medium text-[#8B8B8B]">День</h2>
                 <div className="flex flex-wrap gap-2">
@@ -126,27 +122,6 @@ const RouteView = () => {
                       </Button>
                     ))
                   )}
-                </div>
-              </div>
-
-              <div className="border-t pt-4">
-                <h3 className="text-lg font-medium mb-3">Способ передвижения</h3>
-                <div className="flex gap-2">
-                  {["DRIVING", "BICYCLING", "WALKING"].map((mode) => (
-                    <Button
-                      key={mode}
-                      variant={travelMode === mode ? "default" : "outline"}
-                      className={cn(
-                        travelMode === mode && "bg-[#FF7F51] text-white hover:bg-[#FF7F51]/90"
-                      )}
-                      onClick={() => setTravelMode(mode as typeof travelMode)}
-                    >
-                      {getTravelModeIcon(mode)}
-                      <span className="ml-2">
-                        {mode === "DRIVING" ? "Авто" : mode === "BICYCLING" ? "Велосипед" : "Пешком"}
-                      </span>
-                    </Button>
-                  ))}
                 </div>
               </div>
 

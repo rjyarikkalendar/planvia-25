@@ -75,7 +75,7 @@
 }
 
 .tab-item {
-  @apply relative z-10 px-0 font-medium no-underline hover:no-underline text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
+  @apply relative z-10 px-0 font-medium no-underline hover:no-underline text-[#FF7F51]/30 hover:text-[#FF7F51]/50 cursor-pointer;
 }
 
 .tab-item.active {

@@ -7,8 +7,6 @@ const containerStyle = {
   height: '100%'
 };
 
-const libraries: ("places" | "drawing" | "geometry" | "localContext" | "visualization")[] = ["places"];
-
 interface Location {
   lat: number;
   lng: number;
@@ -35,24 +33,36 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   const [routesLoaded, setRoutesLoaded] = useState(false);
 
   const centerMapOnLocations = useCallback(() => {
-    if (map && locations.length > 0 && window.google) {
+    if (map && locations.length > 0) {
       const bounds = new window.google.maps.LatLngBounds();
+      
+      // Добавляем все точки текущего дня в границы
       locations.forEach((location) => {
         bounds.extend({ lat: location.lat, lng: location.lng });
       });
-      map.fitBounds(bounds);
 
-      const listener = window.google.maps.event.addListener(map, 'idle', () => {
-        if (map.getZoom()! > 15) {
-          map.setZoom(15);
+      // Добавляем небольшой отступ для границ карты
+      const padding = {
+        top: 50,
+        right: 50,
+        bottom: 50,
+        left: 50
+      };
+
+      map.fitBounds(bounds, padding);
+
+      // Ограничиваем максимальный зум после центрирования
+      const zoomListener = google.maps.event.addListener(map, 'idle', () => {
+        if (map.getZoom()! > 16) {
+          map.setZoom(16);
         }
-        window.google.maps.event.removeListener(listener);
+        google.maps.event.removeListener(zoomListener);
       });
     }
   }, [map, locations]);
 
   useEffect(() => {
-    if (!isLoaded || !allLocations || routesLoaded || !window.google) return;
+    if (!isLoaded || !allLocations || routesLoaded) return;
 
     const loadRouteForDay = async (dayNumber: number, dayLocations: Location[]) => {
       if (dayLocations.length < 2) return;
@@ -64,7 +74,8 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
         const request = {
           origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
           destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
-          travelMode: window.google.maps.TravelMode.WALKING
+          travelMode: google.maps.TravelMode.WALKING,
+          optimizeWaypoints: true
         };
 
         try {
@@ -132,10 +143,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   }, []);
 
   return (
-    <LoadScript 
-      googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec"
-      libraries={libraries}
-    >
+    <LoadScript googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec">
       <GoogleMap
         mapContainerStyle={containerStyle}
         zoom={15}
@@ -149,6 +157,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
           gestureHandling: 'greedy',
           minZoom: 3,
           maxZoom: 20,
+          disableDefaultUI: false,
         }}
       >
         {locations.map((location, index) => (

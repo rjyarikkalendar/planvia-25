@@ -61,13 +61,14 @@ const RouteView = () => {
             <Button
               variant="link"
               onClick={() => navigate('/')}
-              className="px-0 font-medium no-underline hover:no-underline text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
+              className="px-0 font-medium no-underline hover:no-underline pointer-events-auto text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
             >
               План
             </Button>
             <Button
               variant="link"
-              className="px-0 ml-4 font-medium no-underline hover:no-underline text-[#FF7F51]"
+              onClick={() => navigate('/route')}
+              className="px-0 ml-4 font-medium no-underline hover:no-underline pointer-events-auto text-[#FF7F51]"
             >
               Маршрут
             </Button>

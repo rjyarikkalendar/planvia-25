@@ -140,6 +140,10 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     setIsLoaded(false);
   }, []);
 
+  console.log('Cached routes:', cachedRoutesRef.current);
+  console.log('Current day:', selectedDay);
+  console.log('Current routes:', cachedRoutesRef.current[selectedDay]);
+
   return (
     <LoadScript googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec">
       <GoogleMap

@@ -1,3 +1,4 @@
+
 import { useState, useCallback, useEffect, useRef } from "react";
 import { GoogleMap, LoadScript, Marker, Polyline, Libraries } from "@react-google-maps/api";
 
@@ -58,6 +59,11 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     const loadRouteForDay = async (dayNumber: number, dayLocations: Location[]) => {
       if (dayLocations.length < 2) return;
       
+      // Проверяем, есть ли уже закешированный маршрут для этого дня
+      if (cachedRoutesRef.current[dayNumber]) {
+        return;
+      }
+
       const directionsService = new window.google.maps.DirectionsService();
       const routesForDay: CachedRoute[] = [];
 
@@ -65,12 +71,13 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
         const request = {
           origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
           destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
-          travelMode: google.maps.TravelMode.WALKING,
-          optimizeWaypoints: true
+          travelMode: window.google.maps.TravelMode.WALKING
         };
 
         try {
           const result = await directionsService.route(request);
+          
+          // Сохраняем только координаты пути
           const path = result.routes[0].overview_path.map(point => ({
             lat: point.lat(),
             lng: point.lng()
@@ -81,12 +88,14 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
             distance: result.routes[0].legs[0].distance?.text || '',
             duration: result.routes[0].legs[0].duration?.text || ''
           });
+
         } catch (error) {
           console.error(`Error loading route for day ${dayNumber}:`, error);
         }
       }
 
       if (routesForDay.length > 0) {
+        // Кешируем маршрут
         cachedRoutesRef.current[dayNumber] = routesForDay;
       }
     };
@@ -166,6 +175,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
           />
         ))}
 
+        {/* Отрисовка закешированных маршрутов */}
         {Object.entries(cachedRoutesRef.current).map(([day, routes]) => (
           routes.map((route, routeIndex) => (
             <Polyline

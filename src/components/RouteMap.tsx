@@ -1,11 +1,12 @@
-
 import { useState, useCallback, useEffect, useRef } from "react";
-import { GoogleMap, LoadScript, Marker, Polyline } from "@react-google-maps/api";
+import { GoogleMap, LoadScript, Marker, Polyline, Libraries } from "@react-google-maps/api";
 
 const containerStyle = {
   width: '100%',
   height: '100%'
 };
+
+const libraries: Libraries = ['places'];
 
 interface Location {
   lat: number;
@@ -36,27 +37,17 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     if (map && locations.length > 0) {
       const bounds = new window.google.maps.LatLngBounds();
       
-      // Добавляем все точки текущего дня в границы
       locations.forEach((location) => {
         bounds.extend({ lat: location.lat, lng: location.lng });
       });
 
-      // Добавляем небольшой отступ для границ карты
-      const padding = {
-        top: 50,
-        right: 50,
-        bottom: 50,
-        left: 50
-      };
+      map.fitBounds(bounds);
 
-      map.fitBounds(bounds, padding);
-
-      // Ограничиваем максимальный зум после центрирования
-      const zoomListener = google.maps.event.addListener(map, 'idle', () => {
+      const zoomListener = window.google.maps.event.addListener(map, 'idle', () => {
         if (map.getZoom()! > 16) {
           map.setZoom(16);
         }
-        google.maps.event.removeListener(zoomListener);
+        window.google.maps.event.removeListener(zoomListener);
       });
     }
   }, [map, locations]);
@@ -143,7 +134,10 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   }, []);
 
   return (
-    <LoadScript googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec">
+    <LoadScript 
+      googleMapsApiKey="AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec"
+      libraries={libraries}
+    >
       <GoogleMap
         mapContainerStyle={containerStyle}
         zoom={15}
@@ -157,7 +151,6 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
           gestureHandling: 'greedy',
           minZoom: 3,
           maxZoom: 20,
-          disableDefaultUI: false,
         }}
       >
         {locations.map((location, index) => (

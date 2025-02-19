@@ -63,26 +63,48 @@
   animation: fadeIn 0.3s ease-out forwards;
 }
 
-/* Стили для индикатора вкладок */
-.tabs-wrapper {
-  @apply inline-flex relative;
+/* Tabs Navigation Styles */
+.nav-tabs {
+  @apply container mx-auto px-4 pb-3;
 }
 
-.tabs-wrapper::before {
+.nav-tabs-list {
+  @apply flex items-center space-x-4 relative;
+}
+
+.nav-tabs-list::before {
   content: '';
-  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51]/30 rounded-full;
-  z-index: 0;
+  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51]/30;
 }
 
-.tab-item {
-  @apply relative z-10 px-0 font-medium no-underline hover:no-underline text-[#FF7F51]/30 hover:text-[#FF7F51]/50 cursor-pointer;
+.nav-tab {
+  @apply relative pb-3 font-medium;
 }
 
-.tab-item.active {
+/* План tab styles */
+.nav-tab.plan {
+  @apply text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
+}
+
+.nav-tab.plan.active {
   @apply text-[#FF7F51];
 }
 
-.tab-item.active::after {
+.nav-tab.plan.active::after {
   content: '';
-  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51] rounded-full;
+  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51];
+}
+
+/* Маршрут tab styles */
+.nav-tab.route {
+  @apply text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
+}
+
+.nav-tab.route.active {
+  @apply text-[#4C6FFF];
+}
+
+.nav-tab.route.active::after {
+  content: '';
+  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#4C6FFF];
 }

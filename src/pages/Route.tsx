@@ -58,21 +58,21 @@ const RouteView = () => {
             <Settings2 className="h-5 w-5" />
           </button>
         </div>
-        <div className="container mx-auto px-4 pb-3">
-          <nav className="flex items-center">
+        <nav className="nav-tabs">
+          <div className="nav-tabs-list">
             <button
               onClick={() => navigate('/')}
-              className="text-[#FF7F51]/30 hover:text-[#FF7F51]/50 font-medium pointer-events-auto"
+              className="nav-tab plan"
             >
               План
             </button>
             <button
-              className="ml-4 text-[#FF7F51] font-medium pointer-events-auto"
+              className="nav-tab route active"
             >
               Маршрут
             </button>
-          </nav>
-        </div>
+          </div>
+        </nav>
       </header>
 
       <div className="flex-1 relative">

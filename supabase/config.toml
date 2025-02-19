@@ -1,4 +1,4 @@
 
-project_id = "nuhiqahpbaqblcraazwn"
+project_id = "planvia-api"
 [functions.search-places]
 verify_jwt = false

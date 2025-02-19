@@ -81,30 +81,16 @@
   @apply relative pb-3 font-medium;
 }
 
-/* План tab styles */
-.nav-tab.plan {
+/* План и Маршрут tab styles */
+.nav-tab {
   @apply text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
 }
 
-.nav-tab.plan.active {
+.nav-tab.active {
   @apply text-[#FF7F51];
 }
 
-.nav-tab.plan.active::after {
+.nav-tab.active::after {
   content: '';
   @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#FF7F51];
-}
-
-/* Маршрут tab styles */
-.nav-tab.route {
-  @apply text-[#FF7F51]/30 hover:text-[#FF7F51]/50;
-}
-
-.nav-tab.route.active {
-  @apply text-[#4C6FFF];
-}
-
-.nav-tab.route.active::after {
-  content: '';
-  @apply absolute bottom-0 left-0 right-0 h-0.5 bg-[#4C6FFF];
 }

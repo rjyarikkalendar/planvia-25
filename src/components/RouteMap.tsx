@@ -96,11 +96,13 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     };
 
     const loadAllRoutes = async () => {
-      const promises = Object.entries(allLocations).map(([day, dayLocations]) => 
-        loadRouteForDay(Number(day), dayLocations)
-      );
+      const days = Object.keys(allLocations).map(Number);
+      
+      // Загружаем маршруты последовательно, чтобы избежать проблем с параллельными запросами
+      for (const day of days) {
+        await loadRouteForDay(day, allLocations[day]);
+      }
 
-      await Promise.all(promises);
       setRoutesLoaded(true);
 
       if (onRouteUpdate && cachedRoutesRef.current[selectedDay]) {

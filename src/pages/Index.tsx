@@ -10,6 +10,7 @@ import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UpdatePlacesButton } from "@/components/InitializePlaces";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -17,11 +18,37 @@ const Index = () => {
   const location = useLocation();
   const { data: tripPlan, isLoading, error } = useTripPlan(DEMO_TRIP_ID);
 
-  // Новая функция для кнопки
-  const handleRunNewFunction = () => {
-    toast.success("Функция вызвана успешно!");
-    console.log("Новая функция вызвана");
-    // Здесь будет логика новой функции
+  // Функция для вызова processPlace через Edge Function
+  const handleRunProcessPlace = async () => {
+    try {
+      toast.loading("Обработка места...");
+      
+      // Формируем тестовые данные для запроса
+      const testQuery = {
+        query: "Красная площадь, Москва",
+        location: {
+          lat: 55.7539,
+          lng: 37.6208
+        }
+      };
+      
+      // Вызываем Edge Function search-places
+      const { data, error } = await supabase.functions.invoke('search-places', {
+        body: { queries: [testQuery] }
+      });
+      
+      if (error) {
+        toast.error(`Ошибка: ${error.message}`);
+        console.error("Ошибка при вызове функции:", error);
+        return;
+      }
+      
+      console.log("Результат выполнения функции:", data);
+      toast.success(`Место обработано успешно! Найдено: ${data.places?.length || 0} мест`);
+    } catch (e) {
+      toast.error(`Ошибка: ${e.message}`);
+      console.error("Ошибка при вызове функции:", e);
+    }
   };
 
   // Группируем места по дням
@@ -59,7 +86,7 @@ const Index = () => {
             <Button 
               variant="outline" 
               size="sm"
-              onClick={handleRunNewFunction}
+              onClick={handleRunProcessPlace}
               className="text-[#FF7F51] border-[#FF7F51] hover:bg-[#FF7F51]/10"
             >
               <Play className="h-4 w-4" />

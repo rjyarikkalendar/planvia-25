@@ -2,19 +2,27 @@
 import { motion } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, Plus, Settings2 } from "lucide-react";
+import { ChevronLeft, Play, Plus, Settings2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
 import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UpdatePlacesButton } from "@/components/InitializePlaces";
+import { toast } from "sonner";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
 const Index = () => {
   const location = useLocation();
   const { data: tripPlan, isLoading, error } = useTripPlan(DEMO_TRIP_ID);
+
+  // Новая функция для кнопки
+  const handleRunNewFunction = () => {
+    toast.success("Функция вызвана успешно!");
+    console.log("Новая функция вызвана");
+    // Здесь будет логика новой функции
+  };
 
   // Группируем места по дням
   const eventsByDay = tripPlan?.places.reduce((acc, place) => {
@@ -48,6 +56,15 @@ const Index = () => {
             </h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={handleRunNewFunction}
+              className="text-[#FF7F51] border-[#FF7F51] hover:bg-[#FF7F51]/10"
+            >
+              <Play className="h-4 w-4" />
+              <span>Запустить</span>
+            </Button>
             <UpdatePlacesButton />
             <Button variant="ghost" size="icon" className="text-black">
               <Settings2 className="h-5 w-5" />

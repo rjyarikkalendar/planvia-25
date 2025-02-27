@@ -16,35 +16,46 @@ const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
 const Index = () => {
   const location = useLocation();
-  const { data: tripPlan, isLoading, error } = useTripPlan(DEMO_TRIP_ID);
+  const { data: tripPlan, isLoading, error, refetch } = useTripPlan(DEMO_TRIP_ID);
 
   // Функция для вызова processPlace через Edge Function
   const handleRunProcessPlace = async () => {
     try {
-      toast.loading("Обработка места...");
+      if (!tripPlan || !tripPlan.places || tripPlan.places.length === 0) {
+        toast.error("Нет мест для обработки в текущем плане");
+        return;
+      }
       
-      // Формируем тестовые данные для запроса
-      const testQuery = {
-        query: "Красная площадь, Москва",
+      const toastId = toast.loading(`Обработка мест: 0/${tripPlan.places.length}...`);
+      
+      // Формируем запросы для всех мест из плана
+      const queries = tripPlan.places.map(place => ({
+        query: `${place.place.name} ${place.place.address || ''}`,
         location: {
-          lat: 55.7539,
-          lng: 37.6208
+          lat: place.place.latitude || 0,
+          lng: place.place.longitude || 0
         }
-      };
+      }));
       
-      // Вызываем Edge Function search-places
+      // Вызываем Edge Function search-places со всеми запросами сразу
       const { data, error } = await supabase.functions.invoke('search-places', {
-        body: { queries: [testQuery] }
+        body: { queries }
       });
       
       if (error) {
+        toast.dismiss(toastId);
         toast.error(`Ошибка: ${error.message}`);
         console.error("Ошибка при вызове функции:", error);
         return;
       }
       
       console.log("Результат выполнения функции:", data);
-      toast.success(`Место обработано успешно! Найдено: ${data.places?.length || 0} мест`);
+      toast.dismiss(toastId);
+      toast.success(`Все места обработаны успешно! Обновлено: ${data.places?.length || 0} мест`);
+      
+      // Обновляем данные плана путешествия, используя существующую функцию refetch
+      refetch();
+      
     } catch (e) {
       toast.error(`Ошибка: ${e.message}`);
       console.error("Ошибка при вызове функции:", e);

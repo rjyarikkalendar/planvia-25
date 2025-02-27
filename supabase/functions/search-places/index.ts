@@ -19,9 +19,19 @@ interface SearchQuery {
   };
 }
 
+// Функция для округления координат до тысячной
+const roundCoordinate = (coordinate: number): number => {
+  return Math.round(coordinate * 1000) / 1000;
+};
+
 // Функция для проверки близости координат с погрешностью
-const isNearby = (lat1: number, lng1: number, lat2: number, lng2: number, tolerance = 0.0005) => {
-  return Math.abs(lat1 - lat2) < tolerance && Math.abs(lng1 - lng2) < tolerance;
+const isNearby = (lat1: number, lng1: number, lat2: number, lng2: number, tolerance = 0.001) => {
+  const roundedLat1 = roundCoordinate(lat1);
+  const roundedLng1 = roundCoordinate(lng1);
+  const roundedLat2 = roundCoordinate(lat2);
+  const roundedLng2 = roundCoordinate(lng2);
+
+  return roundedLat1 === roundedLat2 && roundedLng1 === roundedLng2;
 };
 
 // Функция для обновления названия места
@@ -39,7 +49,7 @@ const updatePlaceName = (existingName: string, newName: string): string => {
   // Если название уже содержит скобки, добавляем новое название, если его там нет
   const existingNames = existingName.split('(').map(n => n.replace(')', '').trim());
   if (!existingNames.includes(newName)) {
-    return `${existingName}(${newName})`;
+    return `${existingName} (${newName})`;
   }
 
   return existingName;
@@ -117,10 +127,9 @@ serve(async (req) => {
       const searchUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&location=${location.lat},${location.lng}&language=ru&key=${GOOGLE_PLACES_API_KEY}`
       
       console.log('Searching for place:', query);
-      console.log('Search URL:', searchUrl);
       
-      const searchResponse = await fetch(searchUrl)
-      const searchData = await searchResponse.json()
+      const searchResponse = await fetch(searchUrl);
+      const searchData = await searchResponse.json();
       
       console.log('Search response status:', searchData.status);
       console.log('Results count:', searchData.results?.length || 0);
@@ -130,18 +139,20 @@ serve(async (req) => {
         return null;
       }
 
+      // Получаем первый результат поиска
       const place = searchData.results[0];
       
-      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos,types&language=ru&key=${GOOGLE_PLACES_API_KEY}`
-      const detailsResponse = await fetch(detailsUrl)
-      const detailsData = await detailsResponse.json()
+      // Получаем полные детали места
+      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos,types&language=ru&key=${GOOGLE_PLACES_API_KEY}`;
+      const detailsResponse = await fetch(detailsUrl);
+      const detailsData = await detailsResponse.json();
 
       if (detailsData.status !== 'OK') {
-        console.error(`Error fetching details for place ${place.place_id}:`, detailsData.status)
-        return null
+        console.error(`Error fetching details for place ${place.place_id}:`, detailsData.status);
+        return null;
       }
 
-      const placeDetails = detailsData.result
+      const placeDetails = detailsData.result;
       console.log('Got details for:', placeDetails.name);
 
       // Формируем URL'ы фотографий
@@ -151,7 +162,11 @@ serve(async (req) => {
           })
         : [];
 
-      // Сначала ищем место по координатам
+      // Округляем координаты до тысячной
+      const roundedLat = roundCoordinate(placeDetails.geometry.location.lat);
+      const roundedLng = roundCoordinate(placeDetails.geometry.location.lng);
+
+      // Сначала ищем место по округленным координатам
       const { data: existingPlaces } = await supabase
         .from('places')
         .select('id, name, latitude, longitude')
@@ -161,7 +176,7 @@ serve(async (req) => {
       let existingPlace = null;
       
       if (existingPlaces) {
-        // Ищем место с близкими координатами
+        // Ищем место с идентичными округленными координатами
         existingPlace = existingPlaces.find(p => 
           isNearby(p.latitude, p.longitude, placeDetails.geometry.location.lat, placeDetails.geometry.location.lng)
         );
@@ -172,38 +187,34 @@ serve(async (req) => {
         google_place_id: place.place_id,
         name: existingPlace 
           ? updatePlaceName(existingPlace.name, placeDetails.name)
-          : query,
+          : placeDetails.name,
         address: placeDetails.formatted_address,
-        latitude: placeDetails.geometry.location.lat,
-        longitude: placeDetails.geometry.location.lng,
+        latitude: roundedLat,
+        longitude: roundedLng,
         rating: placeDetails.rating,
         phone: placeDetails.formatted_phone_number,
         website: placeDetails.website,
         photos: photoUrls,
-        types: placeDetails.types
-      }
+        types: placeDetails.types,
+        place_details: detailsData.result // Сохраняем полный JSON ответа
+      };
 
       let result;
       if (existingPlace) {
-        // Обновляем существующее место только если название изменилось
-        if (existingPlace.name !== placeData.name) {
-          const { data, error } = await supabase
-            .from('places')
-            .update(placeData)
-            .eq('id', existingPlace.id)
-            .select()
-            .single();
+        // Обновляем существующее место
+        const { data, error } = await supabase
+          .from('places')
+          .update(placeData)
+          .eq('id', existingPlace.id)
+          .select()
+          .single();
 
-          if (error) {
-            console.error('Error updating place:', error);
-            return null;
-          }
-          result = data;
-          console.log('Updated existing place:', placeData.name);
-        } else {
-          result = existingPlace;
-          console.log('Place name unchanged:', existingPlace.name);
+        if (error) {
+          console.error('Error updating place:', error);
+          return null;
         }
+        result = data;
+        console.log('Updated existing place:', placeData.name, 'with coordinates', roundedLat, roundedLng);
       } else {
         // Создаем новое место
         const { data, error } = await supabase
@@ -217,7 +228,7 @@ serve(async (req) => {
           return null;
         }
         result = data;
-        console.log('Created new place:', placeData.name);
+        console.log('Created new place:', placeData.name, 'with coordinates', roundedLat, roundedLng);
       }
 
       return result;
@@ -236,10 +247,10 @@ serve(async (req) => {
           'Content-Type': 'application/json' 
         } 
       }
-    )
+    );
 
   } catch (error) {
-    console.error('Error in search-places function:', error)
+    console.error('Error in search-places function:', error);
     return new Response(
       JSON.stringify({ error: error.message }),
       { 
@@ -249,6 +260,6 @@ serve(async (req) => {
           'Content-Type': 'application/json' 
         } 
       }
-    )
+    );
   }
-})
+});

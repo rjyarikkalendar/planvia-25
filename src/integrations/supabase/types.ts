@@ -21,6 +21,7 @@ export type Database = {
           name: string
           phone: string | null
           photos: string[] | null
+          place_details: Json | null
           rating: number | null
           types: string[] | null
           updated_at: string | null
@@ -37,6 +38,7 @@ export type Database = {
           name: string
           phone?: string | null
           photos?: string[] | null
+          place_details?: Json | null
           rating?: number | null
           types?: string[] | null
           updated_at?: string | null
@@ -53,6 +55,7 @@ export type Database = {
           name?: string
           phone?: string | null
           photos?: string[] | null
+          place_details?: Json | null
           rating?: number | null
           types?: string[] | null
           updated_at?: string | null

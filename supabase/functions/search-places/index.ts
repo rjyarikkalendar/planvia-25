@@ -55,6 +55,132 @@ const updatePlaceName = (existingName: string, newName: string): string => {
   return existingName;
 };
 
+// Функция для обработки одного места
+const processPlace = async (searchQuery: SearchQuery, supabase: any, index: number) => {
+  const { query, location } = searchQuery;
+  
+  console.log(`[${index}] Processing place: ${query}`);
+  
+  if (!query) {
+    console.error(`[${index}] Invalid query:`, searchQuery);
+    return null;
+  }
+
+  try {
+    // Шаг 1: Поиск места по текстовому запросу
+    const searchUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&location=${location.lat},${location.lng}&language=ru&key=${GOOGLE_PLACES_API_KEY}`;
+    
+    const searchResponse = await fetch(searchUrl);
+    const searchData = await searchResponse.json();
+    
+    console.log(`[${index}] Search response status:`, searchData.status);
+    console.log(`[${index}] Results count:`, searchData.results?.length || 0);
+    
+    if (searchData.status !== 'OK' || !searchData.results.length) {
+      console.log(`[${index}] No results found for query:`, query);
+      return null;
+    }
+
+    // Получаем первый результат поиска
+    const place = searchData.results[0];
+    
+    // Шаг 2: Получение детальной информации о месте
+    const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos,types&language=ru&key=${GOOGLE_PLACES_API_KEY}`;
+    const detailsResponse = await fetch(detailsUrl);
+    const detailsData = await detailsResponse.json();
+
+    if (detailsData.status !== 'OK') {
+      console.error(`[${index}] Error fetching details for place ${place.place_id}:`, detailsData.status);
+      return null;
+    }
+
+    const placeDetails = detailsData.result;
+    console.log(`[${index}] Got details for:`, placeDetails.name);
+
+    // Шаг 3: Формирование URL'ов фотографий
+    const photoUrls = placeDetails.photos 
+      ? placeDetails.photos.slice(0, 5).map((photo: any) => {
+          return `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`;
+        })
+      : [];
+
+    // Округляем координаты до тысячной
+    const roundedLat = roundCoordinate(placeDetails.geometry.location.lat);
+    const roundedLng = roundCoordinate(placeDetails.geometry.location.lng);
+
+    // Шаг 4: Поиск существующего места в базе данных
+    const { data: existingPlaces } = await supabase
+      .from('places')
+      .select('id, name, latitude, longitude')
+      .not('latitude', 'is', null)
+      .not('longitude', 'is', null);
+
+    let existingPlace = null;
+    
+    if (existingPlaces) {
+      // Ищем место с идентичными округленными координатами
+      existingPlace = existingPlaces.find((p: any) => 
+        isNearby(p.latitude, p.longitude, placeDetails.geometry.location.lat, placeDetails.geometry.location.lng)
+      );
+    }
+
+    // Шаг 5: Подготовка данных для обновления/создания
+    const placeData = {
+      google_place_id: place.place_id,
+      name: existingPlace 
+        ? updatePlaceName(existingPlace.name, placeDetails.name)
+        : placeDetails.name,
+      address: placeDetails.formatted_address,
+      latitude: roundedLat,
+      longitude: roundedLng,
+      rating: placeDetails.rating,
+      phone: placeDetails.formatted_phone_number,
+      website: placeDetails.website,
+      photos: photoUrls,
+      types: placeDetails.types,
+      place_details: detailsData.result // Сохраняем полный JSON ответа
+    };
+
+    // Шаг 6: Обновление/создание записи в базе данных
+    let result;
+    if (existingPlace) {
+      // Обновляем существующее место
+      const { data, error } = await supabase
+        .from('places')
+        .update(placeData)
+        .eq('id', existingPlace.id)
+        .select()
+        .single();
+
+      if (error) {
+        console.error(`[${index}] Error updating place:`, error);
+        return null;
+      }
+      result = data;
+      console.log(`[${index}] Updated existing place:`, placeData.name, 'with coordinates', roundedLat, roundedLng);
+    } else {
+      // Создаем новое место
+      const { data, error } = await supabase
+        .from('places')
+        .insert(placeData)
+        .select()
+        .single();
+
+      if (error) {
+        console.error(`[${index}] Error creating place:`, error);
+        return null;
+      }
+      result = data;
+      console.log(`[${index}] Created new place:`, placeData.name, 'with coordinates', roundedLat, roundedLng);
+    }
+
+    return result;
+  } catch (error) {
+    console.error(`[${index}] Error processing place:`, error);
+    return null;
+  }
+};
+
 serve(async (req) => {
   console.log('Received request:', req.method);
   
@@ -115,132 +241,19 @@ serve(async (req) => {
 
     console.log(`Processing ${queries.length} queries`);
     
-    const searchPromises = queries.map(async (searchQuery: SearchQuery) => {
-      const { query, location } = searchQuery;
-      
-      if (!query) {
-        console.error('Invalid query:', searchQuery);
-        return null;
+    // Обрабатываем каждое место последовательно
+    const results = [];
+    for (let i = 0; i < queries.length; i++) {
+      const result = await processPlace(queries[i], supabase, i);
+      if (result) {
+        results.push(result);
       }
+    }
 
-      // Используем текстовый поиск вместо поиска по радиусу
-      const searchUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&location=${location.lat},${location.lng}&language=ru&key=${GOOGLE_PLACES_API_KEY}`
-      
-      console.log('Searching for place:', query);
-      
-      const searchResponse = await fetch(searchUrl);
-      const searchData = await searchResponse.json();
-      
-      console.log('Search response status:', searchData.status);
-      console.log('Results count:', searchData.results?.length || 0);
-      
-      if (searchData.status !== 'OK' || !searchData.results.length) {
-        console.log('No results found for query:', query);
-        return null;
-      }
-
-      // Получаем первый результат поиска
-      const place = searchData.results[0];
-      
-      // Получаем полные детали места
-      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos,types&language=ru&key=${GOOGLE_PLACES_API_KEY}`;
-      const detailsResponse = await fetch(detailsUrl);
-      const detailsData = await detailsResponse.json();
-
-      if (detailsData.status !== 'OK') {
-        console.error(`Error fetching details for place ${place.place_id}:`, detailsData.status);
-        return null;
-      }
-
-      const placeDetails = detailsData.result;
-      console.log('Got details for:', placeDetails.name);
-
-      // Формируем URL'ы фотографий
-      const photoUrls = placeDetails.photos 
-        ? placeDetails.photos.slice(0, 5).map((photo: any) => {
-            return `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`;
-          })
-        : [];
-
-      // Округляем координаты до тысячной
-      const roundedLat = roundCoordinate(placeDetails.geometry.location.lat);
-      const roundedLng = roundCoordinate(placeDetails.geometry.location.lng);
-
-      // Сначала ищем место по округленным координатам
-      const { data: existingPlaces } = await supabase
-        .from('places')
-        .select('id, name, latitude, longitude')
-        .not('latitude', 'is', null)
-        .not('longitude', 'is', null);
-
-      let existingPlace = null;
-      
-      if (existingPlaces) {
-        // Ищем место с идентичными округленными координатами
-        existingPlace = existingPlaces.find(p => 
-          isNearby(p.latitude, p.longitude, placeDetails.geometry.location.lat, placeDetails.geometry.location.lng)
-        );
-      }
-
-      // Подготавливаем данные для обновления/создания
-      const placeData = {
-        google_place_id: place.place_id,
-        name: existingPlace 
-          ? updatePlaceName(existingPlace.name, placeDetails.name)
-          : placeDetails.name,
-        address: placeDetails.formatted_address,
-        latitude: roundedLat,
-        longitude: roundedLng,
-        rating: placeDetails.rating,
-        phone: placeDetails.formatted_phone_number,
-        website: placeDetails.website,
-        photos: photoUrls,
-        types: placeDetails.types,
-        place_details: detailsData.result // Сохраняем полный JSON ответа
-      };
-
-      let result;
-      if (existingPlace) {
-        // Обновляем существующее место
-        const { data, error } = await supabase
-          .from('places')
-          .update(placeData)
-          .eq('id', existingPlace.id)
-          .select()
-          .single();
-
-        if (error) {
-          console.error('Error updating place:', error);
-          return null;
-        }
-        result = data;
-        console.log('Updated existing place:', placeData.name, 'with coordinates', roundedLat, roundedLng);
-      } else {
-        // Создаем новое место
-        const { data, error } = await supabase
-          .from('places')
-          .insert(placeData)
-          .select()
-          .single();
-
-        if (error) {
-          console.error('Error creating place:', error);
-          return null;
-        }
-        result = data;
-        console.log('Created new place:', placeData.name, 'with coordinates', roundedLat, roundedLng);
-      }
-
-      return result;
-    });
-
-    // Ждем завершения всех запросов
-    const allResults = await Promise.all(searchPromises);
-    const validResults = allResults.filter(Boolean);
-    console.log('Total places processed:', validResults.length);
+    console.log('Total places processed:', results.length);
 
     return new Response(
-      JSON.stringify({ places: validResults }),
+      JSON.stringify({ places: results }),
       { 
         headers: { 
           ...corsHeaders,

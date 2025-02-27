@@ -8,7 +8,7 @@ interface EventProps {
     subtitle?: string;
     address: string;
     description?: string;
-    image: string;
+    images: string[]; // Изменено с image на images
   };
 }
 
@@ -23,7 +23,7 @@ const EventCard = ({ event }: EventProps) => {
         <div className="flex gap-4 p-4">
           <div className="w-20 h-20 flex-shrink-0">
             <img
-              src={event.image}
+              src={event.images?.[0] || '/placeholder.svg'} // Используем первое изображение из массива
               alt={event.title}
               className="w-full h-full object-cover rounded-xl"
             />

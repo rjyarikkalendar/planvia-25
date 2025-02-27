@@ -20,7 +20,6 @@ const Index = () => {
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(DEMO_TRIP_ID);
   const queryClient = useQueryClient();
 
-  // Функция для вызова processPlace через Edge Function
   const handleRunProcessPlace = async () => {
     try {
       if (!tripPlan || !tripPlan.places || tripPlan.places.length === 0) {
@@ -28,7 +27,7 @@ const Index = () => {
         return;
       }
       
-      const toastId = toast.loading(`Обработка мест: 0/${tripPlan.places.length}...`);
+      const toastId = toast.loading(`Начинаем обработку мест...`);
       
       // Формируем запросы для всех мест из плана
       const queries = tripPlan.places.map(place => ({
@@ -38,6 +37,8 @@ const Index = () => {
           lng: place.place.longitude || 0
         }
       }));
+      
+      toast.loading(`Обработка ${queries.length} мест...`, { id: toastId });
       
       // Вызываем Edge Function search-places со всеми запросами сразу
       const { data, error } = await supabase.functions.invoke('search-places', {
@@ -52,12 +53,19 @@ const Index = () => {
       }
       
       console.log("Результат выполнения функции:", data);
-      toast.dismiss(toastId);
-      toast.success(`Все места обработаны успешно! Обновлено: ${data.places?.length || 0} мест`);
       
-      // Инвалидируем все кеши и перезагружаем данные
+      // Инвалидируем кеш и перезагружаем данные
       await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
-      await refetch();
+      // Ждем обновления данных
+      const result = await refetch();
+      
+      toast.dismiss(toastId);
+      
+      if (result.data) {
+        toast.success(`Места успешно обновлены! Обновлено: ${data.places?.length || 0} мест`);
+      } else {
+        toast.error("Не удалось обновить данные");
+      }
       
     } catch (e) {
       toast.error(`Ошибка: ${e.message}`);

@@ -11,14 +11,6 @@ const GOOGLE_PLACES_API_KEY = Deno.env.get('GOOGLE_PLACES_API_KEY')
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
-interface SearchQuery {
-  query: string;
-  location: {
-    lat: number;
-    lng: number;
-  };
-}
-
 serve(async (req) => {
   // Обработка CORS запросов
   if (req.method === 'OPTIONS') {
@@ -57,25 +49,25 @@ serve(async (req) => {
       });
     }
     
-    const { queries } = body;
-    if (!queries || !Array.isArray(queries)) {
-      return new Response(JSON.stringify({ error: 'Необходим массив queries' }), {
+    const { place_ids } = body;
+    if (!place_ids || !Array.isArray(place_ids)) {
+      return new Response(JSON.stringify({ error: 'Необходим массив UUID мест (place_ids)' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
 
-    console.log(`Начинаем обработку ${queries.length} запросов`);
+    console.log(`Начинаем обработку ${place_ids.length} мест`);
     
     // Массив для хранения обновленных мест
     const updatedPlaces = [];
     
-    // Последовательная обработка каждого места
-    for (let i = 0; i < queries.length; i++) {
-      const query = queries[i];
-      const result = await processPlaceQuery(query, supabase, i);
-      if (result) {
-        updatedPlaces.push(result);
+    // Последовательная обработка каждого места по UUID
+    for (let i = 0; i < place_ids.length; i++) {
+      const placeId = place_ids[i];
+      const updatedPlace = await processPlaceById(placeId, supabase, i);
+      if (updatedPlace) {
+        updatedPlaces.push(updatedPlace);
       }
     }
     
@@ -95,20 +87,45 @@ serve(async (req) => {
 });
 
 /**
- * Обработка одного запроса места
+ * Обработка места по его UUID
  */
-async function processPlaceQuery(query: SearchQuery, supabase: any, index: number) {
-  console.log(`[${index}] Обработка места: ${query.query}`);
+async function processPlaceById(placeId: string, supabase: any, index: number) {
+  console.log(`[${index}] Обработка места с UUID: ${placeId}`);
   
-  if (!query.query) {
-    console.error(`[${index}] Пустой запрос`);
+  if (!placeId) {
+    console.error(`[${index}] Пустой UUID места`);
     return null;
   }
 
   try {
-    // Шаг 1: Поиск места по запросу
-    console.log(`[${index}] Шаг 1: Поиск места в Google Places API`);
-    const searchUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query.query)}&location=${query.location.lat},${query.location.lng}&language=ru&key=${GOOGLE_PLACES_API_KEY}`;
+    // Шаг 1: Получение информации о месте из базы данных
+    console.log(`[${index}] Шаг 1: Получение информации о месте из базы данных`);
+    const { data: placeData, error: placeError } = await supabase
+      .from('places')
+      .select('id, name, address, latitude, longitude')
+      .eq('id', placeId)
+      .single();
+    
+    if (placeError || !placeData) {
+      console.error(`[${index}] Ошибка при получении места из базы данных:`, placeError);
+      return null;
+    }
+    
+    console.log(`[${index}] Получена информация о месте:`, placeData.name);
+    
+    if (!placeData.name) {
+      console.error(`[${index}] У места отсутствует название, невозможно выполнить поиск`);
+      return null;
+    }
+    
+    // Шаг 2: Поиск места в Google Places API (Text Search)
+    console.log(`[${index}] Шаг 2: Поиск места в Google Places API`);
+    const searchQuery = `${placeData.name} ${placeData.address || ''}`.trim();
+    const locationParam = placeData.latitude && placeData.longitude 
+      ? `&location=${placeData.latitude},${placeData.longitude}&radius=5000` 
+      : '';
+    
+    const searchUrl = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(searchQuery)}${locationParam}&language=ru&key=${GOOGLE_PLACES_API_KEY}`;
     
     const searchResponse = await fetch(searchUrl);
     const searchData = await searchResponse.json();
@@ -116,17 +133,17 @@ async function processPlaceQuery(query: SearchQuery, supabase: any, index: numbe
     console.log(`[${index}] Статус ответа поиска:`, searchData.status);
     
     if (searchData.status !== 'OK' || !searchData.results.length) {
-      console.log(`[${index}] Места не найдены для запроса:`, query.query);
+      console.log(`[${index}] Места не найдены для запроса:`, searchQuery);
       return null;
     }
 
-    // Берем первый результат
+    // Берем первый результат как наиболее релевантный
     const place = searchData.results[0];
-    console.log(`[${index}] Найдено место:`, place.name);
+    console.log(`[${index}] Найдено место в Google:`, place.name);
     
-    // Шаг 2: Получение детальной информации о месте
-    console.log(`[${index}] Шаг 2: Получение детальной информации`);
-    const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos,types&language=ru&key=${GOOGLE_PLACES_API_KEY}`;
+    // Шаг 3: Получение детальной информации о месте
+    console.log(`[${index}] Шаг 3: Получение детальной информации`);
+    const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos,types,editorial_summary&language=ru&key=${GOOGLE_PLACES_API_KEY}`;
     
     const detailsResponse = await fetch(detailsUrl);
     const detailsData = await detailsResponse.json();
@@ -138,8 +155,8 @@ async function processPlaceQuery(query: SearchQuery, supabase: any, index: numbe
     
     const placeDetails = detailsData.result;
     
-    // Шаг 3: Подготовка данных для сохранения
-    console.log(`[${index}] Шаг 3: Подготовка данных для сохранения`);
+    // Шаг 4: Получение фотографий места
+    console.log(`[${index}] Шаг 4: Получение фотографий места`);
     
     // Получаем URL фотографий
     const photoUrls = placeDetails.photos 
@@ -148,32 +165,17 @@ async function processPlaceQuery(query: SearchQuery, supabase: any, index: numbe
         })
       : [];
 
-    // Округляем координаты до 5 знаков после запятой
+    // Округляем координаты до 5 знаков после запятой для единообразия
     const latitude = parseFloat(placeDetails.geometry.location.lat.toFixed(5));
     const longitude = parseFloat(placeDetails.geometry.location.lng.toFixed(5));
     
-    // Шаг 4: Проверяем, существует ли уже такое место в базе данных
-    console.log(`[${index}] Шаг 4: Поиск места в базе данных`);
+    // Получаем описание, если оно есть
+    const description = placeDetails.editorial_summary?.overview || '';
     
-    // Ищем место по координатам (с небольшой погрешностью)
-    const { data: existingPlaces } = await supabase
-      .from('places')
-      .select('id, name, latitude, longitude')
-      .gte('latitude', latitude - 0.001)
-      .lte('latitude', latitude + 0.001)
-      .gte('longitude', longitude - 0.001)
-      .lte('longitude', longitude + 0.001);
+    // Шаг 5: Обновление места в базе данных
+    console.log(`[${index}] Шаг 5: Обновление места в базе данных`);
     
-    let existingPlace = null;
-    if (existingPlaces && existingPlaces.length > 0) {
-      existingPlace = existingPlaces[0];
-      console.log(`[${index}] Найдено существующее место в базе: ${existingPlace.name}`);
-    }
-    
-    // Шаг 5: Сохранение/обновление места в базе данных
-    console.log(`[${index}] Шаг 5: ${existingPlace ? 'Обновление' : 'Создание'} места в базе данных`);
-    
-    const placeData = {
+    const placeDataToUpdate = {
       google_place_id: place.place_id,
       name: placeDetails.name,
       address: placeDetails.formatted_address,
@@ -184,44 +186,26 @@ async function processPlaceQuery(query: SearchQuery, supabase: any, index: numbe
       website: placeDetails.website,
       photos: photoUrls,
       types: placeDetails.types,
-      place_details: detailsData.result
+      description: description,
+      place_details: placeDetails
     };
     
-    let result;
-    if (existingPlace) {
-      // Обновляем существующее место
-      const { data, error } = await supabase
-        .from('places')
-        .update(placeData)
-        .eq('id', existingPlace.id)
-        .select('*')
-        .single();
-      
-      if (error) {
-        console.error(`[${index}] Ошибка при обновлении места:`, error);
-        return null;
-      }
-      
-      result = data;
-      console.log(`[${index}] Место обновлено: ${result.name}`);
-    } else {
-      // Создаем новое место
-      const { data, error } = await supabase
-        .from('places')
-        .insert(placeData)
-        .select('*')
-        .single();
-      
-      if (error) {
-        console.error(`[${index}] Ошибка при создании места:`, error);
-        return null;
-      }
-      
-      result = data;
-      console.log(`[${index}] Место создано: ${result.name}`);
+    // Обновляем место
+    const { data: updatedPlace, error: updateError } = await supabase
+      .from('places')
+      .update(placeDataToUpdate)
+      .eq('id', placeId)
+      .select('*')
+      .single();
+    
+    if (updateError) {
+      console.error(`[${index}] Ошибка при обновлении места:`, updateError);
+      return null;
     }
     
-    return result;
+    console.log(`[${index}] Место успешно обновлено: ${updatedPlace.name}`);
+    return updatedPlace;
+    
   } catch (error) {
     console.error(`[${index}] Ошибка при обработке места:`, error);
     return null;

@@ -29,20 +29,14 @@ const Index = () => {
       
       const toastId = toast.loading(`Начинаем обработку мест...`);
       
-      // Формируем запросы для всех мест из плана
-      const queries = tripPlan.places.map(place => ({
-        query: `${place.place.name} ${place.place.address || ''}`,
-        location: {
-          lat: place.place.latitude || 0,
-          lng: place.place.longitude || 0
-        }
-      }));
+      // Формируем массив UUID мест из плана
+      const place_ids = tripPlan.places.map(place => place.place.id);
       
-      toast.loading(`Обработка ${queries.length} мест...`, { id: toastId });
+      toast.loading(`Обработка ${place_ids.length} мест...`, { id: toastId });
       
-      // Вызываем Edge Function search-places со всеми запросами сразу
+      // Вызываем Edge Function search-places с массивом UUID мест
       const { data, error } = await supabase.functions.invoke('search-places', {
-        body: { queries }
+        body: { place_ids }
       });
       
       if (error) {

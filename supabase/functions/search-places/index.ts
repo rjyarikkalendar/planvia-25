@@ -241,9 +241,10 @@ serve(async (req) => {
 
     console.log(`Processing ${queries.length} queries`);
     
-    // Обрабатываем каждое место последовательно
+    // Обрабатываем каждое место последовательно (по одному месту за раз)
     const results = [];
     for (let i = 0; i < queries.length; i++) {
+      // Обработка одного места в цикле
       const result = await processPlace(queries[i], supabase, i);
       if (result) {
         results.push(result);

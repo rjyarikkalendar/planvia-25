@@ -11,12 +11,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UpdatePlacesButton } from "@/components/InitializePlaces";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
 const Index = () => {
   const location = useLocation();
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(DEMO_TRIP_ID);
+  const queryClient = useQueryClient();
 
   // Функция для вызова processPlace через Edge Function
   const handleRunProcessPlace = async () => {
@@ -53,8 +55,9 @@ const Index = () => {
       toast.dismiss(toastId);
       toast.success(`Все места обработаны успешно! Обновлено: ${data.places?.length || 0} мест`);
       
-      // Обновляем данные плана путешествия, используя существующую функцию refetch
-      refetch();
+      // Инвалидируем все кеши и перезагружаем данные
+      await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
+      await refetch();
       
     } catch (e) {
       toast.error(`Ошибка: ${e.message}`);
@@ -184,7 +187,7 @@ const Index = () => {
           <>
             {days.map((day) => (
               <TripDay 
-                key={day} 
+                key={`day-${day}-${Date.now()}`} 
                 day={{
                   dayNumber: day,
                   events: eventsByDay[day]

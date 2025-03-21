@@ -4,6 +4,8 @@ import { ChevronLeft, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/Logo";
 import { cn } from "@/lib/utils";
+import LanguageSelector from "@/components/LanguageSelector";
+import { useLanguage } from "@/i18n";
 
 interface HeaderProps {
   title?: string;
@@ -21,6 +23,7 @@ const Header = ({
   rightContent,
 }: HeaderProps) => {
   const location = useLocation();
+  const { t } = useLanguage();
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -45,6 +48,7 @@ const Header = ({
         </div>
 
         <div className="flex items-center gap-2">
+          <LanguageSelector />
           {rightContent}
           {showSettingsButton && (
             <Button variant="ghost" size="icon" className="text-black">
@@ -73,7 +77,7 @@ const Header = ({
                     : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
                 )}
               >
-                План
+                {t('plan')}
               </Button>
             </Link>
             <Link 
@@ -92,7 +96,7 @@ const Header = ({
                     : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
                 )}
               >
-                Маршрут
+                {t('route')}
               </Button>
             </Link>
           </div>

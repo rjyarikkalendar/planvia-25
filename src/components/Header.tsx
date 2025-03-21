@@ -27,9 +27,11 @@ const Header = ({
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {showBackButton && (
-            <Button variant="ghost" size="icon" className="text-black" as={Link} to="/">
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
+            <Link to="/">
+              <Button variant="ghost" size="icon" className="text-black">
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+            </Link>
           )}
           {title && (
             <h1 className="text-xl font-medium text-black">

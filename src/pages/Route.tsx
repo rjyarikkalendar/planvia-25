@@ -1,23 +1,25 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { ChevronLeft, ChevronUp, Settings2 } from "lucide-react";
+import { ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteMap from "@/components/RouteMap";
 import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
+import Header from "@/components/Header";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 129px)']; // 114px header + 15px offset
 
 const RouteView = () => {
+  const { tripId } = useParams();
+  const currentTripId = tripId || DEMO_TRIP_ID;
   const [selectedDay, setSelectedDay] = useState(1);
   const [routeInfo, setRouteInfo] = useState<Array<{ distance: string; duration: string }>>([]);
   const [sheetHeightIndex, setSheetHeightIndex] = useState(0);
-  const { data: tripPlan, isLoading } = useTripPlan(DEMO_TRIP_ID);
-  const navigate = useNavigate();
+  const { data: tripPlan, isLoading } = useTripPlan(currentTripId);
   const isMobile = useIsMobile();
 
   const allPlacesByDay = tripPlan?.places.reduce((acc, place) => {
@@ -42,39 +44,10 @@ const RouteView = () => {
 
   return (
     <div className="h-screen flex flex-col">
-      <header className="sticky top-0 z-[1000] bg-white shadow-sm pointer-events-auto">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button 
-              onClick={() => navigate(-1)}
-              className="p-2.5 rounded-md text-black hover:bg-gray-100 pointer-events-auto"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <h1 className="text-xl font-medium text-black">
-              {isLoading ? <Skeleton className="h-6 w-32" /> : tripPlan?.name}
-            </h1>
-          </div>
-          <button className="p-2.5 rounded-md text-black hover:bg-gray-100 pointer-events-auto">
-            <Settings2 className="h-5 w-5" />
-          </button>
-        </div>
-        <nav className="nav-tabs">
-          <div className="nav-tabs-list">
-            <button
-              onClick={() => navigate('/')}
-              className="nav-tab plan"
-            >
-              План
-            </button>
-            <button
-              className="nav-tab route active"
-            >
-              Маршрут
-            </button>
-          </div>
-        </nav>
-      </header>
+      <Header 
+        title={isLoading ? undefined : tripPlan?.name}
+        showTabs={true}
+      />
 
       <div className="flex-1 relative">
         <RouteMap

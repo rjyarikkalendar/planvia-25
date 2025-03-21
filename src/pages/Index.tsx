@@ -1,8 +1,7 @@
-
 import { motion } from "framer-motion";
-import { Link, useLocation } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, Play, Plus, Settings2 } from "lucide-react";
+import { Play, Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
@@ -13,12 +12,14 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { tripApiService } from "@/api/tripApiService";
 import { supabase } from "@/integrations/supabase/client";
+import Header from "@/components/Header";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
 const Index = () => {
-  const location = useLocation();
-  const { data: tripPlan, isLoading, error, refetch } = useTripPlan(DEMO_TRIP_ID);
+  const { tripId } = useParams();
+  const currentTripId = tripId || DEMO_TRIP_ID;
+  const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
   const queryClient = useQueryClient();
 
   const handleRunProcessPlace = async () => {
@@ -30,12 +31,10 @@ const Index = () => {
       
       const toastId = toast.loading(`Начинаем обработку мест...`);
       
-      // Формируем массив UUID мест из плана
       const place_ids = tripPlan.places.map(place => place.place.id);
       
       toast.loading(`Обработка ${place_ids.length} мест...`, { id: toastId });
       
-      // Вызываем Edge Function search-places с массивом UUID мест
       const { data, error } = await supabase.functions.invoke('search-places', {
         body: { place_ids }
       });
@@ -49,9 +48,7 @@ const Index = () => {
       
       console.log("Результат выполнения функции:", data);
       
-      // Инвалидируем кеш и перезагружаем данные
       await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
-      // Ждем обновления данных
       const result = await refetch();
       
       toast.dismiss(toastId);
@@ -68,7 +65,6 @@ const Index = () => {
     }
   };
 
-  // Добавление нового дня в план
   const handleAddDay = async () => {
     try {
       if (!tripPlan || !tripPlan.places) {
@@ -76,14 +72,10 @@ const Index = () => {
         return;
       }
 
-      // Определяем следующий номер дня
       const days = tripPlan.places.map(place => place.day_number);
       const nextDayNumber = days.length > 0 ? Math.max(...days) + 1 : 1;
       
       toast.loading("Добавление нового дня...");
-      
-      // В данной реализации мы просто создаем новый день, но не добавляем места
-      // Для демонстрации можно обновить UI, чтобы показать пустой день
       
       await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
       await refetch();
@@ -95,7 +87,6 @@ const Index = () => {
     }
   };
 
-  // Группируем места по дням
   const eventsByDay = tripPlan?.places.reduce((acc, place) => {
     if (!acc[place.day_number]) {
       acc[place.day_number] = [];
@@ -116,17 +107,10 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-[#D3E4FD1A]">
-      <header className="sticky top-0 z-50 bg-white shadow-sm">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="text-black">
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-            <h1 className="text-xl font-medium text-black">
-              {isLoading ? <Skeleton className="h-6 w-32" /> : tripPlan?.name}
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
+      <Header 
+        title={isLoading ? undefined : tripPlan?.name}
+        rightContent={
+          <>
             <Button 
               variant="outline" 
               size="sm"
@@ -137,54 +121,9 @@ const Index = () => {
               <span>Запустить</span>
             </Button>
             <UpdatePlacesButton />
-            <Button variant="ghost" size="icon" className="text-black">
-              <Settings2 className="h-5 w-5" />
-            </Button>
-          </div>
-        </div>
-        <div className="container mx-auto px-4 pb-3">
-          <div className="nav-tabs-list">
-            <Link 
-              to="/" 
-              className={cn(
-                "nav-tab",
-                location.pathname === "/" && "active"
-              )}
-            >
-              <Button
-                variant="link"
-                className={cn(
-                  "px-0 font-medium no-underline hover:no-underline",
-                  location.pathname === "/" 
-                    ? "text-[#FF7F51]" 
-                    : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
-                )}
-              >
-                План
-              </Button>
-            </Link>
-            <Link 
-              to="/route" 
-              className={cn(
-                "nav-tab",
-                location.pathname === "/route" && "active"
-              )}
-            >
-              <Button
-                variant="link"
-                className={cn(
-                  "px-0 font-medium no-underline hover:no-underline",
-                  location.pathname === "/route" 
-                    ? "text-[#FF7F51]" 
-                    : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
-                )}
-              >
-                Маршрут
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <main className="container mx-auto px-4 py-6 space-y-6">
         {isLoading ? (

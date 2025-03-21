@@ -2,3 +2,5 @@
 project_id = "planvia-api"
 [functions.search-places]
 verify_jwt = false
+[functions.trip-crud]
+verify_jwt = false

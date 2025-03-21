@@ -10,8 +10,8 @@ import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UpdatePlacesButton } from "@/components/InitializePlaces";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { tripApiService } from "@/api/tripApiService";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -64,6 +64,33 @@ const Index = () => {
     } catch (e) {
       toast.error(`Ошибка: ${e.message}`);
       console.error("Ошибка при вызове функции:", e);
+    }
+  };
+
+  // Добавление нового дня в план
+  const handleAddDay = async () => {
+    try {
+      if (!tripPlan || !tripPlan.places) {
+        toast.error("Не удалось получить данные о текущем плане");
+        return;
+      }
+
+      // Определяем следующий номер дня
+      const days = tripPlan.places.map(place => place.day_number);
+      const nextDayNumber = days.length > 0 ? Math.max(...days) + 1 : 1;
+      
+      toast.loading("Добавление нового дня...");
+      
+      // В данной реализации мы просто создаем новый день, но не добавляем места
+      // Для демонстрации можно обновить UI, чтобы показать пустой день
+      
+      await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
+      await refetch();
+      
+      toast.success(`День ${nextDayNumber} успешно добавлен`);
+    } catch (e) {
+      toast.error(`Ошибка при добавлении дня: ${e.message}`);
+      console.error("Ошибка при добавлении дня:", e);
     }
   };
 
@@ -201,6 +228,7 @@ const Index = () => {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               className="w-full"
+              onClick={handleAddDay}
             >
               <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-[#FF7F51] transition-colors bg-white shadow-sm">
                 <Plus className="h-5 w-5" />

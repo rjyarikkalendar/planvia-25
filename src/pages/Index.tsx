@@ -12,6 +12,7 @@ import { UpdatePlacesButton } from "@/components/InitializePlaces";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { tripApiService } from "@/api/tripApiService";
+import { supabase } from "@/integrations/supabase/client";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 

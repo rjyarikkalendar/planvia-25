@@ -1,9 +1,7 @@
-
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { ChevronUp, ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
 import RouteMap from "@/components/RouteMap";
 import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -124,12 +122,11 @@ const RouteView = () => {
                     <button
                       key={day}
                       onClick={() => setSelectedDay(day)}
-                      className={cn(
-                        "h-12 w-[120px] flex-shrink-0 text-base rounded-md",
+                      className={`h-12 w-[120px] flex-shrink-0 text-base rounded-md ${
                         selectedDay === day 
                           ? "bg-[#FF7F51] text-white hover:bg-[#FF7F51]/90" 
                           : "border border-gray-200 hover:bg-gray-50"
-                      )}
+                      }`}
                     >
                       {String(day).padStart(2, '0')} {t('day')}
                     </button>

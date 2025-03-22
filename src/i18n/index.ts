@@ -120,6 +120,28 @@ export const translations: Translations = {
     en: 'Budget',
     es: 'Presupuesto',
     ru: 'Бюджет'
+  },
+  
+  // Settings Dialog
+  settings: {
+    en: 'Settings',
+    es: 'Configuración',
+    ru: 'Настройки'
+  },
+  tripName: {
+    en: 'Trip Name',
+    es: 'Nombre del Viaje',
+    ru: 'Название поездки'
+  },
+  tripDate: {
+    en: 'Trip Date',
+    es: 'Fecha del Viaje',
+    ru: 'Дата поездки'
+  },
+  enterTripName: {
+    en: 'Enter trip name',
+    es: 'Ingrese el nombre del viaje',
+    ru: 'Введите название поездки'
   }
 };
 

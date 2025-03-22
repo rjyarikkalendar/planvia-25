@@ -69,6 +69,21 @@ export const translations: Translations = {
     es: 'Detalles de la ruta',
     ru: 'Детали маршрута'
   },
+  hideDetails: {
+    en: 'Hide Details',
+    es: 'Ocultar Detalles',
+    ru: 'Скрыть детали'
+  },
+  expandDetails: {
+    en: 'Expand Details',
+    es: 'Ampliar Detalles',
+    ru: 'Развернуть детали'
+  },
+  collapseDetails: {
+    en: 'Collapse Details',
+    es: 'Colapsar Detalles',
+    ru: 'Свернуть детали'
+  },
   day: {
     en: 'day',
     es: 'día',

@@ -5,14 +5,10 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-interface SheetProps extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Root> {
-  forceMount?: true;
-}
-
 const Sheet = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Root>,
-  SheetProps
->(({ forceMount, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Root>
+>(({ ...props }, ref) => (
   <SheetPrimitive.Root {...props} />
 ))
 Sheet.displayName = "Sheet"
@@ -59,21 +55,18 @@ const sheetVariants = cva(
 
 interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
-  VariantProps<typeof sheetVariants> { 
-    forceMount?: true;
-  }
+  VariantProps<typeof sheetVariants> {}
 
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, forceMount, ...props }, ref) => (
+>(({ side = "right", className, children, ...props }, ref) => (
   <SheetPortal>
     <SheetOverlay />
     <SheetPrimitive.Content
       ref={ref}
       className={cn(sheetVariants({ side }), className)}
       {...props}
-      forceMount={forceMount}
     >
       {children}
     </SheetPrimitive.Content>

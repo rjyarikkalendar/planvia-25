@@ -29,7 +29,7 @@ const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 pointer-events-none",
+      "fixed inset-0 z-40 pointer-events-none",
       className
     )}
     {...props}

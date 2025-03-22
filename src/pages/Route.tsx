@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RouteMap from "@/components/RouteMap";
@@ -47,7 +47,7 @@ const RouteView = () => {
 
   return (
     <div className="h-screen flex flex-col">
-      <div className="sticky top-0 z-[1000]">
+      <div className="sticky top-0 z-[2000]">
         <Header 
           title={isLoading ? undefined : tripPlan?.name}
           showTabs={true}
@@ -73,12 +73,13 @@ const RouteView = () => {
           </button>
         </div>
 
-        <Sheet open>
+        <Sheet open forceMount>
           <SheetContent 
             side="bottom" 
             className="p-0 overflow-hidden transition-[height] duration-300 z-[899]"
             style={{ height: SHEET_HEIGHTS[sheetHeightIndex] }}
           >
+            <SheetTitle className="sr-only">{t('routeDetails')}</SheetTitle>
             <div className="p-6 space-y-4 h-full overflow-auto">
               <div className="flex gap-2 px-4 overflow-x-auto no-scrollbar">
                 {isLoading ? (

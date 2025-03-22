@@ -6,7 +6,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 interface SheetProps extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Root> {
-  forceMount?: boolean;
+  forceMount?: true;
 }
 
 const Sheet = React.forwardRef<
@@ -60,7 +60,7 @@ const sheetVariants = cva(
 interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
   VariantProps<typeof sheetVariants> { 
-    forceMount?: boolean;
+    forceMount?: true;
   }
 
 const SheetContent = React.forwardRef<

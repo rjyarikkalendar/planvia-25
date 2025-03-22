@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -70,7 +69,7 @@
 
 .nav-tabs-list::before {
   content: '';
-  @apply absolute bottom-0 left-0 w-[45px] h-0.5 bg-[#FF7F51]/30;
+  @apply absolute bottom-0 left-0 w-[110px] h-0.5 bg-[#FF7F51]/30;
 }
 
 .nav-tab {
@@ -81,29 +80,18 @@
   @apply text-[#FF7F51];
 }
 
-.nav-tab.active::after {
+/* Route tab active orange underline */
+.nav-tabs-list::after {
   content: '';
-  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51];
+  @apply absolute bottom-0 left-[52px] w-[58px] h-0.5 bg-[#FF7F51];
+  transform: translateX(0);
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
-/* Route-specific styles */
-.nav-tab:not(.active) + .nav-tab.active::before {
-  content: '';
-  @apply absolute bottom-0 left-0 w-[65px] h-0.5 bg-[#FF7F51]/30;
-}
-
-/* Adjusting the width for План tab */
-.nav-tab.plan.active::before {
-  @apply w-[45px];
-}
-
-/* Show light line under inactive tab when next tab is active */
-.nav-tab:not(.active) + .nav-tab.active::before {
-  content: '';
-  @apply absolute bottom-0 left-[-76px] w-[65px] h-0.5 bg-[#FF7F51]/30;
-}
-
-/* Specific adjustment for План tab */
-.nav-tab.plan:not(.active) + .nav-tab.active::before {
-  @apply left-[-56px] w-[45px];
+/* Show orange underline when route page is active */
+:is([href="/route"]:hover ~ .nav-tabs-list::after), 
+.nav-tab:nth-child(2).active ~ .nav-tabs-list::after,
+[href="/route"].active ~ .nav-tabs-list::after {
+  opacity: 1;
 }

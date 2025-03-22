@@ -41,7 +41,7 @@ const Header = ({
   };
 
   return (
-    <header className="sticky top-0 z-[2000] bg-white shadow-sm">
+    <header className="sticky top-0 z-[100] bg-white shadow-sm">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {showBackButton && (
@@ -62,7 +62,13 @@ const Header = ({
         </div>
 
         <div className="absolute left-1/2 transform -translate-x-1/2">
-          <Logo />
+          <Button 
+            variant="ghost" 
+            className="p-0"
+            onClick={() => navigate('/')}
+          >
+            <Logo />
+          </Button>
         </div>
 
         <div className="flex items-center gap-2">

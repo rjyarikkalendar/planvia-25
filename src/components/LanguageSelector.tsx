@@ -25,7 +25,7 @@ const LanguageSelector = () => {
           <Globe className="h-5 w-5" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="z-[2001]">
         {Object.entries(languageNames).map(([code, name]) => (
           <DropdownMenuItem
             key={code}

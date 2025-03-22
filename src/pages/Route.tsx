@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -63,6 +64,7 @@ const RouteView = () => {
           selectedDay={selectedDay}
           allLocations={allPlacesByDay}
           onRouteUpdate={setRouteInfo}
+          isSheetVisible={showSheet} // Pass sheet visibility to control map draggability
         />
 
         {/* Route Details Button - Positioned at the bottom */}

@@ -1,4 +1,3 @@
-
 import { useState, useCallback, useEffect, useRef } from "react";
 import { GoogleMap, useJsApiLoader, Marker, Polyline, Libraries } from "@react-google-maps/api";
 
@@ -20,6 +19,7 @@ interface RouteMapProps {
   selectedDay: number;
   allLocations: Record<number, Location[]>;
   onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
+  isSheetVisible?: boolean; // New prop to control draggability
 }
 
 interface CachedRoute {
@@ -28,7 +28,13 @@ interface CachedRoute {
   duration: string;
 }
 
-const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: RouteMapProps) => {
+const RouteMap = ({ 
+  locations, 
+  selectedDay, 
+  allLocations, 
+  onRouteUpdate,
+  isSheetVisible = false // Default value
+}: RouteMapProps) => {
   const { isLoaded: isApiLoaded } = useJsApiLoader({
     id: 'google-map-script',
     googleMapsApiKey: "AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec",
@@ -38,6 +44,15 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
   const [routesLoaded, setRoutesLoaded] = useState(false);
+
+  useEffect(() => {
+    if (map) {
+      map.setOptions({ 
+        draggable: !isSheetVisible,
+        gestureHandling: isSheetVisible ? 'none' : 'greedy' 
+      });
+    }
+  }, [map, isSheetVisible]);
 
   const centerMapOnLocations = useCallback(() => {
     if (map && locations.length > 0) {
@@ -98,7 +113,6 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     }
   }, [isApiLoaded]);
 
-  // Эффект для загрузки всех маршрутов при первом рендере
   useEffect(() => {
     if (!isApiLoaded || !allLocations || routesLoaded) return;
 
@@ -124,7 +138,6 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     loadAllRoutes();
   }, [isApiLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations, routesLoaded, loadRouteForDay]);
 
-  // Эффект для обработки изменения выбранного дня
   useEffect(() => {
     const updateSelectedDayRoute = async () => {
       if (!isApiLoaded || !allLocations[selectedDay]) return;
@@ -152,7 +165,12 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
-  }, []);
+    
+    map.setOptions({ 
+      draggable: !isSheetVisible,
+      gestureHandling: isSheetVisible ? 'none' : 'greedy'
+    });
+  }, [isSheetVisible]);
 
   const onUnmount = useCallback(() => {
     setMap(null);
@@ -174,12 +192,11 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
-        gestureHandling: 'greedy',
+        gestureHandling: isSheetVisible ? 'none' : 'greedy',
         minZoom: 3,
         maxZoom: 20,
       }}
     >
-      {/* Сначала отрисовываем все маршруты */}
       {routesLoaded && Object.entries(cachedRoutesRef.current).map(([day, routes]) => (
         routes.map((route, routeIndex) => (
           <Polyline
@@ -195,7 +212,6 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
         ))
       ))}
 
-      {/* Затем отрисовываем маркеры поверх маршрутов */}
       {locations.map((location, index) => (
         <Marker
           key={`${location.lat}-${location.lng}-${index}`}

@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
 import Header from "@/components/Header";
+import { useLanguage } from "@/i18n";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 129px)']; // 114px header + 15px offset
@@ -21,6 +23,7 @@ const RouteView = () => {
   const [sheetHeightIndex, setSheetHeightIndex] = useState(0);
   const { data: tripPlan, isLoading } = useTripPlan(currentTripId);
   const isMobile = useIsMobile();
+  const { t } = useLanguage();
 
   const allPlacesByDay = tripPlan?.places.reduce((acc, place) => {
     if (!acc[place.day_number]) {
@@ -44,10 +47,12 @@ const RouteView = () => {
 
   return (
     <div className="h-screen flex flex-col">
-      <Header 
-        title={isLoading ? undefined : tripPlan?.name}
-        showTabs={true}
-      />
+      <div className="sticky top-0 z-[1000]">
+        <Header 
+          title={isLoading ? undefined : tripPlan?.name}
+          showTabs={true}
+        />
+      </div>
 
       <div className="flex-1 relative">
         <RouteMap
@@ -57,21 +62,21 @@ const RouteView = () => {
           onRouteUpdate={setRouteInfo}
         />
 
-        <div className="fixed left-1/2 transform -translate-x-1/2 z-[999] pointer-events-auto transition-[bottom] duration-300"
+        <div className="fixed left-1/2 transform -translate-x-1/2 z-[900] pointer-events-auto transition-[bottom] duration-300"
              style={{ bottom: sheetHeightIndex === 0 ? `${SHEET_HEIGHTS[0]}` : `${SHEET_HEIGHTS[1]}` }}>
           <button 
             className="bg-white text-black hover:bg-gray-100 shadow-lg rounded-t-lg px-4 py-2 flex items-center"
             onClick={handleSheetClick}
           >
             <ChevronUp className="h-5 w-5 mr-2" />
-            {isMobile ? "Детали" : "Детали маршрута"}
+            {isMobile ? t('details') : t('routeDetails')}
           </button>
         </div>
 
         <Sheet open>
           <SheetContent 
             side="bottom" 
-            className="p-0 overflow-hidden transition-[height] duration-300"
+            className="p-0 overflow-hidden transition-[height] duration-300 z-[899]"
             style={{ height: SHEET_HEIGHTS[sheetHeightIndex] }}
           >
             <div className="p-6 space-y-4 h-full overflow-auto">
@@ -92,7 +97,7 @@ const RouteView = () => {
                           : "border border-gray-200 hover:bg-gray-50"
                       )}
                     >
-                      {String(day).padStart(2, '0')} день
+                      {String(day).padStart(2, '0')} {t('day')}
                     </button>
                   ))
                 )}

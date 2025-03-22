@@ -57,6 +57,23 @@ export const translations: Translations = {
     es: 'Ruta',
     ru: 'Маршрут'
   },
+
+  // Route page
+  details: {
+    en: 'Details',
+    es: 'Detalles',
+    ru: 'Детали'
+  },
+  routeDetails: {
+    en: 'Route Details',
+    es: 'Detalles de la ruta',
+    ru: 'Детали маршрута'
+  },
+  day: {
+    en: 'day',
+    es: 'día',
+    ru: 'день'
+  },
   
   // AI planner page
   aiPlanner: {

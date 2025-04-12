@@ -2,11 +2,14 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ApiResponse } from "./types";
 
+// Define a type for valid table names to avoid TypeScript errors
+type ValidTableName = 'places' | 'trip_plans' | 'trip_plan_places';
+
 // Базовый класс для работы с API
 export class BaseApi {
-  protected tableName: string;
+  protected tableName: ValidTableName;
 
-  constructor(tableName: string) {
+  constructor(tableName: ValidTableName) {
     this.tableName = tableName;
   }
 

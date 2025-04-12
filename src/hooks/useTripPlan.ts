@@ -1,6 +1,6 @@
 
 import { useQuery } from "@tanstack/react-query";
-import { tripApiService } from "@/api/tripApiService";
+import { api } from "@/api";
 
 export interface Place {
   id: string;
@@ -34,7 +34,11 @@ export const useTripPlan = (tripPlanId: string) => {
   return useQuery({
     queryKey: ['tripPlan', tripPlanId],
     queryFn: async (): Promise<TripPlan> => {
-      return await tripApiService.getFullTripPlan(tripPlanId);
+      const response = await api.tripPlans.getFullTripPlan(tripPlanId);
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to fetch trip plan');
+      }
+      return response.data;
     }
   });
 };

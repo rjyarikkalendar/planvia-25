@@ -24,7 +24,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/plan/:tripId" element={<Index />} />
-          <Route path="/route" element={<RouteView />} />
+          <Route path="/route/:tripId?" element={<RouteView />} />
           <Route path="/ai-planner" element={<AiPlanner />} />
         </Routes>
       </Router>

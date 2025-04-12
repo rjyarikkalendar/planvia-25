@@ -4,3 +4,5 @@ project_id = "planvia-api"
 verify_jwt = false
 [functions.trip-crud]
 verify_jwt = false
+[functions.api]
+verify_jwt = false

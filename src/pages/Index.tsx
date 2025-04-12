@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UpdatePlacesButton } from "@/components/InitializePlaces";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { tripApiService } from "@/api/tripApiService";
+import { api } from "@/api";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 

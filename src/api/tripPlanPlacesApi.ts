@@ -4,7 +4,7 @@ import { TripPlanPlaceCreateRequest, TripPlanPlaceUpdateRequest, ApiResponse } f
 import { TripPlanPlace } from '@/hooks/useTripPlan';
 import { supabase } from "@/integrations/supabase/client";
 
-export class TripPlanPlacesApi extends BaseApi {
+export class TripPlanPlacesApi extends BaseApi<TripPlanPlace, TripPlanPlaceCreateRequest, TripPlanPlaceUpdateRequest> {
   constructor() {
     super('trip_plan_places');
   }
@@ -45,23 +45,6 @@ export class TripPlanPlacesApi extends BaseApi {
         error: error.message || `Failed to get places for trip plan with id ${tripPlanId}`
       };
     }
-  }
-
-  // Переопределение методов с типами для TripPlanPlace
-  async getAll(): Promise<ApiResponse<TripPlanPlace[]>> {
-    return super.getAll<TripPlanPlace>();
-  }
-
-  async getById(id: string): Promise<ApiResponse<TripPlanPlace>> {
-    return super.getById<TripPlanPlace>(id);
-  }
-
-  async create(tripPlanPlace: TripPlanPlaceCreateRequest): Promise<ApiResponse<TripPlanPlace>> {
-    return super.create<TripPlanPlace, TripPlanPlaceCreateRequest>(tripPlanPlace);
-  }
-
-  async update(id: string, tripPlanPlace: TripPlanPlaceUpdateRequest): Promise<ApiResponse<TripPlanPlace>> {
-    return super.update<TripPlanPlace, TripPlanPlaceUpdateRequest>(id, tripPlanPlace);
   }
 }
 

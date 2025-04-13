@@ -6,7 +6,7 @@ import { ApiResponse } from "./types";
 type ValidTableName = 'places' | 'trip_plans' | 'trip_plan_places';
 
 // Базовый класс для работы с API
-export class BaseApi {
+export class BaseApi<T = any, CreateType = any, UpdateType = any> {
   protected tableName: ValidTableName;
 
   constructor(tableName: ValidTableName) {
@@ -14,7 +14,7 @@ export class BaseApi {
   }
 
   // Получение списка всех записей
-  async getAll<T>(): Promise<ApiResponse<T[]>> {
+  async getAll(): Promise<ApiResponse<T[]>> {
     try {
       const { data, error } = await supabase
         .from(this.tableName)
@@ -32,7 +32,7 @@ export class BaseApi {
   }
 
   // Получение записи по ID
-  async getById<T>(id: string): Promise<ApiResponse<T>> {
+  async getById(id: string): Promise<ApiResponse<T>> {
     try {
       const { data, error } = await supabase
         .from(this.tableName)
@@ -52,7 +52,7 @@ export class BaseApi {
   }
 
   // Создание новой записи
-  async create<T, U>(item: U): Promise<ApiResponse<T>> {
+  async create(item: CreateType): Promise<ApiResponse<T>> {
     try {
       const { data, error } = await supabase
         .from(this.tableName)
@@ -72,7 +72,7 @@ export class BaseApi {
   }
 
   // Обновление записи
-  async update<T, U>(id: string, item: U): Promise<ApiResponse<T>> {
+  async update(id: string, item: UpdateType): Promise<ApiResponse<T>> {
     try {
       const { data, error } = await supabase
         .from(this.tableName)

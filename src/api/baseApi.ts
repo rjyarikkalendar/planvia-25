@@ -1,19 +1,24 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { ApiResponse } from './types';
+import { Database } from "@/integrations/supabase/types";
 
-// Допустимые имена таблиц
+// Valid table names
 type ValidTableName = 'places' | 'trip_plans' | 'trip_plan_places';
 
-// Базовый класс для работы с API
-export class BaseApi<T = any, CreateType = any, UpdateType = any> {
+// Base API class
+export class BaseApi<
+  T = any,
+  CreateType extends Record<string, any> = any,
+  UpdateType extends Record<string, any> = any
+> {
   protected tableName: ValidTableName;
 
   constructor(tableName: ValidTableName) {
     this.tableName = tableName;
   }
 
-  // Получение списка всех записей
+  // Get all records
   async getAll(): Promise<ApiResponse<T[]>> {
     try {
       const { data, error } = await supabase
@@ -33,7 +38,7 @@ export class BaseApi<T = any, CreateType = any, UpdateType = any> {
     }
   }
 
-  // Получение записи по ID
+  // Get record by ID
   async getById(id: string): Promise<ApiResponse<T>> {
     try {
       const { data, error } = await supabase
@@ -54,12 +59,12 @@ export class BaseApi<T = any, CreateType = any, UpdateType = any> {
     }
   }
 
-  // Создание новой записи
+  // Create new record
   async create(item: CreateType): Promise<ApiResponse<T>> {
     try {
       const { data, error } = await supabase
         .from(this.tableName)
-        .insert(item)
+        .insert(item as any)
         .select()
         .single();
 
@@ -75,12 +80,12 @@ export class BaseApi<T = any, CreateType = any, UpdateType = any> {
     }
   }
 
-  // Обновление записи
+  // Update record
   async update(id: string, item: UpdateType): Promise<ApiResponse<T>> {
     try {
       const { data, error } = await supabase
         .from(this.tableName)
-        .update(item)
+        .update(item as any)
         .eq('id', id)
         .select()
         .single();
@@ -97,7 +102,7 @@ export class BaseApi<T = any, CreateType = any, UpdateType = any> {
     }
   }
 
-  // Удаление записи
+  // Delete record
   async delete(id: string): Promise<ApiResponse<null>> {
     try {
       const { error } = await supabase

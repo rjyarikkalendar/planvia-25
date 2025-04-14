@@ -292,12 +292,12 @@ const locales = {
     es: "Hotel",
     ru: "Отель"
   },
-   "hostel": {
+  "hostel": {
     en: "Hostel",
     es: "Hostal",
     ru: "Хостел"
   },
-   "apartment": {
+  "apartment": {
     en: "Apartment",
     es: "Apartamento",
     ru: "Квартира"
@@ -317,7 +317,7 @@ const locales = {
     es: "Coche",
     ru: "Машина"
   },
-   "museums": {
+  "museums": {
     en: "Museums",
     es: "Museos",
     ru: "Музеи"
@@ -342,7 +342,7 @@ const locales = {
     es: "Enviando...",
     ru: "Отправка..."
   },
-   "itinerary": {
+  "itinerary": {
     en: "Itinerary",
     es: "Itinerario",
     ru: "Маршрут"

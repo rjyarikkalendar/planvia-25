@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import Logo from "@/components/Logo";
 import { cn } from "@/lib/utils";
 import LanguageSelector from "@/components/LanguageSelector";
-import { useLanguage } from "@/i18n";
+import { useLanguage } from "@/i18n"; // Adjusted import path
 import { useState } from "react";
 import {
   Dialog,

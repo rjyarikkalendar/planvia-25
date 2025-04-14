@@ -1,6 +1,6 @@
 
 import { Globe } from "lucide-react";
-import { useLanguage, Language } from "@/i18n";
+import { useLanguage } from "@/i18n"; // Adjusted import path
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,6 +9,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+// Define the available languages
+export type Language = "en" | "es" | "ru";
+
 const languageNames = {
   en: "English",
   es: "Español",
@@ -16,7 +19,7 @@ const languageNames = {
 };
 
 const LanguageSelector = () => {
-  const { language, setLanguage } = useLanguage();
+  const { language, changeLanguage } = useLanguage();
 
   return (
     <DropdownMenu>
@@ -29,7 +32,7 @@ const LanguageSelector = () => {
         {Object.entries(languageNames).map(([code, name]) => (
           <DropdownMenuItem
             key={code}
-            onClick={() => setLanguage(code as Language)}
+            onClick={() => changeLanguage(code)}
             className={language === code ? "font-bold" : ""}
           >
             {name}

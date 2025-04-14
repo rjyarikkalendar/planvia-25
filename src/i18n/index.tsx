@@ -46,400 +46,400 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
   );
 };
 
-// Translation dictionary
-const locales = {
+// Translation dictionary for accessing directly
+export const locales = {
   // Общие фразы
-  "exploreWorld": {
+  exploreWorld: {
     en: "Explore the World",
     es: "Explora el Mundo",
     ru: "Исследуйте Мир"
   },
-  "planTravel": {
+  planTravel: {
     en: "Plan your perfect travel with AI",
     es: "Planifica tu viaje perfecto con IA",
     ru: "Спланируйте свое идеальное путешествие с помощью ИИ"
   },
-  "chooseDestination": {
+  chooseDestination: {
     en: "Choose a Destination",
     es: "Elige un Destino",
     ru: "Выберите Направление"
   },
-  "createPlanWithAI": {
+  createPlanWithAI: {
     en: "Create Plan with AI",
     es: "Crear Plan con IA",
     ru: "Создать План с ИИ"
   },
-  "popularDestinations": {
+  popularDestinations: {
     en: "Popular Destinations",
     es: "Destinos Populares",
     ru: "Популярные Направления"
   },
-  "routeDetails": {
+  routeDetails: {
     en: "Route Details",
     es: "Detalles de la Ruta",
     ru: "Детали Маршрута"
   },
-  "hideDetails": {
+  hideDetails: {
     en: "Hide Details",
     es: "Ocultar Detalles",
     ru: "Скрыть Детали"
   },
-  "day": {
+  day: {
     en: "Day",
     es: "Día",
     ru: "День"
   },
-  "km": {
+  km: {
     en: "km",
     es: "km",
     ru: "км"
   },
-  "meters": {
+  meters: {
     en: "m",
     es: "m",
     ru: "м"
   },
-  "hours": {
+  hours: {
     en: "hours",
     es: "horas",
     ru: "часов"
   },
-  "minutes": {
+  minutes: {
     en: "min",
     es: "min",
     ru: "мин"
   },
-  "seconds": {
+  seconds: {
     en: "sec",
     es: "seg",
     ru: "сек"
   },
-  "runProcess": {
+  runProcess: {
     en: "Run Process",
     es: "Ejecutar Proceso",
     ru: "Запустить Процесс"
   },
-  "updatePlaces": {
+  updatePlaces: {
     en: "Update Places",
     es: "Actualizar Lugares",
     ru: "Обновить Места"
   },
-  "addDay": {
+  addDay: {
     en: "Add Day",
     es: "Agregar Día",
     ru: "Добавить День"
   },
-  "aiPoweredPlanner": {
+  aiPoweredPlanner: {
     en: "AI-Powered Trip Planner",
     es: "Planificador de Viajes con IA",
     ru: "Планировщик Поездок на основе ИИ"
   },
-  "enterDestination": {
+  enterDestination: {
     en: "Enter your destination...",
     es: "Ingrese su destino...",
     ru: "Введите пункт назначения..."
   },
-  "generatePlan": {
+  generatePlan: {
     en: "Generate Plan",
     es: "Generar Plan",
     ru: "Создать План"
   },
-  "generatingPlan": {
+  generatingPlan: {
     en: "Generating Plan...",
     es: "Generando Plan...",
     ru: "Создание Плана..."
   },
-  "destinationRequired": {
+  destinationRequired: {
     en: "Destination is required",
     es: "Se requiere un destino",
     ru: "Требуется указать пункт назначения"
   },
-  "errorGeneratingPlan": {
+  errorGeneratingPlan: {
     en: "Error generating trip plan",
     es: "Error al generar el plan de viaje",
     ru: "Ошибка при создании плана поездки"
   },
-  "goBack": {
+  goBack: {
     en: "Go Back",
     es: "Regresar",
     ru: "Вернуться"
   },
-  "next": {
+  next: {
     en: "Next",
     es: "Siguiente",
     ru: "Далее"
   },
-  "previous": {
+  previous: {
     en: "Previous",
     es: "Предыдущий",
     ru: "Предыдущий"
   },
-  "step": {
+  step: {
     en: "Step",
     es: "Paso",
     ru: "Шаг"
   },
-  "enterDetails": {
+  enterDetails: {
     en: "Enter Details",
     es: "Ingrese Detalles",
     ru: "Введите Детали"
   },
-  "refinePreferences": {
+  refinePreferences: {
     en: "Refine Preferences",
     es: "Ajustar Preferencias",
     ru: "Уточните Настройки"
   },
-  "reviewItinerary": {
+  reviewItinerary: {
     en: "Review Itinerary",
     es: "Revisar Itinerario",
     ru: "Проверьте Маршрут"
   },
-  "customizeItinerary": {
+  customizeItinerary: {
     en: "Customize Itinerary",
     es: "Personalizar Itinerario",
     ru: "Настроить Маршрут"
   },
-  "accommodation": {
+  accommodation: {
     en: "Accommodation",
     es: "Alojamiento",
     ru: "Размещение"
   },
-  "transportation": {
+  transportation: {
     en: "Transportation",
     es: "Transporte",
     ru: "Транспорт"
   },
-  "activities": {
+  activities: {
     en: "Activities",
     es: "Actividades",
     ru: "Мероприятия"
   },
-  "budget": {
+  budget: {
     en: "Budget",
     es: "Presupuesto",
     ru: "Бюджет"
   },
-  "duration": {
+  duration: {
     en: "Duration",
     es: "Duración",
     ru: "Продолжительность"
   },
-  "travelStyle": {
+  travelStyle: {
     en: "Travel Style",
     es: "Estilo de Viaje",
     ru: "Стиль Путешествия"
   },
-  "notes": {
+  notes: {
     en: "Notes",
     es: "Notas",
     ru: "Заметки"
   },
-  "optional": {
+  optional: {
     en: "Optional",
     es: "Opcional",
     ru: "Необязательно"
   },
-  "enterBudget": {
+  enterBudget: {
     en: "Enter your budget",
     es: "Ingrese su presupuesto",
     ru: "Введите свой бюджет"
   },
-  "enterDuration": {
+  enterDuration: {
     en: "Enter trip duration",
     es: "Ingrese la duración del viaje",
     ru: "Введите продолжительность поездки"
   },
-  "selectTravelStyle": {
+  selectTravelStyle: {
     en: "Select your travel style",
     es: "Seleccione su estilo de viaje",
     ru: "Выберите свой стиль путешествия"
   },
-  "addNotes": {
+  addNotes: {
     en: "Add any specific notes",
     es: "Agregue notas específicas",
     ru: "Добавьте любые конкретные заметки"
   },
-  "budgetPlaceholder": {
+  budgetPlaceholder: {
     en: "e.g., $1000",
     es: "p. ej., $1000",
     ru: "например, 1000 $"
   },
-  "durationPlaceholder": {
+  durationPlaceholder: {
     en: "e.g., 7 days",
     es: "p. ej., 7 días",
     ru: "например, 7 дней"
   },
-  "notesPlaceholder": {
+  notesPlaceholder: {
     en: "e.g., prefer historical sites",
     es: "p. ej., prefiero sitios históricos",
     ru: "например, предпочитаю исторические места"
   },
-  "selectAccommodation": {
+  selectAccommodation: {
     en: "Select Accommodation",
     es: "Seleccionar Alojamiento",
     ru: "Выберите Размещение"
   },
-  "selectTransportation": {
+  selectTransportation: {
     en: "Select Transportation",
     es: "Seleccionar Transporte",
     ru: "Выберите Транспорт"
   },
-  "selectActivities": {
+  selectActivities: {
     en: "Select Activities",
     es: "Seleccionar Actividades",
     ru: "Выберите Мероприятия"
   },
-  "hotel": {
+  hotel: {
     en: "Hotel",
     es: "Hotel",
     ru: "Отель"
   },
-  "hostel": {
+  hostel: {
     en: "Hostel",
     es: "Hostal",
     ru: "Хостел"
   },
-  "apartment": {
+  apartment: {
     en: "Apartment",
     es: "Apartamento",
     ru: "Квартира"
   },
-  "flight": {
+  flight: {
     en: "Flight",
     es: "Vuelo",
     ru: "Полет"
   },
-  "train": {
+  train: {
     en: "Train",
     es: "Tren",
     ru: "Поезд"
   },
-  "car": {
+  car: {
     en: "Car",
     es: "Coche",
     ru: "Машина"
   },
-  "museums": {
+  museums: {
     en: "Museums",
     es: "Museos",
     ru: "Музеи"
   },
-  "outdoorActivities": {
+  outdoorActivities: {
     en: "Outdoor Activities",
     es: "Actividades al Aire Libre",
     ru: "Мероприятия на открытом воздухе"
   },
-  "localTours": {
+  localTours: {
     en: "Local Tours",
     es: "Tours Locales",
     ru: "Местные Туры"
   },
-  "submit": {
+  submit: {
     en: "Submit",
     es: "Enviar",
     ru: "Отправить"
   },
-  "submitting": {
+  submitting: {
     en: "Submitting...",
     es: "Enviando...",
     ru: "Отправка..."
   },
-  "itinerary": {
+  itinerary: {
     en: "Itinerary",
     es: "Itinerario",
     ru: "Маршрут"
   },
-  "aiGeneratedItinerary": {
+  aiGeneratedItinerary: {
     en: "AI-Generated Itinerary",
     es: "Itinerario Generado por IA",
     ru: "Маршрут, Сгенерированный ИИ"
   },
-  "edit": {
+  edit: {
     en: "Edit",
     es: "Редактировать",
     ru: "Редактировать"
   },
-  "delete": {
+  delete: {
     en: "Delete",
     es: "Удалить",
     ru: "Удалить"
   },
-  "confirmDelete": {
+  confirmDelete: {
     en: "Confirm Delete",
     es: "Подтвердить Удаление",
     ru: "Подтвердить Удаление"
   },
-  "areYouSureDelete": {
+  areYouSureDelete: {
     en: "Are you sure you want to delete this?",
     es: "¿Estás seguro de que quieres eliminar esto?",
     ru: "Вы уверены, что хотите это удалить?"
   },
-  "cancel": {
+  cancel: {
     en: "Cancel",
     es: "Отмена",
     ru: "Отмена"
   },
-  "deleting": {
+  deleting: {
     en: "Deleting...",
     es: "Удаление...",
     ru: "Удаление..."
   },
-  "placeDetails": {
+  placeDetails: {
     en: "Place Details",
     es: "Детали Места",
     ru: "Детали Места"
   },
-  "address": {
+  address: {
     en: "Address",
     es: "Адрес",
     ru: "Адрес"
   },
-  "rating": {
+  rating: {
     en: "Rating",
     es: "Рейтинг",
     ru: "Рейтинг"
   },
-  "phone": {
+  phone: {
     en: "Phone",
     es: "Телефон",
     ru: "Телефон"
   },
-  "website": {
+  website: {
     en: "Website",
     es: "Веб-сайт",
     ru: "Веб-сайт"
   },
-  "description": {
+  description: {
     en: "Description",
     es: "Описание",
     ru: "Описание"
   },
-  "types": {
+  types: {
     en: "Types",
     es: "Типы",
     ru: "Типы"
   },
-  "noDescription": {
+  noDescription: {
     en: "No Description",
     es: "Нет Описания",
     ru: "Нет Описания"
   },
-  "noWebsite": {
+  noWebsite: {
     en: "No Website",
     es: "Нет Веб-сайта",
     ru: "Нет Веб-сайта"
   },
-  "noPhone": {
+  noPhone: {
     en: "No Phone",
     es: "Нет Телефона",
     ru: "Нет Телефона"
   },
-  "noAddress": {
+  noAddress: {
     en: "No Address",
     es: "Нет Адреса",
     ru: "Нет Адреса"
   },
-  "noRating": {
+  noRating: {
     en: "No Rating",
     es: "Нет Рейтинга",
     ru: "Нет Рейтинга"
@@ -566,10 +566,48 @@ const locales = {
     es: 'Error al eliminar el plan de viaje',
     ru: 'Ошибка при удалении плана поездки'
   },
+  plan: {
+    en: 'Plan',
+    es: 'Plan',
+    ru: 'План'
+  },
+  route: {
+    en: 'Route',
+    es: 'Ruta',
+    ru: 'Маршрут'
+  },
+  settings: {
+    en: 'Settings',
+    es: 'Configuración',
+    ru: 'Настройки'
+  },
+  tripName: {
+    en: 'Trip Name',
+    es: 'Nombre del Viaje',
+    ru: 'Название Поездки'
+  },
+  enterTripName: {
+    en: 'Enter trip name',
+    es: 'Ingrese nombre del viaje',
+    ru: 'Введите название поездки'
+  },
+  tripDate: {
+    en: 'Trip Date',
+    es: 'Fecha del Viaje',
+    ru: 'Дата Поездки'
+  }
 };
 
-i18n.addResourceBundle('en', 'translation', locales, true, true);
-i18n.addResourceBundle('es', 'translation', locales, true, true);
-i18n.addResourceBundle('ru', 'translation', locales, true, true);
+// Добавляем переводы в i18n
+i18n.addResourceBundle('en', 'translation', {}, true, true);
+i18n.addResourceBundle('es', 'translation', {}, true, true);
+i18n.addResourceBundle('ru', 'translation', {}, true, true);
+
+// Теперь добавляем все локализации в соответствующие языковые ресурсы
+Object.entries(locales).forEach(([key, translations]) => {
+  Object.entries(translations).forEach(([lang, value]) => {
+    i18n.addResource(lang, 'translation', key, value);
+  });
+});
 
 export default i18n;

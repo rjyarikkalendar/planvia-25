@@ -17,10 +17,14 @@ i18n
         translation: {}
       }
     },
-    lng: 'en',
+    lng: 'ru',
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false
+    },
+    parseMissingKeyHandler: (key) => {
+      console.warn(`Missing translation key: ${key}`);
+      return key;
     }
   });
 

@@ -1,8 +1,8 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { ApiResponse } from "./types";
+import { ApiResponse } from './types';
 
-// Define a type for valid table names to avoid TypeScript errors
+// Допустимые имена таблиц
 type ValidTableName = 'places' | 'trip_plans' | 'trip_plan_places';
 
 // Базовый класс для работы с API
@@ -18,9 +18,11 @@ export class BaseApi<T = any, CreateType = any, UpdateType = any> {
     try {
       const { data, error } = await supabase
         .from(this.tableName)
-        .select('*');
+        .select('*')
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
+      
       return { success: true, data: data as T[] };
     } catch (error) {
       console.error(`Error getting all ${this.tableName}:`, error);
@@ -41,6 +43,7 @@ export class BaseApi<T = any, CreateType = any, UpdateType = any> {
         .single();
 
       if (error) throw error;
+      
       return { success: true, data: data as T };
     } catch (error) {
       console.error(`Error getting ${this.tableName} with id ${id}:`, error);
@@ -56,12 +59,13 @@ export class BaseApi<T = any, CreateType = any, UpdateType = any> {
     try {
       const { data, error } = await supabase
         .from(this.tableName)
-        .insert(item as any)
+        .insert(item)
         .select()
         .single();
 
       if (error) throw error;
-      return { success: true, data: data as T, message: `${this.tableName} created successfully` };
+      
+      return { success: true, data: data as T };
     } catch (error) {
       console.error(`Error creating ${this.tableName}:`, error);
       return { 
@@ -76,13 +80,14 @@ export class BaseApi<T = any, CreateType = any, UpdateType = any> {
     try {
       const { data, error } = await supabase
         .from(this.tableName)
-        .update(item as any)
+        .update(item)
         .eq('id', id)
         .select()
         .single();
 
       if (error) throw error;
-      return { success: true, data: data as T, message: `${this.tableName} updated successfully` };
+      
+      return { success: true, data: data as T };
     } catch (error) {
       console.error(`Error updating ${this.tableName} with id ${id}:`, error);
       return { 
@@ -93,7 +98,7 @@ export class BaseApi<T = any, CreateType = any, UpdateType = any> {
   }
 
   // Удаление записи
-  async delete(id: string): Promise<ApiResponse<void>> {
+  async delete(id: string): Promise<ApiResponse<null>> {
     try {
       const { error } = await supabase
         .from(this.tableName)
@@ -101,7 +106,8 @@ export class BaseApi<T = any, CreateType = any, UpdateType = any> {
         .eq('id', id);
 
       if (error) throw error;
-      return { success: true, message: `${this.tableName} deleted successfully` };
+      
+      return { success: true, data: null };
     } catch (error) {
       console.error(`Error deleting ${this.tableName} with id ${id}:`, error);
       return { 

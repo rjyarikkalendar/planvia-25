@@ -64,6 +64,35 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
       };
     }
   }
+
+  // Удаление плана поездки
+  async delete(id: string): Promise<ApiResponse<null>> {
+    try {
+      // Сначала удаляем связанные места из плана
+      const { error: placesDeleteError } = await supabase
+        .from('trip_plan_places')
+        .delete()
+        .eq('trip_plan_id', id);
+
+      if (placesDeleteError) throw placesDeleteError;
+      
+      // Затем удаляем сам план
+      const { error: planDeleteError } = await supabase
+        .from('trip_plans')
+        .delete()
+        .eq('id', id);
+
+      if (planDeleteError) throw planDeleteError;
+
+      return { success: true, data: null };
+    } catch (error) {
+      console.error(`Error deleting trip plan with id ${id}:`, error);
+      return { 
+        success: false, 
+        error: error.message || `Failed to delete trip plan with id ${id}`
+      };
+    }
+  }
 }
 
 export const tripPlansApi = new TripPlansApi();

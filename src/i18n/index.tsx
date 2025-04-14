@@ -1,28 +1,30 @@
+
 import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from './i18n'; // Import the i18n instance
 
-// Создаем контекст для локализации
+// Create context for localization with correct typing
 const LanguageContext = createContext({
   language: i18n.language,
   t: i18n.t,
   i18n: i18n,
-  changeLanguage: (lang: string) => Promise.resolve(),
+  // Update type definition to match the actual return type of i18n.changeLanguage
+  changeLanguage: (lang: string) => Promise.resolve(i18n.t),
 });
 
-// Хук для использования контекста локализации
+// Hook for using localization context
 export const useLanguage = () => {
-  const { language, t, i18n, changeLanguage } = useContext(LanguageContext);
-
+  const context = useContext(LanguageContext);
+  
   return {
-    language,
-    t,
-    i18n,
-    changeLanguage,
+    language: context.language,
+    t: context.t,
+    i18n: context.i18n,
+    changeLanguage: context.changeLanguage,
   };
 };
 
-// Провайдер контекста локализации
+// Provider for localization context
 export const LanguageProvider = ({ children }: { children: React.ReactNode }) => {
   const { i18n } = useTranslation();
 
@@ -44,7 +46,7 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
   );
 };
 
-// Словарь перевода
+// Translation dictionary
 const locales = {
   // Общие фразы
   "exploreWorld": {

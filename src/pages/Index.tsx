@@ -1,4 +1,3 @@
-
 import { motion } from "framer-motion";
 import { useParams } from "react-router-dom";
 import { Play, Plus } from "lucide-react";
@@ -13,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 import { useLanguage } from "@/i18n";
+import { useLocalizedContent } from "@/hooks/useLocalizedContent";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -21,7 +21,8 @@ const Index = () => {
   const currentTripId = tripId || DEMO_TRIP_ID;
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
   const queryClient = useQueryClient();
-  const { t, localizeContent } = useLanguage();
+  const { t } = useLanguage();
+  const localizedTripPlan = useLocalizedContent(tripPlan);
 
   const handleRunProcessPlace = async () => {
     try {
@@ -91,12 +92,8 @@ const Index = () => {
     }
   };
 
-  // Локализуем данные плана поездки
-  const localizedTripPlan = localizeContent(tripPlan);
-
   const eventsByDay = localizedTripPlan?.places.reduce((acc, place) => {
-    // Локализуем каждое место
-    const localizedPlace = localizeContent(place.place);
+    const localizedPlace = useLocalizedContent(place.place);
     
     if (!acc[place.day_number]) {
       acc[place.day_number] = [];

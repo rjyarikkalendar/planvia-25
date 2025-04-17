@@ -18,6 +18,7 @@ export type Database = {
           id: string
           latitude: number | null
           longitude: number | null
+          multilingual: Json | null
           name: string
           phone: string | null
           photos: string[] | null
@@ -35,6 +36,7 @@ export type Database = {
           id?: string
           latitude?: number | null
           longitude?: number | null
+          multilingual?: Json | null
           name: string
           phone?: string | null
           photos?: string[] | null
@@ -52,6 +54,7 @@ export type Database = {
           id?: string
           latitude?: number | null
           longitude?: number | null
+          multilingual?: Json | null
           name?: string
           phone?: string | null
           photos?: string[] | null
@@ -110,6 +113,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           id: string
+          multilingual: Json | null
           name: string
           updated_at: string | null
         }
@@ -117,6 +121,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          multilingual?: Json | null
           name: string
           updated_at?: string | null
         }
@@ -124,6 +129,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          multilingual?: Json | null
           name?: string
           updated_at?: string | null
         }

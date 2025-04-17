@@ -1,7 +1,7 @@
 
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
-import { useLanguage } from "@/i18n";
+import { useLocalizedContent } from "@/hooks/useLocalizedContent";
 
 interface EventProps {
   event: {
@@ -15,16 +15,14 @@ interface EventProps {
 }
 
 const EventCard = ({ event }: EventProps) => {
-  const { t, localizeContent } = useLanguage();
-  
-  // Локализуем данные события
-  const localizedEvent = localizeContent({
+  // Use our localization hook
+  const localizedEvent = useLocalizedContent({
     name: event.title,
     address: event.address,
     description: event.description,
     multilingual: event.multilingual
   });
-
+  
   return (
     <motion.div
       whileHover={{ scale: 1.02 }}
@@ -41,9 +39,15 @@ const EventCard = ({ event }: EventProps) => {
             />
           </div>
           <div className="flex flex-col justify-center flex-1 min-w-0">
-            <h3 className="font-medium text-base truncate text-black">{localizedEvent?.name || event.title}</h3>
-            <p className="text-sm text-[#8B8B8B] line-clamp-2">{localizedEvent?.description || event.description}</p>
-            <p className="text-sm text-[#8B8B8B] truncate mt-1">{localizedEvent?.address || event.address}</p>
+            <h3 className="font-medium text-base truncate text-black">
+              {localizedEvent?.name || event.title}
+            </h3>
+            <p className="text-sm text-[#8B8B8B] line-clamp-2">
+              {localizedEvent?.description || event.description}
+            </p>
+            <p className="text-sm text-[#8B8B8B] truncate mt-1">
+              {localizedEvent?.address || event.address}
+            </p>
           </div>
         </div>
       </Card>

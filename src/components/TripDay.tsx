@@ -55,7 +55,7 @@ const TripDay = ({ day }: DayProps) => {
               description: event.description,
               address: event.adress,
               images: event.images || [],
-              multilingual: event.multilingual || undefined
+              multilingual: event.multilingual
             }} 
           />
         ))}

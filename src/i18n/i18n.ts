@@ -124,6 +124,9 @@ i18n
     parseMissingKeyHandler: (key) => {
       console.warn(`Missing translation key: ${key}`);
       return key;
+    },
+    react: {
+      useSuspense: false
     }
   });
 

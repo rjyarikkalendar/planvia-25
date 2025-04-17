@@ -21,7 +21,7 @@ interface LanguageProviderProps {
 
 export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) => {
   const { t, i18n } = useTranslation();
-  const [language, setLanguage] = useState<string>(i18n.language);
+  const [language, setLanguage] = useState<string>(i18n.language || 'ru');
 
   const changeLanguage = useCallback(async (lang: Language) => {
     try {
@@ -37,7 +37,7 @@ export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) 
     if (!item || !item.multilingual) return item;
     
     const currentLang = i18n.language as Language;
-    const fallbackLang = i18n.options.fallbackLng as Language;
+    const fallbackLang = 'en'; // Use a hardcoded fallback language instead of accessing i18n.options
     
     // Создаем копию элемента
     const localizedItem = { ...item } as T;
@@ -64,7 +64,7 @@ export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) 
     }
     
     return localizedItem;
-  }, [i18n.language, i18n.options.fallbackLng]);
+  }, [i18n.language]); // Remove the dependency on i18n.options.fallbackLng
 
   const value = {
     language,

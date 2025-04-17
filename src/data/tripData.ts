@@ -1,16 +1,12 @@
+import { MultilanguageData } from "@/hooks/useTripPlan";
 
 export interface Event {
-  id: number;
+  id: string;
   name: string;
+  description?: string;
   adress: string;
-  city_id: string;
-  country_id: string;
-  description: string;
-  images: string[];
-  latitude: number;
-  langitude: number;
-  created_at: string;
-  region_id: string;
+  images?: string[];
+  multilingual?: MultilanguageData;
 }
 
 export interface Plan {

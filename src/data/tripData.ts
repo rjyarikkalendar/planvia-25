@@ -1,3 +1,4 @@
+
 import { MultilanguageData } from "@/hooks/useTripPlan";
 
 export interface Event {
@@ -19,6 +20,12 @@ export interface Plan {
   id: number;
   name: string;
   created_at: string;
+}
+
+// Define the TripData interface
+export interface TripData {
+  events: Event[];
+  plan: Plan;
 }
 
 export const tripData: TripData = {

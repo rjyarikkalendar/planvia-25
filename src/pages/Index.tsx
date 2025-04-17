@@ -37,7 +37,10 @@ const Index = () => {
       toast.loading(t("Обработка {count} мест...").replace("{count}", place_ids.length.toString()), { id: toastId });
       
       const { data, error } = await supabase.functions.invoke('search-places', {
-        body: { place_ids }
+        body: { 
+          place_ids,
+          languages: ['ru', 'en', 'es'] // Add supported languages array
+        }
       });
       
       if (error) {

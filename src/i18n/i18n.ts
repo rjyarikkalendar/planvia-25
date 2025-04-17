@@ -70,7 +70,20 @@ i18n
           planUpdatedSuccess: 'Plan updated successfully',
           errorUpdatingPlan: 'Error updating plan',
           planDeletedSuccess: 'Plan deleted successfully',
-          errorDeletingPlan: 'Error deleting plan'
+          errorDeletingPlan: 'Error deleting plan',
+          
+          // Russian texts that were showing as keys
+          'Нет мест для обработки в текущем плане': 'No places to process in the current plan',
+          'Начинаем обработку мест...': 'Starting to process places...',
+          'Обработка {count} мест...': 'Processing {count} places...',
+          'Ошибка: {message}': 'Error: {message}',
+          'Места успешно обновлены! Обновлено: {count} мест': 'Places successfully updated! Updated: {count} places',
+          'Не удалось обновить данные': 'Failed to update data',
+          'Не удалось получить данные о текущем плане': 'Failed to get data about current plan',
+          'Добавление нового дня...': 'Adding a new day...',
+          'День {day} успешно добавлен': 'Day {day} successfully added',
+          'Ошибка при добавлении дня: {message}': 'Error adding day: {message}',
+          'Произошла ошибка при загрузке данных': 'An error occurred while loading data'
         }
       },
       es: {
@@ -136,7 +149,20 @@ i18n
           planUpdatedSuccess: 'Plan actualizado exitosamente',
           errorUpdatingPlan: 'Error al actualizar el plan',
           planDeletedSuccess: 'Plan eliminado exitosamente',
-          errorDeletingPlan: 'Error al eliminar el plan'
+          errorDeletingPlan: 'Error al eliminar el plan',
+          
+          // Russian texts translated to Spanish
+          'Нет мест для обработки в текущем плане': 'No hay lugares para procesar en el plan actual',
+          'Начинаем обработку мест...': 'Comenzando a procesar lugares...',
+          'Обработка {count} мест...': 'Procesando {count} lugares...',
+          'Ошибка: {message}': 'Error: {message}',
+          'Места успешно обновлены! Обновлено: {count} мест': '¡Lugares actualizados con éxito! Actualizado: {count} lugares',
+          'Не удалось обновить данные': 'No se pudieron actualizar los datos',
+          'Не удалось получить данные о текущем плане': 'No se pudieron obtener datos sobre el plan actual',
+          'Добавление нового дня...': 'Añadiendo un nuevo día...',
+          'День {day} успешно добавлен': 'Día {day} añadido con éxito',
+          'Ошибка при добавлении дня: {message}': 'Error al añadir día: {message}',
+          'Произошла ошибка при загрузке данных': 'Se produjo un error al cargar los datos'
         }
       },
       ru: {
@@ -202,11 +228,24 @@ i18n
           planUpdatedSuccess: 'План успешно обновлен',
           errorUpdatingPlan: 'Ошибка при обновлении плана',
           planDeletedSuccess: 'План успешно удален',
-          errorDeletingPlan: 'Ошибка при удалении плана'
+          errorDeletingPlan: 'Ошибка при удалении плана',
+          
+          // Russian texts as they are
+          'Нет мест для обработки в текущем плане': 'Нет мест для обработки в текущем плане',
+          'Начинаем обработку мест...': 'Начинаем обработку мест...',
+          'Обработка {count} мест...': 'Обработка {count} мест...',
+          'Ошибка: {message}': 'Ошибка: {message}',
+          'Места успешно обновлены! Обновлено: {count} мест': 'Места успешно обновлены! Обновлено: {count} мест',
+          'Не удалось обновить данные': 'Не удалось обновить данные',
+          'Не удалось получить данные о текущем плане': 'Не удалось получить данные о текущем плане',
+          'Добавление нового дня...': 'Добавление нового дня...',
+          'День {day} успешно добавлен': 'День {day} успешно добавлен',
+          'Ошибка при добавлении дня: {message}': 'Ошибка при добавлении дня: {message}',
+          'Произошла ошибка при загрузке данных': 'Произошла ошибка при загрузке данных'
         }
       }
     },
-    lng: 'ru',
+    lng: 'ru', // Устанавливаем русский язык как язык по умолчанию
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false

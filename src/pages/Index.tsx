@@ -1,6 +1,6 @@
+
 import { motion } from "framer-motion";
 import { useParams } from "react-router-dom";
-import { cn } from "@/lib/utils";
 import { Play, Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UpdatePlacesButton } from "@/components/InitializePlaces";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { api } from "@/api";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
+import { useLanguage } from "@/i18n";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -21,19 +21,20 @@ const Index = () => {
   const currentTripId = tripId || DEMO_TRIP_ID;
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
   const queryClient = useQueryClient();
+  const { t, localizeContent } = useLanguage();
 
   const handleRunProcessPlace = async () => {
     try {
       if (!tripPlan || !tripPlan.places || tripPlan.places.length === 0) {
-        toast.error("Нет мест для обработки в текущем плане");
+        toast.error(t("Нет мест для обработки в текущем плане"));
         return;
       }
       
-      const toastId = toast.loading(`Начинаем обработку мест...`);
+      const toastId = toast.loading(t("Начинаем обработку мест..."));
       
       const place_ids = tripPlan.places.map(place => place.place.id);
       
-      toast.loading(`Обработка ${place_ids.length} мест...`, { id: toastId });
+      toast.loading(t("Обработка {count} мест...").replace("{count}", place_ids.length.toString()), { id: toastId });
       
       const { data, error } = await supabase.functions.invoke('search-places', {
         body: { place_ids }
@@ -41,7 +42,7 @@ const Index = () => {
       
       if (error) {
         toast.dismiss(toastId);
-        toast.error(`Ошибка: ${error.message}`);
+        toast.error(t("Ошибка: {message}").replace("{message}", error.message));
         console.error("Ошибка при вызове функции:", error);
         return;
       }
@@ -54,13 +55,13 @@ const Index = () => {
       toast.dismiss(toastId);
       
       if (result.data) {
-        toast.success(`Места успешно обновлены! Обновлено: ${data.places?.length || 0} мест`);
+        toast.success(t("Места успешно обновлены! Обновлено: {count} мест").replace("{count}", data.places?.length || 0));
       } else {
-        toast.error("Не удалось обновить данные");
+        toast.error(t("Не удалось обновить данные"));
       }
       
     } catch (e) {
-      toast.error(`Ошибка: ${e.message}`);
+      toast.error(t("Ошибка: {message}").replace("{message}", e.message));
       console.error("Ошибка при вызове функции:", e);
     }
   };
@@ -68,38 +69,45 @@ const Index = () => {
   const handleAddDay = async () => {
     try {
       if (!tripPlan || !tripPlan.places) {
-        toast.error("Не удалось получить данные о текущем плане");
+        toast.error(t("Не удалось получить данные о текущем плане"));
         return;
       }
 
       const days = tripPlan.places.map(place => place.day_number);
       const nextDayNumber = days.length > 0 ? Math.max(...days) + 1 : 1;
       
-      toast.loading("Добавление нового дня...");
+      toast.loading(t("Добавление нового дня..."));
       
       await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
       await refetch();
       
-      toast.success(`День ${nextDayNumber} успешно добавлен`);
+      toast.success(t("День {day} успешно добавлен").replace("{day}", nextDayNumber.toString()));
     } catch (e) {
-      toast.error(`Ошибка при добавлении дня: ${e.message}`);
+      toast.error(t("Ошибка при добавлении дня: {message}").replace("{message}", e.message));
       console.error("Ошибка при добавлении дня:", e);
     }
   };
 
-  const eventsByDay = tripPlan?.places.reduce((acc, place) => {
+  // Локализуем данные плана поездки
+  const localizedTripPlan = localizeContent(tripPlan);
+
+  const eventsByDay = localizedTripPlan?.places.reduce((acc, place) => {
+    // Локализуем каждое место
+    const localizedPlace = localizeContent(place.place);
+    
     if (!acc[place.day_number]) {
       acc[place.day_number] = [];
     }
+    
     acc[place.day_number].push({
       id: place.id,
-      name: place.place.name,
-      description: place.place.description || '',
-      adress: place.place.address,
+      name: localizedPlace?.name || place.place.name,
+      description: localizedPlace?.description || place.place.description || '',
+      adress: localizedPlace?.address || place.place.address,
       images: place.place.photos || [],
-      latitude: place.place.latitude,
-      langitude: place.place.longitude,
+      multilingual: place.place.multilingual
     });
+    
     return acc;
   }, {} as Record<number, any[]>) || {};
 
@@ -108,7 +116,7 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-[#D3E4FD1A]">
       <Header 
-        title={isLoading ? undefined : tripPlan?.name}
+        title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}
         rightContent={
           <>
             <Button 
@@ -118,7 +126,7 @@ const Index = () => {
               className="text-[#FF7F51] border-[#FF7F51] hover:bg-[#FF7F51]/10"
             >
               <Play className="h-4 w-4" />
-              <span>Запустить</span>
+              <span>{t('run')}</span>
             </Button>
             <UpdatePlacesButton />
           </>
@@ -150,7 +158,7 @@ const Index = () => {
           ))
         ) : error ? (
           <Card className="p-4 text-center text-red-500">
-            Произошла ошибка при загрузке данных
+            {t('Произошла ошибка при загрузке данных')}
           </Card>
         ) : (
           <>
@@ -172,7 +180,7 @@ const Index = () => {
             >
               <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-[#FF7F51] transition-colors bg-white shadow-sm">
                 <Plus className="h-5 w-5" />
-                <span className="font-medium">Добавить день</span>
+                <span className="font-medium">{t('addDay')}</span>
               </Card>
             </motion.button>
           </>

@@ -11,6 +11,9 @@ const GOOGLE_PLACES_API_KEY = Deno.env.get('GOOGLE_PLACES_API_KEY')
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
+// Поддерживаемые языки
+const SUPPORTED_LANGUAGES = ['en', 'es', 'ru'];
+
 serve(async (req) => {
   // Обработка CORS запросов
   if (req.method === 'OPTIONS') {
@@ -87,7 +90,7 @@ serve(async (req) => {
 });
 
 /**
- * Обработка места по его UUID
+ * Обработка места по его UUID с многоязычной поддержкой
  */
 async function processPlaceById(placeId: string, supabase: any, index: number) {
   console.log(`[${index}] Обработка места с UUID: ${placeId}`);
@@ -141,53 +144,68 @@ async function processPlaceById(placeId: string, supabase: any, index: number) {
     const place = searchData.results[0];
     console.log(`[${index}] Найдено место в Google:`, place.name);
     
-    // Шаг 3: Получение детальной информации о месте
-    console.log(`[${index}] Шаг 3: Получение детальной информации`);
-    const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos,types,editorial_summary&language=ru&key=${GOOGLE_PLACES_API_KEY}`;
+    // Шаг 3: Получение детальной информации о месте на всех языках
+    console.log(`[${index}] Шаг 3: Получение детальной информации на всех языках`);
     
-    const detailsResponse = await fetch(detailsUrl);
-    const detailsData = await detailsResponse.json();
+    // Объект для хранения данных на разных языках
+    const multilingual = {};
     
-    if (detailsData.status !== 'OK') {
-      console.error(`[${index}] Ошибка получения деталей для места ${place.place_id}:`, detailsData.status);
-      return null;
+    // Получаем данные для каждого поддерживаемого языка
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.place_id}&fields=name,formatted_address,geometry,rating,formatted_phone_number,website,photos,types,editorial_summary&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
+      
+      const detailsResponse = await fetch(detailsUrl);
+      const detailsData = await detailsResponse.json();
+      
+      if (detailsData.status !== 'OK') {
+        console.error(`[${index}] Ошибка получения деталей для места ${place.place_id} на языке ${lang}:`, detailsData.status);
+        continue;
+      }
+      
+      const placeDetails = detailsData.result;
+      
+      // Сохраняем данные для этого языка
+      multilingual[lang] = {
+        name: placeDetails.name,
+        address: placeDetails.formatted_address,
+        description: placeDetails.editorial_summary?.overview || '',
+        place_details: placeDetails,
+      };
     }
-    
-    const placeDetails = detailsData.result;
     
     // Шаг 4: Получение фотографий места
     console.log(`[${index}] Шаг 4: Получение фотографий места`);
     
-    // Получаем URL фотографий
-    const photoUrls = placeDetails.photos 
-      ? placeDetails.photos.slice(0, 5).map((photo: any) => {
+    // Получаем URL фотографий из первого языкового результата (фото одинаковы для всех языков)
+    const mainPlaceDetails = multilingual[SUPPORTED_LANGUAGES[0]]?.place_details || {};
+    const photoUrls = mainPlaceDetails.photos 
+      ? mainPlaceDetails.photos.slice(0, 5).map((photo: any) => {
           return `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`;
         })
       : [];
 
     // Округляем координаты до 5 знаков после запятой для единообразия
-    const latitude = parseFloat(placeDetails.geometry.location.lat.toFixed(5));
-    const longitude = parseFloat(placeDetails.geometry.location.lng.toFixed(5));
-    
-    // Получаем описание, если оно есть
-    const description = placeDetails.editorial_summary?.overview || '';
+    const geometry = mainPlaceDetails.geometry || {};
+    const latitude = geometry.location ? parseFloat(geometry.location.lat.toFixed(5)) : null;
+    const longitude = geometry.location ? parseFloat(geometry.location.lng.toFixed(5)) : null;
     
     // Шаг 5: Обновление места в базе данных
     console.log(`[${index}] Шаг 5: Обновление места в базе данных`);
     
     const placeDataToUpdate = {
       google_place_id: place.place_id,
-      name: placeDetails.name,
-      address: placeDetails.formatted_address,
+      name: multilingual.ru?.name || place.name,  // Берем русское имя по умолчанию
+      address: multilingual.ru?.address || '',    // Берем русский адрес по умолчанию
       latitude: latitude,
       longitude: longitude,
-      rating: placeDetails.rating,
-      phone: placeDetails.formatted_phone_number,
-      website: placeDetails.website,
+      rating: mainPlaceDetails.rating,
+      phone: mainPlaceDetails.formatted_phone_number,
+      website: mainPlaceDetails.website,
       photos: photoUrls,
-      types: placeDetails.types,
-      description: description,
-      place_details: placeDetails
+      types: mainPlaceDetails.types,
+      description: multilingual.ru?.description || '',  // Берем русское описание по умолчанию
+      multilingual: multilingual,  // Сохраняем весь многоязычный объект
+      place_details: mainPlaceDetails
     };
     
     // Обновляем место

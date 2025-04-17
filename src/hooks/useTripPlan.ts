@@ -2,6 +2,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api";
 
+export interface MultilanguageContent {
+  name: string;
+  address: string;
+  description?: string;
+  place_details?: any;
+}
+
+export interface MultilanguageData {
+  en?: MultilanguageContent;
+  es?: MultilanguageContent;
+  ru?: MultilanguageContent;
+  [key: string]: MultilanguageContent | undefined;
+}
+
 export interface Place {
   id: string;
   name: string;
@@ -14,6 +28,7 @@ export interface Place {
   phone?: string;
   website?: string;
   types?: string[];
+  multilingual?: MultilanguageData;
 }
 
 export interface TripPlanPlace {
@@ -28,6 +43,7 @@ export interface TripPlan {
   name: string;
   description?: string;
   places: TripPlanPlace[];
+  multilingual?: MultilanguageData;
 }
 
 export const useTripPlan = (tripPlanId: string) => {

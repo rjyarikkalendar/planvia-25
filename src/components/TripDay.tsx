@@ -4,6 +4,7 @@ import { Plus, Settings2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Event } from "@/data/tripData";
 import EventCard from "./EventCard";
+import { useLanguage } from "@/i18n";
 
 interface DayProps {
   day: {
@@ -13,6 +14,8 @@ interface DayProps {
 }
 
 const TripDay = ({ day }: DayProps) => {
+  const { t } = useLanguage();
+
   return (
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
@@ -23,7 +26,7 @@ const TripDay = ({ day }: DayProps) => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-2xl font-bold text-black">{String(day.dayNumber).padStart(2, '0')}</span>
-          <span className="text-[#8B8B8B]">день</span>
+          <span className="text-[#8B8B8B]">{t('day')}</span>
         </div>
         <div className="flex gap-2">
           <motion.button
@@ -51,7 +54,8 @@ const TripDay = ({ day }: DayProps) => {
               title: event.name,
               description: event.description,
               address: event.adress,
-              images: event.images || [] // Передаем массив изображений
+              images: event.images || [],
+              multilingual: event.multilingual
             }} 
           />
         ))}

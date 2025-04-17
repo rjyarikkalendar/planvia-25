@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -22,20 +23,29 @@ const RouteView = () => {
   const [showSheet, setShowSheet] = useState(true);
   const { data: tripPlan, isLoading } = useTripPlan(currentTripId);
   const isMobile = useIsMobile();
-  const { t } = useLanguage();
+  const { t, localizeContent } = useLanguage();
 
-  const allPlacesByDay = tripPlan?.places.reduce((acc, place) => {
+  // Локализуем данные плана поездки
+  const localizedTripPlan = localizeContent(tripPlan);
+
+  const allPlacesByDay = localizedTripPlan?.places.reduce((acc, place) => {
+    // Локализуем каждое место
+    const localizedPlace = localizeContent(place.place);
+    
     if (!acc[place.day_number]) {
       acc[place.day_number] = [];
     }
+    
     acc[place.day_number].push({
       lat: place.place.latitude,
       lng: place.place.longitude,
-      title: place.place.name,
-      address: place.place.address
+      title: localizedPlace?.name || place.place.name,
+      address: localizedPlace?.address || place.place.address,
+      multilingual: place.place.multilingual
     });
+    
     return acc;
-  }, {} as Record<number, Array<{ lat: number; lng: number; title: string; address: string }>>) || {};
+  }, {} as Record<number, Array<{ lat: number; lng: number; title: string; address: string; multilingual?: any }>>) || {};
 
   const selectedDayPlaces = allPlacesByDay[selectedDay] || [];
   const days = tripPlan ? [...new Set(tripPlan.places.map(p => p.day_number))].sort() : [];
@@ -52,7 +62,7 @@ const RouteView = () => {
     <div className="h-screen flex flex-col">
       <div className="sticky top-0 z-[2000]">
         <Header 
-          title={isLoading ? undefined : tripPlan?.name}
+          title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}
           showTabs={true}
         />
       </div>
@@ -63,10 +73,9 @@ const RouteView = () => {
           selectedDay={selectedDay}
           allLocations={allPlacesByDay}
           onRouteUpdate={setRouteInfo}
-          isSheetVisible={showSheet} // Pass sheet visibility to control map draggability
+          isSheetVisible={showSheet}
         />
 
-        {/* Route Details Button - Positioned at the bottom */}
         <div 
           className="fixed left-1/2 transform -translate-x-1/2 bottom-4 z-[60]"
         >
@@ -96,7 +105,6 @@ const RouteView = () => {
               transform: showSheet ? 'translateY(0)' : 'translateY(100%)'
             }}
           >
-            {/* Sheet Header with Expand/Collapse Button */}
             <div className="flex justify-center border-b p-3">
               <Button 
                 variant="ghost"

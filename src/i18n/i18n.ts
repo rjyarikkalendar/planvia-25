@@ -10,8 +10,8 @@ i18n
       en: {
         translation: {
           // General
-          day: 'day',
-          days: 'days',
+          day: 'Day',
+          days: 'Days',
           addDay: 'Add day',
           routeDetails: 'Route details',
           hideDetails: 'Hide details',
@@ -23,6 +23,24 @@ i18n
           newTrip: 'New trip',
           editTrip: 'Edit trip',
           deleteTrip: 'Delete trip',
+          exploreWorld: 'Explore the World',
+          planTravel: 'Plan Your Perfect Journey',
+          createTripPlan: 'Create Trip Plan',
+          createPlanWithAI: 'Create Plan with AI',
+          myTripPlans: 'My Trip Plans',
+          popularDestinations: 'Popular Destinations',
+          
+          // Creating and editing plans
+          createNewPlan: 'Create New Plan',
+          enterPlanDetails: 'Enter the details for your new trip plan',
+          planName: 'Plan Name',
+          enterPlanName: 'Enter plan name',
+          planDescription: 'Description',
+          enterPlanDescription: 'Enter plan description (optional)',
+          creating: 'Creating...',
+          create: 'Create',
+          saving: 'Saving...',
+          save: 'Save',
           
           // Places
           address: 'Address',
@@ -36,18 +54,30 @@ i18n
           places: 'Places',
           
           // Actions
-          save: 'Save',
           cancel: 'Cancel',
           delete: 'Delete',
           edit: 'Edit',
-          add: 'Add'
+          add: 'Add',
+          tryAgain: 'Try Again',
+          
+          // Messages
+          noTripPlansYet: 'No trip plans yet',
+          createYourFirstPlan: 'Create your first travel plan to get started',
+          errorLoadingPlans: 'Error loading plans',
+          planNameRequired: 'Plan name is required',
+          planCreatedSuccess: 'Plan created successfully',
+          errorCreatingPlan: 'Error creating plan',
+          planUpdatedSuccess: 'Plan updated successfully',
+          errorUpdatingPlan: 'Error updating plan',
+          planDeletedSuccess: 'Plan deleted successfully',
+          errorDeletingPlan: 'Error deleting plan'
         }
       },
       es: {
         translation: {
           // General
-          day: 'día',
-          days: 'días',
+          day: 'Día',
+          days: 'Días',
           addDay: 'Añadir día',
           routeDetails: 'Detalles de ruta',
           hideDetails: 'Ocultar detalles',
@@ -59,6 +89,24 @@ i18n
           newTrip: 'Nuevo viaje',
           editTrip: 'Editar viaje',
           deleteTrip: 'Eliminar viaje',
+          exploreWorld: 'Explora el Mundo',
+          planTravel: 'Planifica tu Viaje Perfecto',
+          createTripPlan: 'Crear Plan de Viaje',
+          createPlanWithAI: 'Crear Plan con IA',
+          myTripPlans: 'Mis Planes de Viaje',
+          popularDestinations: 'Destinos Populares',
+          
+          // Creating and editing plans
+          createNewPlan: 'Crear Nuevo Plan',
+          enterPlanDetails: 'Ingresa los detalles de tu nuevo plan de viaje',
+          planName: 'Nombre del Plan',
+          enterPlanName: 'Ingresa el nombre del plan',
+          planDescription: 'Descripción',
+          enterPlanDescription: 'Ingresa la descripción (opcional)',
+          creating: 'Creando...',
+          create: 'Crear',
+          saving: 'Guardando...',
+          save: 'Guardar',
           
           // Places
           address: 'Dirección',
@@ -72,18 +120,30 @@ i18n
           places: 'Lugares',
           
           // Actions
-          save: 'Guardar',
           cancel: 'Cancelar',
           delete: 'Eliminar',
           edit: 'Editar',
-          add: 'Añadir'
+          add: 'Añadir',
+          tryAgain: 'Intentar de nuevo',
+          
+          // Messages
+          noTripPlansYet: 'Aún no hay planes de viaje',
+          createYourFirstPlan: 'Crea tu primer plan de viaje para comenzar',
+          errorLoadingPlans: 'Error al cargar los planes',
+          planNameRequired: 'El nombre del plan es requerido',
+          planCreatedSuccess: 'Plan creado exitosamente',
+          errorCreatingPlan: 'Error al crear el plan',
+          planUpdatedSuccess: 'Plan actualizado exitosamente',
+          errorUpdatingPlan: 'Error al actualizar el plan',
+          planDeletedSuccess: 'Plan eliminado exitosamente',
+          errorDeletingPlan: 'Error al eliminar el plan'
         }
       },
       ru: {
         translation: {
           // General
-          day: 'день',
-          days: 'дней',
+          day: 'День',
+          days: 'Дней',
           addDay: 'Добавить день',
           routeDetails: 'Детали маршрута',
           hideDetails: 'Скрыть детали',
@@ -95,6 +155,24 @@ i18n
           newTrip: 'Новая поездка',
           editTrip: 'Редактировать поездку',
           deleteTrip: 'Удалить поездку',
+          exploreWorld: 'Исследуйте Мир',
+          planTravel: 'Спланируйте Идеальное Путешествие',
+          createTripPlan: 'Создать План Поездки',
+          createPlanWithAI: 'Создать План с ИИ',
+          myTripPlans: 'Мои Планы Поездок',
+          popularDestinations: 'Популярные Направления',
+          
+          // Creating and editing plans
+          createNewPlan: 'Создать Новый План',
+          enterPlanDetails: 'Введите детали вашего нового плана поездки',
+          planName: 'Название Плана',
+          enterPlanName: 'Введите название плана',
+          planDescription: 'Описание',
+          enterPlanDescription: 'Введите описание (необязательно)',
+          creating: 'Создание...',
+          create: 'Создать',
+          saving: 'Сохранение...',
+          save: 'Сохранить',
           
           // Places
           address: 'Адрес',
@@ -108,11 +186,23 @@ i18n
           places: 'Места',
           
           // Actions
-          save: 'Сохранить',
           cancel: 'Отмена',
           delete: 'Удалить',
           edit: 'Редактировать',
-          add: 'Добавить'
+          add: 'Добавить',
+          tryAgain: 'Попробовать снова',
+          
+          // Messages
+          noTripPlansYet: 'Пока нет планов поездок',
+          createYourFirstPlan: 'Создайте свой первый план путешествия',
+          errorLoadingPlans: 'Ошибка при загрузке планов',
+          planNameRequired: 'Необходимо указать название плана',
+          planCreatedSuccess: 'План успешно создан',
+          errorCreatingPlan: 'Ошибка при создании плана',
+          planUpdatedSuccess: 'План успешно обновлен',
+          errorUpdatingPlan: 'Ошибка при обновлении плана',
+          planDeletedSuccess: 'План успешно удален',
+          errorDeletingPlan: 'Ошибка при удалении плана'
         }
       }
     },

@@ -1,8 +1,9 @@
 
 import { BaseApi } from './baseApi';
 import { TripPlanCreateRequest, TripPlanUpdateRequest, ApiResponse } from './types';
-import { TripPlan } from '@/hooks/useTripPlan';
+import { TripPlan, MultilanguageData } from '@/hooks/useTripPlan';
 import { supabase } from "@/integrations/supabase/client";
+import { Json } from "@/integrations/supabase/types";
 
 export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripPlanUpdateRequest> {
   constructor() {
@@ -39,7 +40,8 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
             rating,
             phone,
             website,
-            types
+            types,
+            multilingual
           )
         `)
         .eq('trip_plan_id', tripPlanId)
@@ -48,13 +50,29 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
 
       if (placesError) throw placesError;
 
+      // Convert Json to MultilanguageData for type safety
+      const convertJsonToMultilanguageData = (json: Json | null): MultilanguageData | undefined => {
+        if (!json) return undefined;
+        return json as unknown as MultilanguageData;
+      };
+
+      // Process and convert the trip data
+      const processedTripData: TripPlan = {
+        ...tripData,
+        multilingual: convertJsonToMultilanguageData(tripData.multilingual),
+        places: placesData.map((placeItem: any) => ({
+          ...placeItem,
+          place: {
+            ...placeItem.place,
+            multilingual: convertJsonToMultilanguageData(placeItem.place?.multilingual)
+          }
+        }))
+      };
+
       // Возвращаем объединенные данные
       return {
         success: true,
-        data: {
-          ...tripData,
-          places: placesData
-        } as TripPlan
+        data: processedTripData
       };
     } catch (error) {
       console.error(`Error getting full trip plan with id ${tripPlanId}:`, error);

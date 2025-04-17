@@ -1,6 +1,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api";
+import { Json } from "@/integrations/supabase/types";
 
 export interface MultilanguageContent {
   name: string;

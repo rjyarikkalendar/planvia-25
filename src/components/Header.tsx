@@ -135,24 +135,6 @@ const Header = ({
           </div>
         </div>
       )}
-
-      <Dialog open={showSettings} onOpenChange={setShowSettings}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('settings')}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div className="space-y-2">
-              <Label htmlFor="tripName">{t('tripName')}</Label>
-              <Input id="tripName" placeholder={t('enterTripName')} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="tripDate">{t('tripDate')}</Label>
-              <Input id="tripDate" type="date" />
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </header>
   );
 };

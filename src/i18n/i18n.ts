@@ -1,4 +1,4 @@
-import i18n from 'i18next';
+import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
@@ -198,7 +198,8 @@ const translations = {
   }
 };
 
-i18n
+// Create i18n instance
+const i18n = i18next
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
@@ -217,11 +218,12 @@ i18n
     },
   });
 
+// Create hook for accessing i18n
 export const useLanguage = () => {
-  const { t, i18n } = i18n;
-  const language = i18n.language;
+  const { t, i18n } = { t: i18next.t.bind(i18next), i18n: i18next };
+  const language = i18next.language;
 
   return { t, language, i18n };
 };
 
-export default i18n;
+export default i18next;

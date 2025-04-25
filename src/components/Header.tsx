@@ -1,20 +1,13 @@
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ChevronLeft, Settings2 } from "lucide-react";
+import { ChevronLeft, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/Logo";
 import { cn } from "@/lib/utils";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/i18n"; 
-import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
+import { useState, useEffect } from "react";
 
 interface HeaderProps {
   title?: string;
@@ -38,7 +31,19 @@ const Header = ({
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const [showSettings, setShowSettings] = useState(false);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   const handleGoBack = () => {
     navigate(-1);
@@ -49,6 +54,15 @@ const Header = ({
       onRouteClick();
     } else {
       navigate(tripId ? `/route/${tripId}` : '/route');
+    }
+  };
+
+  const handleAuthClick = async () => {
+    if (user) {
+      await supabase.auth.signOut();
+      navigate('/');
+    } else {
+      navigate('/auth');
     }
   };
 
@@ -86,16 +100,14 @@ const Header = ({
         <div className="flex items-center gap-2">
           <LanguageSelector />
           {rightContent}
-          {showSettingsButton && (
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="text-black"
-              onClick={() => setShowSettings(true)}
-            >
-              <Settings2 className="h-5 w-5" />
-            </Button>
-          )}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="text-black"
+            onClick={handleAuthClick}
+          >
+            <LogIn className="h-5 w-5" />
+          </Button>
         </div>
       </div>
 

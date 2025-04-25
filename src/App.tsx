@@ -6,6 +6,7 @@ import Home from './pages/Home';
 import Index from './pages/Index';
 import RouteView from './pages/Route';
 import AiPlanner from './pages/AiPlanner';
+import Auth from './pages/Auth';
 import { LanguageProvider } from './i18n';
 
 // Create QueryClient instance with better error handling
@@ -26,6 +27,7 @@ function App() {
         <Router>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/auth" element={<Auth />} />
             <Route path="/plan/:tripId" element={<Index />} />
             <Route path="/route/:tripId" element={<RouteView />} />
             <Route path="/route" element={<RouteView />} />

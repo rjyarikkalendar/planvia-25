@@ -1,24 +1,57 @@
+
 import { BaseApi } from './baseApi';
 import { TripPlanCreateRequest, TripPlanUpdateRequest, ApiResponse } from './types';
 import { TripPlan, MultilanguageData } from '@/hooks/useTripPlan';
 import { supabase } from "@/integrations/supabase/client";
 import { Json } from "@/integrations/supabase/types";
 
+interface PaginationParams {
+  page?: number;
+  limit?: number;
+  orderBy?: string;
+  orderDirection?: 'asc' | 'desc';
+  search?: string;
+}
+
+interface PaginatedResponse<T> {
+  data: T[];
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalItems: number;
+    itemsPerPage: number;
+  };
+}
+
 export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripPlanUpdateRequest> {
   constructor() {
     super('trip_plans');
   }
 
-  // Получение планов для главной страницы
-  async getPopularDestinations(): Promise<ApiResponse<TripPlan[]>> {
+  async getPopularDestinations(params: PaginationParams = {}): Promise<ApiResponse<PaginatedResponse<TripPlan>>> {
     try {
-      const { data: tripData, error: tripError } = await supabase
-        .from('trip_plans')
-        .select('*, places:trip_plan_places(place:places(*))')
-        .order('created_at', { ascending: false })
-        .limit(8);
+      // Формируем URL с параметрами
+      const searchParams = new URLSearchParams();
+      if (params.page) searchParams.append('page', params.page.toString());
+      if (params.limit) searchParams.append('limit', params.limit.toString());
+      if (params.orderBy) searchParams.append('orderBy', params.orderBy);
+      if (params.orderDirection) searchParams.append('orderDirection', params.orderDirection);
+      if (params.search) searchParams.append('search', params.search);
 
-      if (tripError) throw tripError;
+      const response = await fetch(
+        `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/get-trip-plans?${searchParams.toString()}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${process.env.SUPABASE_ANON_KEY}`,
+          },
+        }
+      );
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to fetch popular destinations');
+      }
 
       // Convert Json to MultilanguageData for type safety
       const convertJsonToMultilanguageData = (json: Json | null): MultilanguageData | undefined => {
@@ -26,7 +59,8 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
         return json as unknown as MultilanguageData;
       };
 
-      const processedTrips = tripData.map(trip => ({
+      // Process the trips data
+      const processedTrips = result.data.map((trip: any) => ({
         ...trip,
         multilingual: convertJsonToMultilanguageData(trip.multilingual),
         places: trip.places?.map((placeItem: any) => ({
@@ -40,7 +74,10 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
 
       return {
         success: true,
-        data: processedTrips
+        data: {
+          data: processedTrips,
+          pagination: result.pagination
+        }
       };
     } catch (error) {
       console.error('Error getting popular destinations:', error);

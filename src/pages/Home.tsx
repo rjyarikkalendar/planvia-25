@@ -11,12 +11,24 @@ import { api } from "@/api";
 import { TripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 const Home = () => {
   const { t, language } = useLanguage();
   const [popularDestinations, setPopularDestinations] = useState<TripPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const ITEMS_PER_PAGE = 8;
 
   // Получение списка популярных направлений
   useEffect(() => {
@@ -24,10 +36,16 @@ const Home = () => {
       setIsLoading(true);
       setError(null);
       try {
-        const response = await api.tripPlans.getPopularDestinations();
+        const response = await api.tripPlans.getPopularDestinations({
+          page: currentPage,
+          limit: ITEMS_PER_PAGE,
+          orderBy: 'created_at',
+          orderDirection: 'desc'
+        });
         
         if (response.success && response.data) {
-          setPopularDestinations(response.data);
+          setPopularDestinations(response.data.data);
+          setTotalPages(response.data.pagination.totalPages);
         } else {
           setError(response.error || t('errorLoadingDestinations'));
           toast.error(response.error || t('errorLoadingDestinations'));
@@ -42,7 +60,40 @@ const Home = () => {
     };
 
     fetchPopularDestinations();
-  }, [t]);
+  }, [t, currentPage]);
+
+  // Генерация элементов пагинации
+  const renderPaginationItems = () => {
+    const items = [];
+    for (let i = 1; i <= totalPages; i++) {
+      if (
+        i === 1 ||
+        i === totalPages ||
+        (i >= currentPage - 1 && i <= currentPage + 1)
+      ) {
+        items.push(
+          <PaginationItem key={i}>
+            <PaginationLink
+              onClick={() => setCurrentPage(i)}
+              isActive={currentPage === i}
+            >
+              {i}
+            </PaginationLink>
+          </PaginationItem>
+        );
+      } else if (
+        i === currentPage - 2 ||
+        i === currentPage + 2
+      ) {
+        items.push(
+          <PaginationItem key={i}>
+            <PaginationEllipsis />
+          </PaginationItem>
+        );
+      }
+    }
+    return items;
+  };
 
   return (
     <div className="min-h-screen bg-[#D3E4FD1A]">
@@ -115,23 +166,49 @@ const Home = () => {
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {popularDestinations.map((destination, index) => {
-                // Get the first place's first photo or use a default image
-                const firstPlacePhoto = destination.places?.[0]?.place?.photos?.[0];
-                const defaultImage = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800";
-                
-                return (
-                  <DestinationCard
-                    key={destination.id}
-                    id={destination.id}
-                    name={destination.name}
-                    image={firstPlacePhoto || defaultImage}
-                    delay={index}
-                  />
-                );
-              })}
-            </div>
+            <>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {popularDestinations.map((destination, index) => {
+                  // Get the first place's first photo or use a default image
+                  const firstPlacePhoto = destination.places?.[0]?.place?.photos?.[0];
+                  const defaultImage = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800";
+                  
+                  return (
+                    <DestinationCard
+                      key={destination.id}
+                      id={destination.id}
+                      name={destination.name}
+                      image={firstPlacePhoto || defaultImage}
+                      delay={index}
+                    />
+                  );
+                })}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="mt-8">
+                  <Pagination>
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                          className={currentPage === 1 ? 'pointer-events-none opacity-50' : ''}
+                        />
+                      </PaginationItem>
+                      
+                      {renderPaginationItems()}
+                      
+                      <PaginationItem>
+                        <PaginationNext
+                          onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                          className={currentPage === totalPages ? 'pointer-events-none opacity-50' : ''}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                </div>
+              )}
+            </>
           )}
         </div>
       </main>

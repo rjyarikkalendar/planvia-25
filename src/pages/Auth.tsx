@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,13 @@ const Auth = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
+  // Get the base URL for redirects
+  const getBaseUrl = () => {
+    // In production, this will be the deployed URL
+    // In development, we can use the current origin
+    return window.location.origin;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -26,6 +33,9 @@ const Auth = () => {
         const { error } = await supabase.auth.signUp({
           email,
           password,
+          options: {
+            emailRedirectTo: `${getBaseUrl()}/verify`,
+          },
         });
         if (error) throw error;
         toast.success(t("Registration successful! Please check your email."));
@@ -44,24 +54,6 @@ const Auth = () => {
     }
   };
 
-  // Add translations for Auth page if they don't exist in i18n
-  const authTranslations = {
-    signIn: isSignUp ? "Sign Up" : "Sign In",
-    welcomeBack: isSignUp ? "Create your account" : "Welcome back",
-    email: "Email",
-    password: "Password",
-    loading: "Loading...",
-    alreadyHaveAccount: "Already have an account? Sign in",
-    needAccount: "Need an account? Sign up",
-  };
-
-  // Use proper translations or fallback to local values
-  const getTranslation = (key: string) => {
-    const translation = t(key);
-    // Check if the translation is the same as the key (meaning it wasn't translated)
-    return translation === key ? authTranslations[key as keyof typeof authTranslations] : translation;
-  };
-
   return (
     <div className="min-h-screen bg-[#D3E4FD1A]">
       <Header showBackButton={true} showTabs={false} showSettingsButton={false} />
@@ -69,16 +61,16 @@ const Auth = () => {
         <div className="max-w-md mx-auto space-y-6">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-2">
-              {getTranslation(isSignUp ? "signUp" : "signIn")}
+              {t(isSignUp ? "signUp" : "signIn")}
             </h1>
             <p className="text-muted-foreground">
-              {getTranslation(isSignUp ? "createAccount" : "welcomeBack")}
+              {t(isSignUp ? "createAccount" : "welcomeBack")}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">{getTranslation("email")}</Label>
+              <Label htmlFor="email">{t("email")}</Label>
               <Input
                 id="email"
                 type="email"
@@ -89,7 +81,7 @@ const Auth = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">{getTranslation("password")}</Label>
+              <Label htmlFor="password">{t("password")}</Label>
               <Input
                 id="password"
                 type="password"
@@ -101,8 +93,8 @@ const Auth = () => {
 
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading
-                ? getTranslation("loading")
-                : getTranslation(isSignUp ? "signUp" : "signIn")}
+                ? t("loading")
+                : t(isSignUp ? "signUp" : "signIn")}
             </Button>
           </form>
 
@@ -112,7 +104,7 @@ const Auth = () => {
               onClick={() => setIsSignUp(!isSignUp)}
               className="text-[#FF7F51]"
             >
-              {getTranslation(isSignUp ? "alreadyHaveAccount" : "needAccount")}
+              {t(isSignUp ? "alreadyHaveAccount" : "needAccount")}
             </Button>
           </div>
         </div>

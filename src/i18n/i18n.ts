@@ -83,6 +83,18 @@ i18n
           needAccount: 'Need an account? Sign up',
           'Registration successful! Please check your email.': 'Registration successful! Please check your email.',
           
+          // Verification page
+          verificationSuccess: 'Email Verified!',
+          accountVerified: 'Your email has been successfully verified. You can now use all features of the application.',
+          verificationExpired: 'Verification Link Expired',
+          tokenExpired: 'The verification link has expired. Please request a new verification email.',
+          verificationError: 'Verification Failed',
+          verificationFailed: 'We couldn\'t verify your email. Please try again or contact support.',
+          verificationProcessing: 'Verifying Email',
+          verifyingEmail: 'Please wait while we verify your email address...',
+          goToHomepage: 'Go to Homepage',
+          backToLogin: 'Back to Login',
+          
           // Russian texts that were showing as keys
           'Нет мест для обработки в текущем плане': 'No places to process in the current plan',
           'Начинаем обработку мест...': 'Starting to process places...',
@@ -173,6 +185,18 @@ i18n
           alreadyHaveAccount: '¿Ya tienes una cuenta? Inicia sesión',
           needAccount: '¿Necesitas una cuenta? Regístrate',
           'Registration successful! Please check your email.': 'Registro exitoso! Por favor verifica tu correo electrónico.',
+
+          // Verification page
+          verificationSuccess: '¡Correo verificado!',
+          accountVerified: 'Tu correo electrónico ha sido verificado exitosamente. Ahora puedes usar todas las funciones de la aplicación.',
+          verificationExpired: 'Enlace de verificación expirado',
+          tokenExpired: 'El enlace de verificación ha expirado. Por favor solicita un nuevo correo de verificación.',
+          verificationError: 'Verificación fallida',
+          verificationFailed: 'No pudimos verificar tu correo electrónico. Por favor intenta de nuevo o contacta a soporte.',
+          verificationProcessing: 'Verificando correo',
+          verifyingEmail: 'Por favor espera mientras verificamos tu dirección de correo electrónico...',
+          goToHomepage: 'Ir a la página principal',
+          backToLogin: 'Volver al inicio de sesión',
         }
       },
       ru: {
@@ -251,6 +275,18 @@ i18n
           alreadyHaveAccount: 'Уже есть аккаунт? Войти',
           needAccount: 'Нужен аккаунт? Зарегистрироваться',
           'Registration successful! Please check your email.': 'Регистрация прошла успешно! Пожалуйста, проверьте вашу электронную почту.',
+          
+          // Verification page
+          verificationSuccess: 'Email подтвержден!',
+          accountVerified: 'Ваш email был успешно подтвержден. Теперь вы можете использовать все функции приложения.',
+          verificationExpired: 'Срок действия ссылки истек',
+          tokenExpired: 'Срок действия ссылки для подтверждения истек. Пожалуйста, запросите новое письмо для подтверждения.',
+          verificationError: 'Ошибка подтверждения',
+          verificationFailed: 'Не удалось подтвердить ваш email. Пожалуйста, попробуйте еще раз или свяжитесь с поддержкой.',
+          verificationProcessing: 'Проверка email',
+          verifyingEmail: 'Пожалуйста, подождите, пока мы проверяем ваш email адрес...',
+          goToHomepage: 'Перейти на главную страницу',
+          backToLogin: 'Вернуться к входу',
         }
       }
     },

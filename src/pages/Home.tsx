@@ -116,15 +116,21 @@ const Home = () => {
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {popularDestinations.map((destination, index) => (
-                <DestinationCard
-                  key={destination.id}
-                  id={destination.id}
-                  name={destination.name}
-                  image={destination.photos?.[0] || "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800"}
-                  delay={index}
-                />
-              ))}
+              {popularDestinations.map((destination, index) => {
+                // Get the first place's first photo or use a default image
+                const firstPlacePhoto = destination.places?.[0]?.place?.photos?.[0];
+                const defaultImage = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800";
+                
+                return (
+                  <DestinationCard
+                    key={destination.id}
+                    id={destination.id}
+                    name={destination.name}
+                    image={firstPlacePhoto || defaultImage}
+                    delay={index}
+                  />
+                );
+              })}
             </div>
           )}
         </div>

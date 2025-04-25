@@ -54,7 +54,7 @@ serve(async (req) => {
         places:trip_plan_places (
           place:places (*)
         )
-      `);
+      `, { count: 'exact' });
 
     // Add search if provided
     if (params.search) {
@@ -70,32 +70,22 @@ serve(async (req) => {
     query = query.range(offset, offset + params.limit - 1);
 
     // Execute query
-    const { data: trips, error: tripsError } = await query;
+    const { data: trips, error: tripsError, count } = await query;
 
     if (tripsError) {
       console.error('Query error:', tripsError);
       throw tripsError;
     }
 
-    console.log(`Retrieved ${trips?.length || 0} trips`);
-
-    // Get total count for pagination
-    const { count: totalCount, error: countError } = await supabase
-      .from('trip_plans')
-      .select('*', { count: 'exact', head: true });
-
-    if (countError) {
-      console.error('Count error:', countError);
-      throw countError;
-    }
+    console.log(`Retrieved ${trips?.length || 0} trips out of ${count} total`);
 
     return new Response(JSON.stringify({
       success: true,
       data: trips,
       pagination: {
         currentPage: params.page,
-        totalPages: Math.ceil(totalCount / params.limit),
-        totalItems: totalCount,
+        totalPages: Math.ceil((count || 0) / params.limit),
+        totalItems: count,
         itemsPerPage: params.limit
       }
     }), {

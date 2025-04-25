@@ -1,4 +1,3 @@
-
 import { BaseApi } from './baseApi';
 import { TripPlanCreateRequest, TripPlanUpdateRequest, ApiResponse } from './types';
 import { TripPlan, MultilanguageData } from '@/hooks/useTripPlan';
@@ -8,6 +7,48 @@ import { Json } from "@/integrations/supabase/types";
 export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripPlanUpdateRequest> {
   constructor() {
     super('trip_plans');
+  }
+
+  // Получение планов для главной страницы
+  async getPopularDestinations(): Promise<ApiResponse<TripPlan[]>> {
+    try {
+      const { data: tripData, error: tripError } = await supabase
+        .from('trip_plans')
+        .select('*, places:trip_plan_places(place:places(*))')
+        .order('created_at', { ascending: false })
+        .limit(8);
+
+      if (tripError) throw tripError;
+
+      // Convert Json to MultilanguageData for type safety
+      const convertJsonToMultilanguageData = (json: Json | null): MultilanguageData | undefined => {
+        if (!json) return undefined;
+        return json as unknown as MultilanguageData;
+      };
+
+      const processedTrips = tripData.map(trip => ({
+        ...trip,
+        multilingual: convertJsonToMultilanguageData(trip.multilingual),
+        places: trip.places?.map((placeItem: any) => ({
+          ...placeItem,
+          place: {
+            ...placeItem.place,
+            multilingual: convertJsonToMultilanguageData(placeItem.place?.multilingual)
+          }
+        }))
+      }));
+
+      return {
+        success: true,
+        data: processedTrips
+      };
+    } catch (error) {
+      console.error('Error getting popular destinations:', error);
+      return {
+        success: false,
+        error: error.message || 'Failed to get popular destinations'
+      };
+    }
   }
 
   // Получение плана поездки с местами

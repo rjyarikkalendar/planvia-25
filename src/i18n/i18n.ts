@@ -67,6 +67,12 @@ const translations = {
     errorGenerating: "Error generating trip plan",
     errorOccurred: "An error occurred",
     selectAiModel: "Select AI Model",
+    exploreWorld: "Explore the World",
+    planTravel: "Plan Your Next Adventure",
+    createPlanWithAI: "Create Plan with AI",
+    popularDestinations: "Popular Destinations",
+    tryAgain: "Try Again",
+    errorLoadingDestinations: "Error loading destinations"
   },
   es: {
     home: "Inicio",
@@ -131,6 +137,12 @@ const translations = {
     errorGenerating: "Error al generar el plan de viaje",
     errorOccurred: "Ocurrió un error",
     selectAiModel: "Seleccionar modelo de IA",
+    exploreWorld: "Explora el Mundo",
+    planTravel: "Planifica tu Próxima Aventura",
+    createPlanWithAI: "Crear Plan con IA",
+    popularDestinations: "Destinos Populares",
+    tryAgain: "Intentar de Nuevo",
+    errorLoadingDestinations: "Error al cargar destinos"
   },
   ru: {
     home: "Главная",
@@ -195,6 +207,12 @@ const translations = {
     errorGenerating: "Ошибка при создании плана поездки",
     errorOccurred: "Произошла ошибка",
     selectAiModel: "Выбрать модель ИИ",
+    exploreWorld: "Исследуйте Мир",
+    planTravel: "Планируйте Ваше Следующее Приключение",
+    createPlanWithAI: "Создать План с ИИ",
+    popularDestinations: "Популярные Направления",
+    tryAgain: "Попробовать Снова",
+    errorLoadingDestinations: "Ошибка при загрузке направлений"
   }
 };
 

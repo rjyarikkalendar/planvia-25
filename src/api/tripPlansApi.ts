@@ -1,3 +1,4 @@
+
 import { BaseApi } from './baseApi';
 import { TripPlanCreateRequest, TripPlanUpdateRequest, ApiResponse } from './types';
 import { TripPlan, MultilanguageData } from '@/hooks/useTripPlan';
@@ -37,55 +38,91 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
       if (params.orderDirection) searchParams.append('orderDirection', params.orderDirection);
       if (params.search) searchParams.append('search', params.search);
 
-      console.log("Calling Edge Function with params:", Object.fromEntries(searchParams.entries()));
+      console.log("Fetching trip plans from Supabase directly");
+      
+      // Instead of calling the edge function, let's query Supabase directly
+      let query = supabase.from('trip_plans').select('*', { count: 'exact' });
+      
+      // Apply ordering if specified
+      if (params.orderBy) {
+        const direction = params.orderDirection || 'asc';
+        query = query.order(params.orderBy, { ascending: direction === 'asc' });
+      }
 
-      // Make the request without auth token since we made the function public
-      const response = await fetch(
-        `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/get-trip-plans?${searchParams.toString()}`,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        }
+      // Apply pagination
+      const page = params.page || 1;
+      const limit = params.limit || 10;
+      const start = (page - 1) * limit;
+      const end = start + limit - 1;
+      query = query.range(start, end);
+
+      // Execute the query
+      const { data: tripPlansData, error, count } = await query;
+      
+      if (error) throw error;
+
+      // Now get the places for each trip plan
+      const tripPlans = await Promise.all(
+        (tripPlansData || []).map(async (tripPlan) => {
+          const { data: placesData } = await supabase
+            .from('trip_plan_places')
+            .select(`
+              id,
+              day_number,
+              order_number,
+              place:places (
+                id,
+                name,
+                address,
+                photos,
+                description,
+                latitude,
+                longitude,
+                rating,
+                phone,
+                website,
+                types,
+                multilingual
+              )
+            `)
+            .eq('trip_plan_id', tripPlan.id)
+            .order('day_number')
+            .order('order_number');
+
+          // Convert Json to MultilanguageData for type safety
+          const convertJsonToMultilanguageData = (json: Json | null): MultilanguageData | undefined => {
+            if (!json) return undefined;
+            return json as unknown as MultilanguageData;
+          };
+
+          return {
+            ...tripPlan,
+            multilingual: convertJsonToMultilanguageData(tripPlan.multilingual),
+            places: (placesData || []).map((placeItem: any) => ({
+              ...placeItem,
+              place: {
+                ...placeItem.place,
+                multilingual: convertJsonToMultilanguageData(placeItem.place?.multilingual)
+              }
+            }))
+          };
+        })
       );
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Edge function error response:", errorText);
-        throw new Error(`Edge function returned ${response.status}: ${errorText}`);
-      }
-
-      const result = await response.json();
-      console.log("Edge function response:", result);
-
-      if (!result.success) {
-        throw new Error(result.error || 'Failed to fetch popular destinations');
-      }
-
-      // Convert Json to MultilanguageData for type safety
-      const convertJsonToMultilanguageData = (json: Json | null): MultilanguageData | undefined => {
-        if (!json) return undefined;
-        return json as unknown as MultilanguageData;
-      };
-
-      // Process the trips data
-      const processedTrips = result.data.map((trip: any) => ({
-        ...trip,
-        multilingual: convertJsonToMultilanguageData(trip.multilingual),
-        places: trip.places?.map((placeItem: any) => ({
-          ...placeItem,
-          place: {
-            ...placeItem.place,
-            multilingual: convertJsonToMultilanguageData(placeItem.place?.multilingual)
-          }
-        }))
-      }));
+      // Calculate pagination information
+      const totalItems = count || tripPlans.length;
+      const totalPages = Math.ceil(totalItems / limit);
 
       return {
         success: true,
         data: {
-          data: processedTrips,
-          pagination: result.pagination
+          data: tripPlans,
+          pagination: {
+            currentPage: page,
+            totalPages,
+            totalItems,
+            itemsPerPage: limit
+          }
         }
       };
     } catch (error) {

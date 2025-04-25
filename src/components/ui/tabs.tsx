@@ -18,8 +18,8 @@ const TabsList = React.forwardRef<
     )}
     {...props}
   >
-    {/* Add a white underline behind all tabs */}
-    <div className="absolute bottom-0 left-0 w-full h-0.5 bg-white/50"></div>
+    {/* Add a white background line behind all tabs */}
+    <div className="absolute bottom-0 left-0 right-0 h-full bg-white/10 rounded-md"></div>
     {props.children}
   </TabsPrimitive.List>
 ))

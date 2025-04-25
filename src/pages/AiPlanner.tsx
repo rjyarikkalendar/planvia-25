@@ -6,6 +6,12 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TripFilters, aiTripPlannerService } from "@/services/aiTripPlannerService";
+import { toast } from "sonner";
+import { Loader2, Save } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
 
 // Filter categories and options
 const filterCategories = [
@@ -51,31 +57,76 @@ const filterCategories = [
 const AiPlanner = () => {
   const { t, language } = useLanguage();
   const [selectedTab, setSelectedTab] = useState("destinations");
-  const [selectedFilters, setSelectedFilters] = useState<Record<string, string[]>>({
+  const [selectedFilters, setSelectedFilters] = useState<TripFilters>({
     destinations: [],
     activities: [],
     duration: [],
     budget: [],
   });
+  
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [aiResponse, setAiResponse] = useState<string | null>(null);
+  const [selectedModel, setSelectedModel] = useState<'openai' | 'dashscope'>('dashscope');
+  const [showModelSelector, setShowModelSelector] = useState(false);
 
-  const handleFilterClick = (category: string, filterId: string) => {
+  const handleFilterClick = (category: keyof TripFilters, filterId: string) => {
     setSelectedFilters((prev) => {
-      const isSelected = prev[category].includes(filterId);
+      const isSelected = prev[category]?.includes(filterId);
       if (isSelected) {
         return {
           ...prev,
-          [category]: prev[category].filter((id) => id !== filterId),
+          [category]: prev[category]?.filter((id) => id !== filterId),
         };
       } else {
         return {
           ...prev,
-          [category]: [...prev[category], filterId],
+          [category]: [...(prev[category] || []), filterId],
         };
       }
     });
   };
 
   const currentCategory = filterCategories.find((cat) => cat.id === selectedTab) || filterCategories[0];
+
+  const handleGeneratePlan = async () => {
+    try {
+      // Check if at least some filters are selected
+      const hasFilters = Object.values(selectedFilters).some(arr => arr && arr.length > 0);
+      
+      if (!hasFilters) {
+        toast.warning(t("selectFiltersFirst"));
+        return;
+      }
+
+      setIsGenerating(true);
+      setAiResponse(null);
+      
+      const response = await aiTripPlannerService.generateTripPlan(selectedFilters, selectedModel);
+      
+      if (response.success && response.content) {
+        setAiResponse(response.content);
+        toast.success(t("planGenerated"));
+      } else {
+        toast.error(response.error || t("errorGenerating"));
+        console.error("Error generating plan:", response.error);
+      }
+    } catch (error) {
+      console.error("Error in plan generation:", error);
+      toast.error(t("errorOccurred"));
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // Function to format AI response with proper line breaks and styling
+  const formatResponse = (text: string) => {
+    return { __html: text
+      .replace(/\n\n/g, '<br/><br/>') 
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/# (.*?)\n/g, '<h2 class="text-xl font-bold mt-4 mb-2">$1</h2>') 
+      .replace(/## (.*?)\n/g, '<h3 class="text-lg font-semibold mt-3 mb-1">$1</h3>')
+    };
+  };
 
   return (
     <div className="min-h-screen bg-[#D3E4FD1A]">
@@ -93,7 +144,35 @@ const AiPlanner = () => {
         >
           <Card className="rounded-xl shadow-md border-none">
             <CardContent className="p-6">
-              <h2 className="text-xl font-medium mb-4">{t("startConversation")}</h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-medium">{t("selectPreferences")}</h2>
+                
+                <Drawer>
+                  <DrawerTrigger asChild>
+                    <Button variant="outline" size="sm" onClick={() => setShowModelSelector(true)}>
+                      {selectedModel === 'dashscope' ? 'Qwen 2.5 Max-Plus' : 'GPT-4o'}
+                    </Button>
+                  </DrawerTrigger>
+                  <DrawerContent>
+                    <div className="p-6 space-y-4">
+                      <h3 className="text-lg font-medium">{t("selectAiModel")}</h3>
+                      <RadioGroup 
+                        value={selectedModel} 
+                        onValueChange={(value) => setSelectedModel(value as 'openai' | 'dashscope')}
+                      >
+                        <div className="flex items-center space-x-2 mb-3">
+                          <RadioGroupItem value="dashscope" id="dashscope" />
+                          <Label htmlFor="dashscope" className="font-medium">Qwen 2.5 Max-Plus (DashScope)</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="openai" id="openai" />
+                          <Label htmlFor="openai" className="font-medium">GPT-4o (OpenAI)</Label>
+                        </div>
+                      </RadioGroup>
+                    </div>
+                  </DrawerContent>
+                </Drawer>
+              </div>
               
               <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
                 <TabsList className="grid grid-cols-4 mb-6">
@@ -109,10 +188,10 @@ const AiPlanner = () => {
                 {currentCategory.options.map((option) => (
                   <Button
                     key={option.id}
-                    variant={selectedFilters[selectedTab].includes(option.id) ? "default" : "outline"}
+                    variant={selectedFilters[selectedTab as keyof TripFilters]?.includes(option.id) ? "default" : "outline"}
                     size="sm"
-                    onClick={() => handleFilterClick(selectedTab, option.id)}
-                    className={selectedFilters[selectedTab].includes(option.id) 
+                    onClick={() => handleFilterClick(selectedTab as keyof TripFilters, option.id)}
+                    className={selectedFilters[selectedTab as keyof TripFilters]?.includes(option.id) 
                       ? "bg-[#FF7F51] hover:bg-[#FF7F51]/90" 
                       : ""
                     }
@@ -121,17 +200,52 @@ const AiPlanner = () => {
                   </Button>
                 ))}
               </div>
+
+              <div className="mt-6">
+                <Button 
+                  onClick={handleGeneratePlan}
+                  disabled={isGenerating}
+                  className="w-full bg-[#FF7F51] hover:bg-[#FF7F51]/90"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {t("generating")}
+                    </>
+                  ) : (
+                    t("generatePlan")
+                  )}
+                </Button>
+              </div>
             </CardContent>
           </Card>
 
-          {/* Placeholder for the chat/responses from AI */}
-          <div className="min-h-[300px] rounded-xl bg-white/50 shadow-sm border border-gray-100 p-6 flex items-center justify-center">
-            <p className="text-gray-400 text-center">
-              {language === 'en' && "Select filters and start planning your trip"}
-              {language === 'es' && "Selecciona filtros y comienza a planificar tu viaje"}
-              {language === 'ru' && "Выберите фильтры и начните планировать своё путешествие"}
-            </p>
-          </div>
+          {/* AI Response Area */}
+          {aiResponse ? (
+            <Card className="rounded-xl shadow-md border-none">
+              <CardContent className="p-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-semibold">{t("yourTripPlan")}</h3>
+                  <Button variant="outline" size="sm">
+                    <Save className="mr-2 h-4 w-4" />
+                    {t("savePlan")}
+                  </Button>
+                </div>
+                <div 
+                  className="prose prose-slate max-w-none" 
+                  dangerouslySetInnerHTML={formatResponse(aiResponse)}
+                />
+              </CardContent>
+            </Card>
+          ) : !isGenerating && (
+            <div className="min-h-[200px] rounded-xl bg-white/50 shadow-sm border border-gray-100 p-6 flex items-center justify-center">
+              <p className="text-gray-400 text-center">
+                {language === 'en' && "Select filters and generate your personalized travel plan"}
+                {language === 'es' && "Selecciona filtros y genera tu plan de viaje personalizado"}
+                {language === 'ru' && "Выберите фильтры и создайте свой персонализированный план путешествия"}
+              </p>
+            </div>
+          )}
         </motion.div>
       </main>
     </div>

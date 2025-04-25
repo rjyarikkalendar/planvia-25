@@ -1,9 +1,8 @@
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 // API keys from environment variables
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const DASHSCOPE_API_KEY = Deno.env.get("DASHSCOPE_API_KEY");
 
 // CORS headers
@@ -18,12 +17,6 @@ const qwenModelOptions = {
   endpoint: "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation",
 };
 
-// OpenAI model options
-const openaiModelOptions = {
-  model: "gpt-4o",
-  endpoint: "https://api.openai.com/v1/chat/completions",
-};
-
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -31,21 +24,16 @@ serve(async (req) => {
   }
 
   try {
-    const { filters, aiModel = "dashscope" } = await req.json();
+    const { filters } = await req.json();
     
-    console.log(`Using AI model: ${aiModel}`);
-    console.log("Trip filters:", filters);
+    // Log the received filters for debugging
+    console.log("Received trip filters:", filters);
 
     // Format the prompt based on the filters
     const prompt = formatTripPlanningPrompt(filters);
     
-    // Choose model based on request
-    let response;
-    if (aiModel === "openai") {
-      response = await callOpenAI(prompt);
-    } else {
-      response = await callDashScope(prompt);
-    }
+    // Call DashScope API
+    const response = await callDashScope(prompt);
 
     return new Response(JSON.stringify(response), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -146,54 +134,3 @@ async function callDashScope(prompt: string) {
   }
 }
 
-// Call OpenAI API
-async function callOpenAI(prompt: string) {
-  if (!OPENAI_API_KEY) {
-    throw new Error("OPENAI_API_KEY is not configured");
-  }
-
-  console.log("Calling OpenAI API with prompt:", prompt.substring(0, 100) + "...");
-  
-  try {
-    const response = await fetch(openaiModelOptions.endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: openaiModelOptions.model,
-        messages: [
-          {
-            role: "system",
-            content: "You are a professional travel planner who creates detailed and personalized travel itineraries."
-          },
-          {
-            role: "user", 
-            content: prompt
-          }
-        ],
-        temperature: 0.7,
-        max_tokens: 4000,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      console.error("OpenAI API error:", error);
-      throw new Error(`OpenAI API returned ${response.status}: ${error}`);
-    }
-
-    const data = await response.json();
-    console.log("OpenAI response received");
-    
-    return {
-      success: true,
-      content: data.choices[0].message.content,
-      model: "gpt-4o",
-    };
-  } catch (error) {
-    console.error("Error calling OpenAI API:", error);
-    throw error;
-  }
-}

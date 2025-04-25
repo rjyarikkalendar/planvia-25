@@ -1,4 +1,3 @@
-
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
@@ -71,6 +70,18 @@ i18n
           errorUpdatingPlan: 'Error updating plan',
           planDeletedSuccess: 'Plan deleted successfully',
           errorDeletingPlan: 'Error deleting plan',
+          
+          // Authentication
+          signIn: 'Sign In',
+          signUp: 'Sign Up',
+          email: 'Email',
+          password: 'Password',
+          loading: 'Loading...',
+          welcomeBack: 'Welcome back',
+          createAccount: 'Create your account',
+          alreadyHaveAccount: 'Already have an account? Sign in',
+          needAccount: 'Need an account? Sign up',
+          'Registration successful! Please check your email.': 'Registration successful! Please check your email.',
           
           // Russian texts that were showing as keys
           'Нет мест для обработки в текущем плане': 'No places to process in the current plan',
@@ -151,18 +162,17 @@ i18n
           planDeletedSuccess: 'Plan eliminado exitosamente',
           errorDeletingPlan: 'Error al eliminar el plan',
           
-          // Russian texts translated to Spanish
-          'Нет мест для обработки в текущем плане': 'No hay lugares para procesar en el plan actual',
-          'Начинаем обработку мест...': 'Comenzando a procesar lugares...',
-          'Обработка {count} мест...': 'Procesando {count} lugares...',
-          'Ошибка: {message}': 'Error: {message}',
-          'Места успешно обновлены! Обновлено: {count} мест': '¡Lugares actualizados con éxito! Actualizado: {count} lugares',
-          'Не удалось обновить данные': 'No se pudieron actualizar los datos',
-          'Не удалось получить данные о текущем плане': 'No se pudieron obtener datos sobre el plan actual',
-          'Добавление нового дня...': 'Añadiendo un nuevo día...',
-          'День {day} успешно добавлен': 'Día {day} añadido con éxito',
-          'Ошибка при добавлении дня: {message}': 'Error al añadir día: {message}',
-          'Произошла ошибка при загрузке данных': 'Se produjo un error al cargar los datos'
+          // Authentication
+          signIn: 'Iniciar sesión',
+          signUp: 'Registrarse',
+          email: 'Correo electrónico',
+          password: 'Contraseña',
+          loading: 'Cargando...',
+          welcomeBack: 'Bienvenido de nuevo',
+          createAccount: 'Crea tu cuenta',
+          alreadyHaveAccount: '¿Ya tienes una cuenta? Inicia sesión',
+          needAccount: '¿Necesitas una cuenta? Regístrate',
+          'Registration successful! Please check your email.': 'Registro exitoso! Por favor verifica tu correo electrónico.',
         }
       },
       ru: {
@@ -230,18 +240,17 @@ i18n
           planDeletedSuccess: 'План успешно удален',
           errorDeletingPlan: 'Ошибка при удалении плана',
           
-          // Russian texts as they are
-          'Нет мест для обработки в текущем плане': 'Нет мест для обработки в текущем плане',
-          'Начинаем обработку мест...': 'Начинаем обработку мест...',
-          'Обработка {count} мест...': 'Обработка {count} мест...',
-          'Ошибка: {message}': 'Ошибка: {message}',
-          'Места успешно обновлены! Обновлено: {count} мест': 'Места успешно обновлены! Обновлено: {count} мест',
-          'Не удалось обновить данные': 'Не удалось обновить данные',
-          'Не удалось получить данные о текущем плане': 'Не удалось получить данные о текущем плане',
-          'Добавление нового дня...': 'Добавление нового дня...',
-          'День {day} успешно добавлен': 'День {day} успешно добавлен',
-          'Ошибка при добавлении дня: {message}': 'Ошибка при добавлении дня: {message}',
-          'Произошла ошибка при загрузке данных': 'Произошла ошибка при загрузке данных'
+          // Authentication
+          signIn: 'Войти',
+          signUp: 'Регистрация',
+          email: 'Электронная почта',
+          password: 'Пароль',
+          loading: 'Загрузка...',
+          welcomeBack: 'С возвращением',
+          createAccount: 'Создайте свой аккаунт',
+          alreadyHaveAccount: 'Уже есть аккаунт? Войти',
+          needAccount: 'Нужен аккаунт? Зарегистрироваться',
+          'Registration successful! Please check your email.': 'Регистрация прошла успешно! Пожалуйста, проверьте вашу электронную почту.',
         }
       }
     },

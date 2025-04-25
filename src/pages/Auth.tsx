@@ -44,6 +44,24 @@ const Auth = () => {
     }
   };
 
+  // Add translations for Auth page if they don't exist in i18n
+  const authTranslations = {
+    signIn: isSignUp ? "Sign Up" : "Sign In",
+    welcomeBack: isSignUp ? "Create your account" : "Welcome back",
+    email: "Email",
+    password: "Password",
+    loading: "Loading...",
+    alreadyHaveAccount: "Already have an account? Sign in",
+    needAccount: "Need an account? Sign up",
+  };
+
+  // Use proper translations or fallback to local values
+  const getTranslation = (key: string) => {
+    const translation = t(key);
+    // Check if the translation is the same as the key (meaning it wasn't translated)
+    return translation === key ? authTranslations[key as keyof typeof authTranslations] : translation;
+  };
+
   return (
     <div className="min-h-screen bg-[#D3E4FD1A]">
       <Header showBackButton={true} showTabs={false} showSettingsButton={false} />
@@ -51,16 +69,16 @@ const Auth = () => {
         <div className="max-w-md mx-auto space-y-6">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-2">
-              {isSignUp ? t("signUp") : t("signIn")}
+              {getTranslation(isSignUp ? "signUp" : "signIn")}
             </h1>
             <p className="text-muted-foreground">
-              {isSignUp ? t("createAccount") : t("welcomeBack")}
+              {getTranslation(isSignUp ? "createAccount" : "welcomeBack")}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">{t("email")}</Label>
+              <Label htmlFor="email">{getTranslation("email")}</Label>
               <Input
                 id="email"
                 type="email"
@@ -71,7 +89,7 @@ const Auth = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">{t("password")}</Label>
+              <Label htmlFor="password">{getTranslation("password")}</Label>
               <Input
                 id="password"
                 type="password"
@@ -83,10 +101,8 @@ const Auth = () => {
 
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading
-                ? t("loading")
-                : isSignUp
-                ? t("signUp")
-                : t("signIn")}
+                ? getTranslation("loading")
+                : getTranslation(isSignUp ? "signUp" : "signIn")}
             </Button>
           </form>
 
@@ -96,7 +112,7 @@ const Auth = () => {
               onClick={() => setIsSignUp(!isSignUp)}
               className="text-[#FF7F51]"
             >
-              {isSignUp ? t("alreadyHaveAccount") : t("needAccount")}
+              {getTranslation(isSignUp ? "alreadyHaveAccount" : "needAccount")}
             </Button>
           </div>
         </div>

@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/pagination";
 
 const Home = () => {
-  const { t, language } = useLanguage();
+  const { t, language, localizeContent } = useLanguage();
   const [popularDestinations, setPopularDestinations] = useState<TripPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -169,6 +169,9 @@ const Home = () => {
             <>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {popularDestinations.map((destination, index) => {
+                  // Apply localization to the destination to get translated name
+                  const localizedDestination = localizeContent(destination);
+                  
                   // Get the first place's first photo or use a default image
                   const firstPlacePhoto = destination.places?.[0]?.place?.photos?.[0];
                   const defaultImage = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800";
@@ -177,7 +180,7 @@ const Home = () => {
                     <DestinationCard
                       key={destination.id}
                       id={destination.id}
-                      name={destination.name}
+                      name={localizedDestination?.name || destination.name}
                       image={firstPlacePhoto || defaultImage}
                       delay={index}
                     />

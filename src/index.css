@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -69,7 +70,7 @@
 
 .nav-tabs-list::before {
   content: '';
-  @apply absolute bottom-0 left-0 w-[110px] h-0.5 bg-[#FF7F51]/30;
+  @apply absolute bottom-0 left-0 w-full h-0.5 bg-[#FF7F51]/30;
 }
 
 .nav-tab {
@@ -80,18 +81,21 @@
   @apply text-[#FF7F51];
 }
 
-/* Route tab active orange underline */
+/* Route and Plan tab underline */
 .nav-tabs-list::after {
   content: '';
-  @apply absolute bottom-0 left-[52px] w-[58px] h-0.5 bg-[#FF7F51];
+  @apply absolute bottom-0 left-0 h-0.5 bg-[#FF7F51] transition-all duration-300 ease-in-out;
+  width: 50%; /* Split equally */
   transform: translateX(0);
   opacity: 0;
-  transition: opacity 0.3s ease;
 }
 
-/* Show orange underline when route page is active */
+/* Show orange underline when route or plan page is active */
 :is([href="/route"]:hover ~ .nav-tabs-list::after), 
+:is([href*="/route"]:hover ~ .nav-tabs-list::after),
 .nav-tab:nth-child(2).active ~ .nav-tabs-list::after,
-[href="/route"].active ~ .nav-tabs-list::after {
+[href="/route"].active ~ .nav-tabs-list::after,
+[href*="/route"].active ~ .nav-tabs-list::after {
   opacity: 1;
+  transform: translateX(100%);
 }

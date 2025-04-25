@@ -1,4 +1,3 @@
-
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ChevronLeft, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,8 +21,8 @@ interface HeaderProps {
   showSettingsButton?: boolean;
   showTabs?: boolean;
   rightContent?: React.ReactNode;
-  tripId?: string; // New prop for trip ID
-  onRouteClick?: () => void; // New prop for route click handler
+  tripId?: string;
+  onRouteClick?: () => void;
 }
 
 const Header = ({
@@ -32,8 +31,8 @@ const Header = ({
   showSettingsButton = true,
   showTabs = true,
   rightContent,
-  tripId, // Add the new prop here
-  onRouteClick, // Add the new prop here
+  tripId,
+  onRouteClick,
 }: HeaderProps) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -41,15 +40,13 @@ const Header = ({
   const [showSettings, setShowSettings] = useState(false);
 
   const handleGoBack = () => {
-    navigate(-1); // Go back to the previous page in history
+    navigate(-1);
   };
 
-  // Modified to use the onRouteClick handler if provided
   const handleRouteNavigation = () => {
     if (onRouteClick) {
       onRouteClick();
     } else {
-      // Default navigation if no handler is provided
       navigate(tripId ? `/route/${tripId}` : '/route');
     }
   };
@@ -106,7 +103,10 @@ const Header = ({
           <div className="nav-tabs-list">
             <Link 
               to={tripId ? `/plan/${tripId}` : "/plan/11111111-1111-1111-1111-111111111111"} 
-              className="nav-tab"
+              className={cn(
+                "nav-tab",
+                location.pathname.includes("/plan") ? "active" : ""
+              )}
             >
               <Button
                 variant="link"
@@ -136,7 +136,6 @@ const Header = ({
         </div>
       )}
 
-      {/* Settings Dialog */}
       <Dialog open={showSettings} onOpenChange={setShowSettings}>
         <DialogContent>
           <DialogHeader>

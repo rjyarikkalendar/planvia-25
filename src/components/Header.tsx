@@ -108,30 +108,17 @@ const Header = ({
                 location.pathname.includes("/plan") ? "active" : ""
               )}
             >
-              <Button
-                variant="link"
-                className={cn(
-                  "px-0 font-medium no-underline hover:no-underline",
-                  location.pathname.includes("/plan") 
-                    ? "text-[#FF7F51]" 
-                    : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
-                )}
-              >
-                {t('plan')}
-              </Button>
+              {t('plan')}
             </Link>
-            <Button
-              variant="link"
+            <button
               onClick={handleRouteNavigation}
               className={cn(
-                "px-0 font-medium no-underline hover:no-underline",
-                location.pathname.includes("/route") 
-                  ? "text-[#FF7F51]" 
-                  : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
+                "nav-tab",
+                location.pathname.includes("/route") ? "active" : ""
               )}
             >
               {t('route')}
-            </Button>
+            </button>
           </div>
         </div>
       )}

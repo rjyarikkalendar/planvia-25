@@ -8,12 +8,13 @@ import RouteView from './pages/Route';
 import AiPlanner from './pages/AiPlanner';
 import { LanguageProvider } from './i18n';
 
-// Create QueryClient instance
+// Create QueryClient instance with better error handling
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5, // 5 minutes
       refetchOnWindowFocus: false,
+      retry: 1, // Retry failed requests once
     },
   },
 });

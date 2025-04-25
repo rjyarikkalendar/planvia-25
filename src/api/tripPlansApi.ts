@@ -1,4 +1,3 @@
-
 import { BaseApi } from './baseApi';
 import { TripPlanCreateRequest, TripPlanUpdateRequest, ApiResponse } from './types';
 import { TripPlan, MultilanguageData } from '@/hooks/useTripPlan';
@@ -40,14 +39,11 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
 
       console.log("Calling Edge Function with params:", Object.fromEntries(searchParams.entries()));
 
-      // Get the anon key from the supabase client
-      const supabaseAnonKey = supabase.auth.anon_key;
-
+      // Make the request without auth token since we made the function public
       const response = await fetch(
         `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/get-trip-plans?${searchParams.toString()}`,
         {
           headers: {
-            'Authorization': `Bearer ${supabaseAnonKey}`,
             'Content-Type': 'application/json',
           },
         }
@@ -101,7 +97,6 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
     }
   }
 
-  // Получение плана поездки с местами
   async getFullTripPlan(tripPlanId: string): Promise<ApiResponse<TripPlan>> {
     try {
       // Получаем информацию о плане
@@ -174,7 +169,6 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
     }
   }
 
-  // Удаление плана поездки
   async delete(id: string): Promise<ApiResponse<null>> {
     try {
       // Сначала удаляем связанные места из плана

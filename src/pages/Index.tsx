@@ -1,5 +1,6 @@
+
 import { motion } from "framer-motion";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { Play, Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,11 +19,17 @@ const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
 const Index = () => {
   const { tripId } = useParams();
+  const navigate = useNavigate();
   const currentTripId = tripId || DEMO_TRIP_ID;
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
   const queryClient = useQueryClient();
   const { t } = useLanguage();
   const localizedTripPlan = useLocalizedContent(tripPlan);
+
+  // Добавим функцию навигации на страницу маршрута с передачей ID
+  const handleRouteClick = () => {
+    navigate(`/route/${currentTripId}`, { state: { tripId: currentTripId } });
+  };
 
   const handleRunProcessPlace = async () => {
     try {
@@ -131,6 +138,9 @@ const Index = () => {
             <UpdatePlacesButton />
           </>
         }
+        // Передаем ID и обработчик для кнопки "Маршрут"
+        tripId={currentTripId}
+        onRouteClick={handleRouteClick}
       />
 
       <main className="container mx-auto px-4 py-6 space-y-6">

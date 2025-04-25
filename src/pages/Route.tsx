@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useLocation } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import RouteMap from "@/components/RouteMap";
@@ -16,7 +16,14 @@ const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 180px)']; // More space for header
 
 const RouteView = () => {
   const { tripId } = useParams();
-  const currentTripId = tripId || DEMO_TRIP_ID;
+  const location = useLocation();
+  
+  // Если ID не передан в URL, проверяем state из location (для переходов через Link)
+  const stateId = location.state?.tripId;
+  
+  // Приоритет: URL params > state > demo ID
+  const currentTripId = tripId || stateId || DEMO_TRIP_ID;
+  
   const [selectedDay, setSelectedDay] = useState(1);
   const [routeInfo, setRouteInfo] = useState<Array<{ distance: string; duration: string }>>([]);
   const [sheetHeightIndex, setSheetHeightIndex] = useState(0);
@@ -58,12 +65,19 @@ const RouteView = () => {
     setShowSheet(!showSheet);
   };
 
+  // Добавим логирование для отладки передачи ID
+  console.log("Route page - Current Trip ID:", currentTripId);
+  console.log("Route page - URL tripId:", tripId);
+  console.log("Route page - State tripId:", stateId);
+
   return (
     <div className="h-screen flex flex-col">
       <div className="sticky top-0 z-[2000]">
         <Header 
           title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}
           showTabs={true}
+          // Передаем tripId в Header для правильной навигации
+          tripId={currentTripId}
         />
       </div>
 

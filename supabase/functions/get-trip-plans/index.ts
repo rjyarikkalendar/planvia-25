@@ -31,6 +31,8 @@ serve(async (req) => {
       search: url.searchParams.get('search') || undefined
     };
 
+    console.log("Request params:", params);
+
     const offset = (params.page - 1) * params.limit;
 
     // Get Supabase connection details from environment
@@ -67,11 +69,14 @@ serve(async (req) => {
     query = query.range(offset, offset + params.limit - 1);
 
     // Execute query
-    const { data: trips, error: tripsError, count } = await query;
+    const { data: trips, error: tripsError } = await query;
 
     if (tripsError) {
+      console.error('Query error:', tripsError);
       throw tripsError;
     }
+
+    console.log(`Retrieved ${trips?.length || 0} trips`);
 
     // Get total count for pagination
     const { count: totalCount, error: countError } = await supabase
@@ -79,6 +84,7 @@ serve(async (req) => {
       .select('*', { count: 'exact', head: true });
 
     if (countError) {
+      console.error('Count error:', countError);
       throw countError;
     }
 

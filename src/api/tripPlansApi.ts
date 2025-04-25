@@ -30,7 +30,7 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
 
   async getPopularDestinations(params: PaginationParams = {}): Promise<ApiResponse<PaginatedResponse<TripPlan>>> {
     try {
-      // Формируем URL с параметрами
+      // Format URL with parameters
       const searchParams = new URLSearchParams();
       if (params.page) searchParams.append('page', params.page.toString());
       if (params.limit) searchParams.append('limit', params.limit.toString());
@@ -38,16 +38,29 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
       if (params.orderDirection) searchParams.append('orderDirection', params.orderDirection);
       if (params.search) searchParams.append('search', params.search);
 
+      console.log("Calling Edge Function with params:", Object.fromEntries(searchParams.entries()));
+
+      // Get the anon key from the supabase client
+      const supabaseAnonKey = supabase.auth.anon_key;
+
       const response = await fetch(
         `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/get-trip-plans?${searchParams.toString()}`,
         {
           headers: {
-            'Authorization': `Bearer ${process.env.SUPABASE_ANON_KEY}`,
+            'Authorization': `Bearer ${supabaseAnonKey}`,
+            'Content-Type': 'application/json',
           },
         }
       );
 
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Edge function error response:", errorText);
+        throw new Error(`Edge function returned ${response.status}: ${errorText}`);
+      }
+
       const result = await response.json();
+      console.log("Edge function response:", result);
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to fetch popular destinations');

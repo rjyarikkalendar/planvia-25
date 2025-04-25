@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -76,7 +75,6 @@ const RouteView = () => {
         <Header 
           title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}
           showTabs={true}
-          // Передаем tripId в Header для правильной навигации
           tripId={currentTripId}
         />
       </div>

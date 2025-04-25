@@ -1,4 +1,3 @@
-
 import { motion } from "framer-motion";
 import { useParams, useNavigate } from "react-router-dom";
 import { Play, Plus } from "lucide-react";
@@ -26,7 +25,6 @@ const Index = () => {
   const { t } = useLanguage();
   const localizedTripPlan = useLocalizedContent(tripPlan);
 
-  // Добавим функцию навигации на страницу маршрута с передачей ID
   const handleRouteClick = () => {
     navigate(`/route/${currentTripId}`, { state: { tripId: currentTripId } });
   };
@@ -92,7 +90,7 @@ const Index = () => {
       await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
       await refetch();
       
-      toast.success(t("День {day} успешно добавлен").replace("{day}", nextDayNumber.toString()));
+      toast.success(t("День {day} ��спешно добавлен").replace("{day}", nextDayNumber.toString()));
     } catch (e) {
       toast.error(t("Ошибка при добавлении дня: {message}").replace("{message}", e.message));
       console.error("Ошибка при добавлении дня:", e);
@@ -138,7 +136,6 @@ const Index = () => {
             <UpdatePlacesButton />
           </>
         }
-        // Передаем ID и обработчик для кнопки "Маршрут"
         tripId={currentTripId}
         onRouteClick={handleRouteClick}
       />

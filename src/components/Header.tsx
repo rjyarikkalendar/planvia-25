@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import Logo from "@/components/Logo";
 import { cn } from "@/lib/utils";
 import LanguageSelector from "@/components/LanguageSelector";
-import { useLanguage } from "@/i18n"; // Adjusted import path
+import { useLanguage } from "@/i18n"; 
 import { useState } from "react";
 import {
   Dialog,
@@ -22,6 +22,8 @@ interface HeaderProps {
   showSettingsButton?: boolean;
   showTabs?: boolean;
   rightContent?: React.ReactNode;
+  tripId?: string; // New prop for trip ID
+  onRouteClick?: () => void; // New prop for route click handler
 }
 
 const Header = ({
@@ -30,6 +32,8 @@ const Header = ({
   showSettingsButton = true,
   showTabs = true,
   rightContent,
+  tripId, // Add the new prop here
+  onRouteClick, // Add the new prop here
 }: HeaderProps) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -38,6 +42,16 @@ const Header = ({
 
   const handleGoBack = () => {
     navigate(-1); // Go back to the previous page in history
+  };
+
+  // Modified to use the onRouteClick handler if provided
+  const handleRouteNavigation = () => {
+    if (onRouteClick) {
+      onRouteClick();
+    } else {
+      // Default navigation if no handler is provided
+      navigate(tripId ? `/route/${tripId}` : '/route');
+    }
   };
 
   return (
@@ -91,7 +105,7 @@ const Header = ({
         <div className="container mx-auto px-4 pb-3">
           <div className="nav-tabs-list">
             <Link 
-              to="/plan/11111111-1111-1111-1111-111111111111" 
+              to={tripId ? `/plan/${tripId}` : "/plan/11111111-1111-1111-1111-111111111111"} 
               className="nav-tab"
             >
               <Button
@@ -106,22 +120,18 @@ const Header = ({
                 {t('plan')}
               </Button>
             </Link>
-            <Link 
-              to="/route" 
-              className="nav-tab"
+            <Button
+              variant="link"
+              onClick={handleRouteNavigation}
+              className={cn(
+                "px-0 font-medium no-underline hover:no-underline",
+                location.pathname.includes("/route") 
+                  ? "text-[#FF7F51]" 
+                  : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
+              )}
             >
-              <Button
-                variant="link"
-                className={cn(
-                  "px-0 font-medium no-underline hover:no-underline",
-                  location.pathname === "/route" 
-                    ? "text-[#FF7F51]" 
-                    : "text-[#FF7F51]/30 hover:text-[#FF7F51]/50"
-                )}
-              >
-                {t('route')}
-              </Button>
-            </Link>
+              {t('route')}
+            </Button>
           </div>
         </div>
       )}

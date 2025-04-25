@@ -1,4 +1,3 @@
-
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
@@ -11,11 +10,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// DashScope Qwen model options
-const qwenModelOptions = {
-  model: "qwen2.5-max-plus",
-  endpoint: "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation",
-};
+// DashScope API configuration
+const API_VERSION = "v1";
+const BASE_URL = "https://dashscope.aliyuncs.com";
+const MODEL = "qwen2.5-max-plus";
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -77,7 +75,7 @@ Format the response in a well-structured, easy-to-read format with clear section
 `;
 }
 
-// Call DashScope Qwen API
+// Call DashScope Qwen API with improved error handling based on official docs
 async function callDashScope(prompt: string) {
   if (!DASHSCOPE_API_KEY) {
     throw new Error("DASHSCOPE_API_KEY is not configured");
@@ -86,14 +84,17 @@ async function callDashScope(prompt: string) {
   console.log("Calling DashScope API with prompt:", prompt.substring(0, 100) + "...");
   
   try {
-    const response = await fetch(qwenModelOptions.endpoint, {
+    const endpoint = `${BASE_URL}/api/${API_VERSION}/services/aigc/text-generation/generation`;
+    
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${DASHSCOPE_API_KEY}`,
+        "X-DashScope-Client": "web", // Added as per docs
       },
       body: JSON.stringify({
-        model: qwenModelOptions.model,
+        model: MODEL,
         input: {
           messages: [
             {
@@ -110,6 +111,9 @@ async function callDashScope(prompt: string) {
           max_tokens: 4000,
           temperature: 0.7,
           top_p: 0.8,
+          result_format: "message", // Added as per docs
+          enable_search: true, // Added as per docs for better context
+          incremental_output: false // We want complete responses
         }
       }),
     });
@@ -117,20 +121,31 @@ async function callDashScope(prompt: string) {
     if (!response.ok) {
       const error = await response.text();
       console.error("DashScope API error:", error);
-      throw new Error(`DashScope API returned ${response.status}: ${error}`);
+      
+      // Parse error response according to docs
+      try {
+        const errorData = JSON.parse(error);
+        throw new Error(`DashScope API error: ${errorData.code} - ${errorData.message}`);
+      } catch {
+        throw new Error(`DashScope API returned ${response.status}: ${error}`);
+      }
     }
 
     const data = await response.json();
     console.log("DashScope response received");
     
+    // Validate response format according to docs
+    if (!data.output?.choices?.[0]?.message?.content) {
+      throw new Error("Invalid response format from DashScope API");
+    }
+    
     return {
       success: true,
       content: data.output.choices[0].message.content,
-      model: "qwen2.5-max-plus",
+      model: MODEL,
     };
   } catch (error) {
     console.error("Error calling DashScope API:", error);
     throw error;
   }
 }
-

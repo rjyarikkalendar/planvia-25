@@ -1,3 +1,4 @@
+
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
@@ -50,38 +51,103 @@ serve(async (req) => {
 
 // Format the trip planning prompt based on filters
 function formatTripPlanningPrompt(filters: any) {
-  const destinations = filters.destinations?.join(", ") || "any";
-  const activities = filters.activities?.join(", ") || "any";
-  const duration = filters.duration?.join(", ") || "any";
-  const budget = filters.budget?.join(", ") || "any";
+  const destinations = filters.destinations?.join(", ") || "любое интересное место";
+  const activities = filters.activities?.join(", ") || "различные";
+  const duration = getDurationInDays(filters.duration?.[0] || "week");
+  const budget = filters.budget?.join(", ") || "средний";
 
   return `
-Create a detailed travel plan with the following preferences:
-- Destinations: ${destinations}
-- Activities: ${activities}
-- Trip duration: ${duration}
-- Budget level: ${budget}
+Составь план поездки в "${destinations}". В план поездки нужно включить интересные достопримечательности и активности по темам: ${activities}. 
 
-Please provide a comprehensive travel plan including:
-1. An introduction with a brief overview of the trip
-2. Day-by-day itinerary with activities, attractions, and estimated times
-3. Recommended accommodations
-4. Transportation recommendations between locations
-5. Estimated budget breakdown
-6. Practical tips for the destination(s)
-7. Must-try local foods and drinks
+Требования:
+- По 2-4 активности в день, чтобы можно было посетить их все за один день
+- Добавлять ресторан или кафе в день как одну из активностей
+- Всего дней в плане: ${duration}
+- Активности основывать на бюджете: ${budget}
 
-Format the response in a well-structured, easy-to-read format with clear sections and headings.
+ОБЯЗАТЕЛЬНО отвечай ТОЛЬКО в JSON формате, без дополнительного текста. Используй точно эту структуру:
+
+{
+  "image": ["url1", "url2"],
+  "type": "plan",
+  "multilingual": {
+    "ru": {
+      "title": "Название плана поездки",
+      "description": "Краткое описание поездки"
+    },
+    "en": {
+      "title": "Trip plan title",
+      "description": "Brief trip description"
+    },
+    "es": {
+      "title": "Título del plan de viaje",
+      "description": "Breve descripción del viaje"
+    }
+  },
+  "data": [
+    {
+      "day": 1,
+      "places": [
+        {
+          "google_place_id": "место_id_если_известно",
+          "name": "Название места",
+          "address": "Адрес места",
+          "latitude": 0,
+          "longitude": 0,
+          "phone": "телефон",
+          "website": "сайт",
+          "rating": 4.5,
+          "types": ["tourist_attraction", "restaurant"],
+          "photos": ["фото_url"],
+          "description": "Описание места",
+          "place_details": {},
+          "multilingual": {
+            "ru": {
+              "title": "Название на русском",
+              "description": "Описание на русском"
+            },
+            "en": {
+              "title": "Name in English",
+              "description": "Description in English"
+            },
+            "es": {
+              "title": "Nombre en español",
+              "description": "Descripción en español"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+
+Убедись, что JSON валидный и содержит все необходимые поля. Для каждого дня создай отдельный объект с номером дня и списком мест.
 `;
 }
 
-// Call DashScope Qwen API with improved error handling based on official docs
+// Convert duration filter to number of days
+function getDurationInDays(duration: string): number {
+  switch (duration) {
+    case "weekend":
+      return 2;
+    case "week":
+      return 7;
+    case "twoweeks":
+      return 14;
+    case "month":
+      return 30;
+    default:
+      return 7;
+  }
+}
+
+// Call DashScope Qwen API with improved error handling
 async function callDashScope(prompt: string) {
   if (!DASHSCOPE_API_KEY) {
     throw new Error("DASHSCOPE_API_KEY is not configured");
   }
 
-  console.log("Calling DashScope API with prompt:", prompt.substring(0, 100) + "...");
+  console.log("Calling DashScope API with prompt:", prompt.substring(0, 200) + "...");
   
   try {
     const endpoint = `${BASE_URL}/api/${API_VERSION}/services/aigc/text-generation/generation`;
@@ -91,7 +157,7 @@ async function callDashScope(prompt: string) {
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${DASHSCOPE_API_KEY}`,
-        "X-DashScope-Client": "web", // Added as per docs
+        "X-DashScope-Client": "web",
       },
       body: JSON.stringify({
         model: MODEL,
@@ -99,7 +165,7 @@ async function callDashScope(prompt: string) {
           messages: [
             {
               role: "system",
-              content: "You are a professional travel planner who creates detailed and personalized travel itineraries."
+              content: "Ты профессиональный планировщик путешествий. Отвечай ТОЛЬКО в валидном JSON формате, без дополнительного текста."
             },
             {
               role: "user", 
@@ -109,11 +175,11 @@ async function callDashScope(prompt: string) {
         },
         parameters: {
           max_tokens: 4000,
-          temperature: 0.7,
+          temperature: 0.3,
           top_p: 0.8,
-          result_format: "message", // Added as per docs
-          enable_search: true, // Added as per docs for better context
-          incremental_output: false // We want complete responses
+          result_format: "message",
+          enable_search: true,
+          incremental_output: false
         }
       }),
     });
@@ -122,7 +188,6 @@ async function callDashScope(prompt: string) {
       const error = await response.text();
       console.error("DashScope API error:", error);
       
-      // Parse error response according to docs
       try {
         const errorData = JSON.parse(error);
         throw new Error(`DashScope API error: ${errorData.code} - ${errorData.message}`);
@@ -134,16 +199,28 @@ async function callDashScope(prompt: string) {
     const data = await response.json();
     console.log("DashScope response received");
     
-    // Validate response format according to docs
     if (!data.output?.choices?.[0]?.message?.content) {
       throw new Error("Invalid response format from DashScope API");
     }
     
-    return {
-      success: true,
-      content: data.output.choices[0].message.content,
-      model: MODEL,
-    };
+    const content = data.output.choices[0].message.content;
+    
+    // Try to parse JSON response
+    try {
+      const jsonResponse = JSON.parse(content);
+      return {
+        success: true,
+        content: jsonResponse,
+        model: MODEL,
+      };
+    } catch (parseError) {
+      console.error("Failed to parse JSON response:", parseError);
+      return {
+        success: true,
+        content: content, // Return raw content if JSON parsing fails
+        model: MODEL,
+      };
+    }
   } catch (error) {
     console.error("Error calling DashScope API:", error);
     throw error;

@@ -64,9 +64,8 @@ const AiPlanner = () => {
   });
   
   const [isGenerating, setIsGenerating] = useState(false);
-  const [aiResponse, setAiResponse] = useState<string | null>(null);
+  const [aiResponse, setAiResponse] = useState<any>(null);
   const [selectedModel, setSelectedModel] = useState<'openai' | 'dashscope'>('dashscope');
-  const [showModelSelector, setShowModelSelector] = useState(false);
 
   const handleFilterClick = (category: keyof TripFilters, filterId: string) => {
     setSelectedFilters((prev) => {
@@ -117,14 +116,66 @@ const AiPlanner = () => {
     }
   };
 
-  // Function to format AI response with proper line breaks and styling
-  const formatResponse = (text: string) => {
-    return { __html: text
-      .replace(/\n\n/g, '<br/><br/>') 
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/# (.*?)\n/g, '<h2 class="text-xl font-bold mt-4 mb-2">$1</h2>') 
-      .replace(/## (.*?)\n/g, '<h3 class="text-lg font-semibold mt-3 mb-1">$1</h3>')
-    };
+  // Function to render structured trip plan
+  const renderStructuredPlan = (planData: any) => {
+    if (aiTripPlannerService.isStructuredTripPlan(planData)) {
+      const plan = planData;
+      const currentLang = language as 'ru' | 'en' | 'es';
+      
+      return (
+        <div className="space-y-6">
+          <div className="text-center">
+            <h3 className="text-2xl font-bold mb-2">
+              {plan.multilingual[currentLang]?.title || plan.multilingual.en.title}
+            </h3>
+            <p className="text-gray-600">
+              {plan.multilingual[currentLang]?.description || plan.multilingual.en.description}
+            </p>
+          </div>
+          
+          {plan.data.map((day) => (
+            <div key={day.day} className="border-l-4 border-[#FF7F51] pl-4">
+              <h4 className="text-lg font-semibold mb-3">
+                {language === 'ru' && `День ${day.day}`}
+                {language === 'en' && `Day ${day.day}`}
+                {language === 'es' && `Día ${day.day}`}
+              </h4>
+              
+              <div className="space-y-3">
+                {day.places.map((place, index) => (
+                  <div key={index} className="bg-gray-50 p-3 rounded-lg">
+                    <h5 className="font-medium text-[#FF7F51]">
+                      {place.multilingual?.[currentLang]?.title || place.name}
+                    </h5>
+                    <p className="text-sm text-gray-600 mt-1">
+                      {place.multilingual?.[currentLang]?.description || place.description}
+                    </p>
+                    {place.address && (
+                      <p className="text-xs text-gray-500 mt-1">📍 {place.address}</p>
+                    )}
+                    {place.rating && (
+                      <p className="text-xs text-gray-500">⭐ {place.rating}/5</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    
+    // Fallback for text responses
+    return (
+      <div 
+        className="prose prose-slate max-w-none" 
+        dangerouslySetInnerHTML={{ 
+          __html: typeof planData === 'string' 
+            ? planData.replace(/\n\n/g, '<br/><br/>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            : JSON.stringify(planData, null, 2)
+        }}
+      />
+    );
   };
 
   return (
@@ -230,10 +281,7 @@ const AiPlanner = () => {
                     {t("savePlan")}
                   </Button>
                 </div>
-                <div 
-                  className="prose prose-slate max-w-none" 
-                  dangerouslySetInnerHTML={formatResponse(aiResponse)}
-                />
+                {renderStructuredPlan(aiResponse)}
               </CardContent>
             </Card>
           ) : !isGenerating && (

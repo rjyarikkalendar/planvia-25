@@ -10,9 +10,63 @@ export interface TripFilters {
 
 export interface TripPlanResponse {
   success: boolean;
-  content?: string;
+  content?: any; // Can be JSON object or string
   model?: string;
   error?: string;
+}
+
+export interface TripPlanPlace {
+  google_place_id?: string;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  phone?: string;
+  website?: string;
+  rating?: number;
+  types: string[];
+  photos?: string[];
+  description: string;
+  place_details?: any;
+  multilingual: {
+    ru: {
+      title: string;
+      description: string;
+    };
+    en: {
+      title: string;
+      description: string;
+    };
+    es: {
+      title: string;
+      description: string;
+    };
+  };
+}
+
+export interface TripPlanDay {
+  day: number;
+  places: TripPlanPlace[];
+}
+
+export interface TripPlanData {
+  image: string[];
+  type: "plan";
+  multilingual: {
+    ru: {
+      title: string;
+      description: string;
+    };
+    en: {
+      title: string;
+      description: string;
+    };
+    es: {
+      title: string;
+      description: string;
+    };
+  };
+  data: TripPlanDay[];
 }
 
 export const aiTripPlannerService = {
@@ -40,5 +94,17 @@ export const aiTripPlannerService = {
         error: error.message || 'An unexpected error occurred'
       };
     }
+  },
+
+  // Helper function to validate if response is structured trip plan
+  isStructuredTripPlan: (content: any): content is TripPlanData => {
+    return (
+      content &&
+      typeof content === 'object' &&
+      content.type === 'plan' &&
+      content.data &&
+      Array.isArray(content.data) &&
+      content.multilingual
+    );
   }
 };

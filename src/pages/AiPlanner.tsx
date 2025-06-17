@@ -199,7 +199,7 @@ const AiPlanner = () => {
                 
                 <Drawer>
                   <DrawerTrigger asChild>
-                    <Button variant="outline" size="sm" onClick={() => setShowModelSelector(true)}>
+                    <Button variant="outline" size="sm">
                       {selectedModel === 'dashscope' ? 'Qwen 2.5 Max-Plus' : 'GPT-4o'}
                     </Button>
                   </DrawerTrigger>

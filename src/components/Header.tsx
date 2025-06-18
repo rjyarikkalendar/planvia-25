@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ChevronLeft, LogIn } from "lucide-react";
@@ -7,7 +8,6 @@ import { cn } from "@/lib/utils";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/i18n"; 
 import { supabase } from "@/integrations/supabase/client";
-import { useState, useEffect } from "react";
 
 interface HeaderProps {
   title?: string;

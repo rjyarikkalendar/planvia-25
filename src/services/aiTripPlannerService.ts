@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 
 export interface TripFilters {
@@ -9,10 +10,10 @@ export interface TripFilters {
 
 export interface TripPlanResponse {
   success: boolean;
-  content?: any; // Can be JSON object or string
+  content?: any;
   model?: string;
   error?: string;
-  tripPlanId?: string; // Added tripPlanId field
+  tripPlanId?: string;
 }
 
 export interface TripPlanPlace {
@@ -69,6 +70,22 @@ export interface TripPlanData {
   data: TripPlanDay[];
 }
 
+// Helper function to format destinations for the prompt
+const formatDestinationsForPrompt = (destinations: string[]): string => {
+  if (!destinations || destinations.length === 0) {
+    return "любое интересное место";
+  }
+  
+  return destinations.map(dest => {
+    // Check if it's a city,country format
+    if (dest.includes(',')) {
+      const [city, country] = dest.split(',').map(s => s.trim());
+      return `${city} (${country})`;
+    }
+    return dest;
+  }).join(", ");
+};
+
 export const aiTripPlannerService = {
   generateTripPlan: async (
     filters: TripFilters,
@@ -77,8 +94,14 @@ export const aiTripPlannerService = {
     try {
       console.log("Calling AI Trip Planner with filters:", filters);
       
+      // Format destinations properly for the prompt
+      const formattedFilters = {
+        ...filters,
+        destinations: filters.destinations ? formatDestinationsForPrompt(filters.destinations) : undefined
+      };
+      
       const { data, error } = await supabase.functions.invoke("ai-trip-planner", {
-        body: { filters, aiModel }
+        body: { filters: formattedFilters, aiModel }
       });
 
       if (error) {

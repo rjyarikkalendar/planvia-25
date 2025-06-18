@@ -173,7 +173,11 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
 
 // Format the trip planning prompt based on filters
 function formatTripPlanningPrompt(filters: any) {
-  const destinations = filters.destinations?.join(", ") || "любое интересное место";
+  // Handle destinations - can be formatted strings now
+  const destinations = typeof filters.destinations === 'string' 
+    ? filters.destinations 
+    : (filters.destinations?.join(", ") || "любое интересное место");
+    
   const activities = filters.activities?.join(", ") || "различные";
   const duration = getDurationInDays(filters.duration?.[0] || "week");
   const budget = filters.budget?.join(", ") || "средний";
@@ -234,7 +238,7 @@ function formatTripPlanningPrompt(filters: any) {
             },
             "es": {
               "title": "Nombre en español",
-              "description": "Descripción en español"
+              "descripción": "Descripción en español"
             }
           }
         }

@@ -13,19 +13,10 @@ import { Loader2, Save } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
+import { DestinationSelector } from "@/components/DestinationSelector";
 
-// Filter categories and options
+// Filter categories and options (без destinations)
 const filterCategories = [
-  {
-    id: "destinations",
-    options: [
-      { id: "europe", label: { en: "Europe", es: "Europa", ru: "Европа" } },
-      { id: "asia", label: { en: "Asia", es: "Asia", ru: "Азия" } },
-      { id: "americas", label: { en: "Americas", es: "Américas", ru: "Америка" } },
-      { id: "africa", label: { en: "Africa", es: "África", ru: "Африка" } },
-      { id: "oceania", label: { en: "Oceania", es: "Oceanía", ru: "Океания" } },
-    ],
-  },
   {
     id: "activities",
     options: [
@@ -87,7 +78,14 @@ const AiPlanner = () => {
     });
   };
 
-  const currentCategory = filterCategories.find((cat) => cat.id === selectedTab) || filterCategories[0];
+  const handleDestinationChange = (destinations: string[]) => {
+    setSelectedFilters(prev => ({
+      ...prev,
+      destinations
+    }));
+  };
+
+  const currentCategory = filterCategories.find((cat) => cat.id === selectedTab);
 
   const handleGeneratePlan = async () => {
     try {
@@ -110,9 +108,13 @@ const AiPlanner = () => {
         
         // If we have a tripPlanId, navigate to the created plan
         if (response.tripPlanId) {
-          toast.success(t("Переходим к созданному плану..."));
+          toast.success(
+            language === 'ru' ? "Переходим к созданному плану..." :
+            language === 'es' ? "Navegando al plan creado..." :
+            "Navigating to created plan..."
+          );
           setTimeout(() => {
-            navigate(`/${response.tripPlanId}`);
+            navigate(`/plan/${response.tripPlanId}`);
           }, 1500);
         }
       } else {
@@ -237,6 +239,9 @@ const AiPlanner = () => {
               
               <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
                 <TabsList className="grid grid-cols-4 mb-6">
+                  <TabsTrigger value="destinations" className="text-sm">
+                    {t("destinations")}
+                  </TabsTrigger>
                   {filterCategories.map((category) => (
                     <TabsTrigger key={category.id} value={category.id} className="text-sm">
                       {t(category.id)}
@@ -245,22 +250,29 @@ const AiPlanner = () => {
                 </TabsList>
               </Tabs>
               
-              <div className="flex flex-wrap gap-2">
-                {currentCategory.options.map((option) => (
-                  <Button
-                    key={option.id}
-                    variant={selectedFilters[selectedTab as keyof TripFilters]?.includes(option.id) ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => handleFilterClick(selectedTab as keyof TripFilters, option.id)}
-                    className={selectedFilters[selectedTab as keyof TripFilters]?.includes(option.id) 
-                      ? "bg-[#FF7F51] hover:bg-[#FF7F51]/90" 
-                      : ""
-                    }
-                  >
-                    {option.label[language]}
-                  </Button>
-                ))}
-              </div>
+              {selectedTab === "destinations" ? (
+                <DestinationSelector 
+                  selectedDestinations={selectedFilters.destinations || []}
+                  onDestinationChange={handleDestinationChange}
+                />
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {currentCategory?.options.map((option) => (
+                    <Button
+                      key={option.id}
+                      variant={selectedFilters[selectedTab as keyof TripFilters]?.includes(option.id) ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => handleFilterClick(selectedTab as keyof TripFilters, option.id)}
+                      className={selectedFilters[selectedTab as keyof TripFilters]?.includes(option.id) 
+                        ? "bg-[#FF7F51] hover:bg-[#FF7F51]/90" 
+                        : ""
+                      }
+                    >
+                      {option.label[language]}
+                    </Button>
+                  ))}
+                </div>
+              )}
 
               <div className="mt-6">
                 <Button 

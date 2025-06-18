@@ -23,15 +23,19 @@ vi.mock('@/integrations/supabase/client', () => ({
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
   useParams: () => ({ id: 'test-id' }),
-  Link: ({ children, to }: any) => <a href={to}>{children}</a>
+  Link: ({ children, to, ...props }: { children: React.ReactNode; to: string; [key: string]: any }) => 
+    React.createElement('a', { href: to, ...props }, children)
 }));
 
 // Mock framer-motion
 vi.mock('framer-motion', () => ({
   motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-    h1: ({ children, ...props }: any) => <h1 {...props}>{children}</h1>,
-    p: ({ children, ...props }: any) => <p {...props}>{children}</p>
+    div: ({ children, ...props }: { children: React.ReactNode; [key: string]: any }) => 
+      React.createElement('div', props, children),
+    h1: ({ children, ...props }: { children: React.ReactNode; [key: string]: any }) => 
+      React.createElement('h1', props, children),
+    p: ({ children, ...props }: { children: React.ReactNode; [key: string]: any }) => 
+      React.createElement('p', props, children)
   }
 }));
 
@@ -43,3 +47,9 @@ vi.mock('sonner', () => ({
     warning: vi.fn()
   }
 }));
+
+// Add React import for global use
+import React from 'react';
+declare global {
+  const React: typeof import('react');
+}

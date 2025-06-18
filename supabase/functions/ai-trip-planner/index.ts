@@ -1,4 +1,3 @@
-
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
@@ -14,10 +13,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// DashScope API configuration
-const API_VERSION = "v1";
-const BASE_URL = "https://dashscope.aliyuncs.com";
-const MODEL = "qwen2.5-max-plus";
+// DashScope API configuration - updated to international endpoint
+const BASE_URL = "https://dashscope-intl.aliyuncs.com";
+const MODEL = "qwen-plus";
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -267,7 +265,7 @@ function getDurationInDays(duration: string): number {
   }
 }
 
-// Call DashScope Qwen API with improved error handling
+// Call DashScope API with updated configuration
 async function callDashScope(prompt: string) {
   if (!DASHSCOPE_API_KEY) {
     throw new Error("DASHSCOPE_API_KEY is not configured");
@@ -276,37 +274,26 @@ async function callDashScope(prompt: string) {
   console.log("Calling DashScope API with prompt:", prompt.substring(0, 200) + "...");
   
   try {
-    const endpoint = `${BASE_URL}/api/${API_VERSION}/services/aigc/text-generation/generation`;
+    const endpoint = `${BASE_URL}/compatible-mode/v1/chat/completions`;
     
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${DASHSCOPE_API_KEY}`,
-        "X-DashScope-Client": "web",
       },
       body: JSON.stringify({
         model: MODEL,
-        input: {
-          messages: [
-            {
-              role: "system",
-              content: "Ты профессиональный планировщик путешествий. Отвечай ТОЛЬКО в валидном JSON формате, без дополнительного текста."
-            },
-            {
-              role: "user", 
-              content: prompt
-            }
-          ]
-        },
-        parameters: {
-          max_tokens: 4000,
-          temperature: 0.3,
-          top_p: 0.8,
-          result_format: "message",
-          enable_search: true,
-          incremental_output: false
-        }
+        messages: [
+          {
+            role: "system",
+            content: "You are the world's leading travel planning specialist. You have extensive knowledge of every destination on Earth, knowing the best places to visit, hidden gems, local favorites, and optimal itineraries for each city and region. Your expertise is unmatched in creating personalized travel experiences. You always respond with perfectly structured JSON travel plans that provide comprehensive and actionable itineraries."
+          },
+          {
+            role: "user", 
+            content: prompt
+          }
+        ]
       }),
     });
 
@@ -325,11 +312,11 @@ async function callDashScope(prompt: string) {
     const data = await response.json();
     console.log("DashScope response received");
     
-    if (!data.output?.choices?.[0]?.message?.content) {
+    if (!data.choices?.[0]?.message?.content) {
       throw new Error("Invalid response format from DashScope API");
     }
     
-    const content = data.output.choices[0].message.content;
+    const content = data.choices[0].message.content;
     
     // Try to parse JSON response
     try {

@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export interface TripFilters {
@@ -13,6 +12,7 @@ export interface TripPlanResponse {
   content?: any; // Can be JSON object or string
   model?: string;
   error?: string;
+  tripPlanId?: string; // Added tripPlanId field
 }
 
 export interface TripPlanPlace {

@@ -1,5 +1,7 @@
+
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n";
@@ -55,6 +57,7 @@ const filterCategories = [
 
 const AiPlanner = () => {
   const { t, language } = useLanguage();
+  const navigate = useNavigate();
   const [selectedTab, setSelectedTab] = useState("destinations");
   const [selectedFilters, setSelectedFilters] = useState<TripFilters>({
     destinations: [],
@@ -104,6 +107,14 @@ const AiPlanner = () => {
       if (response.success && response.content) {
         setAiResponse(response.content);
         toast.success(t("planGenerated"));
+        
+        // If we have a tripPlanId, navigate to the created plan
+        if (response.tripPlanId) {
+          toast.success(t("Переходим к созданному плану..."));
+          setTimeout(() => {
+            navigate(`/${response.tripPlanId}`);
+          }, 1500);
+        }
       } else {
         toast.error(response.error || t("errorGenerating"));
         console.error("Error generating plan:", response.error);

@@ -1,9 +1,12 @@
 
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
 
 // API keys from environment variables
 const DASHSCOPE_API_KEY = Deno.env.get("DASHSCOPE_API_KEY");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
 // CORS headers
 const corsHeaders = {
@@ -32,9 +35,23 @@ serve(async (req) => {
     const prompt = formatTripPlanningPrompt(filters);
     
     // Call DashScope API
-    const response = await callDashScope(prompt);
+    const aiResponse = await callDashScope(prompt);
 
-    return new Response(JSON.stringify(response), {
+    if (!aiResponse.success) {
+      return new Response(JSON.stringify(aiResponse), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Save the trip plan to database
+    const savedTripPlan = await saveTripPlanToDatabase(aiResponse.content);
+
+    return new Response(JSON.stringify({
+      success: true,
+      content: aiResponse.content,
+      tripPlanId: savedTripPlan.tripPlanId,
+      model: aiResponse.model,
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
@@ -48,6 +65,111 @@ serve(async (req) => {
     );
   }
 });
+
+// Save trip plan and places to database
+async function saveTripPlanToDatabase(tripPlanData: any) {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error("Supabase configuration is missing");
+  }
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+  try {
+    // Create trip plan
+    const { data: tripPlan, error: tripPlanError } = await supabase
+      .from('trip_plans')
+      .insert({
+        name: tripPlanData.multilingual?.ru?.title || 'AI Generated Trip Plan',
+        description: tripPlanData.multilingual?.ru?.description || '',
+        multilingual: tripPlanData.multilingual,
+        photos: tripPlanData.image || []
+      })
+      .select()
+      .single();
+
+    if (tripPlanError) {
+      console.error("Error creating trip plan:", tripPlanError);
+      throw new Error(`Failed to create trip plan: ${tripPlanError.message}`);
+    }
+
+    console.log("Created trip plan:", tripPlan.id);
+
+    // Process each day and its places
+    for (const dayData of tripPlanData.data || []) {
+      for (let placeIndex = 0; placeIndex < dayData.places.length; placeIndex++) {
+        const placeData = dayData.places[placeIndex];
+        
+        // First, check if place already exists by name and address
+        let { data: existingPlace } = await supabase
+          .from('places')
+          .select('id')
+          .eq('name', placeData.name)
+          .eq('address', placeData.address || '')
+          .single();
+
+        let placeId;
+
+        if (existingPlace) {
+          placeId = existingPlace.id;
+          console.log("Using existing place:", placeId);
+        } else {
+          // Create new place
+          const { data: newPlace, error: placeError } = await supabase
+            .from('places')
+            .insert({
+              google_place_id: placeData.google_place_id || null,
+              name: placeData.name,
+              address: placeData.address || '',
+              latitude: placeData.latitude || null,
+              longitude: placeData.longitude || null,
+              phone: placeData.phone || null,
+              website: placeData.website || null,
+              rating: placeData.rating || null,
+              types: placeData.types || [],
+              photos: placeData.photos || [],
+              description: placeData.description || '',
+              place_details: placeData.place_details || {},
+              multilingual: placeData.multilingual || null
+            })
+            .select()
+            .single();
+
+          if (placeError) {
+            console.error("Error creating place:", placeError);
+            throw new Error(`Failed to create place: ${placeError.message}`);
+          }
+
+          placeId = newPlace.id;
+          console.log("Created new place:", placeId);
+        }
+
+        // Link place to trip plan
+        const { error: linkError } = await supabase
+          .from('trip_plan_places')
+          .insert({
+            trip_plan_id: tripPlan.id,
+            place_id: placeId,
+            day_number: dayData.day,
+            order_number: placeIndex + 1
+          });
+
+        if (linkError) {
+          console.error("Error linking place to trip plan:", linkError);
+          throw new Error(`Failed to link place to trip plan: ${linkError.message}`);
+        }
+      }
+    }
+
+    return {
+      tripPlanId: tripPlan.id,
+      success: true
+    };
+
+  } catch (error) {
+    console.error("Database operation failed:", error);
+    throw error;
+  }
+}
 
 // Format the trip planning prompt based on filters
 function formatTripPlanningPrompt(filters: any) {

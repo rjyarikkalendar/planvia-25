@@ -1,6 +1,6 @@
 
 import { vi } from 'vitest';
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 
 // Mock Supabase client
 vi.mock('@/integrations/supabase/client', () => ({
@@ -48,8 +48,10 @@ vi.mock('sonner', () => ({
   }
 }));
 
-// Add React import for global use
+// Mock i18n
+vi.mock('@/i18n', () => ({
+  useLanguage: () => ({ language: 'en', t: (key: string) => key })
+}));
+
+// Add React import for global use in tests
 import React from 'react';
-declare global {
-  const React: typeof import('react');
-}

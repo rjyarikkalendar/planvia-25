@@ -14,7 +14,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// DashScope API configuration - updated to international endpoint
+// DashScope API configuration
 const BASE_URL = "https://dashscope-intl.aliyuncs.com";
 const MODEL = "qwen-plus";
 
@@ -27,23 +27,30 @@ serve(async (req) => {
   try {
     const { filters } = await req.json();
     
-    // Log the received filters for debugging
-    console.log("Received trip filters:", filters);
+    console.log("Received trip filters:", JSON.stringify(filters, null, 2));
 
     // Format the prompt based on the filters
     const prompt = formatTripPlanningPrompt(filters);
+    console.log("Generated prompt:", prompt.substring(0, 500) + "...");
     
     // Call DashScope API
     const aiResponse = await callDashScope(prompt);
+    console.log("AI Response success:", aiResponse.success);
 
     if (!aiResponse.success) {
+      console.error("AI response failed:", aiResponse.error);
       return new Response(JSON.stringify(aiResponse), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400,
       });
     }
 
+    console.log("AI content type:", typeof aiResponse.content);
+    console.log("AI content preview:", JSON.stringify(aiResponse.content).substring(0, 200) + "...");
+
     // Save the trip plan to database
     const savedTripPlan = await saveTripPlanToDatabase(aiResponse.content);
+    console.log("Trip plan saved with ID:", savedTripPlan.tripPlanId);
 
     return new Response(JSON.stringify({
       success: true,
@@ -55,8 +62,13 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("Error in AI trip planner function:", error);
+    console.error("Error stack:", error.stack);
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ 
+        success: false, 
+        error: error.message,
+        details: error.stack 
+      }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -65,7 +77,7 @@ serve(async (req) => {
   }
 });
 
-// Save trip plan and places to database
+// Save trip plan and places to database with better error handling
 async function saveTripPlanToDatabase(tripPlanData: any) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error("Supabase configuration is missing");
@@ -74,15 +86,34 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   try {
-    // Create trip plan
+    console.log("Starting database save process...");
+    
+    // Validate trip plan data structure
+    if (!tripPlanData || typeof tripPlanData !== 'object') {
+      throw new Error("Invalid trip plan data structure");
+    }
+
+    if (!tripPlanData.data || !Array.isArray(tripPlanData.data)) {
+      throw new Error("Trip plan data array is missing or invalid");
+    }
+
+    // Create trip plan with safe fallbacks
+    const tripPlanInsert = {
+      name: tripPlanData.multilingual?.ru?.title || 
+             tripPlanData.multilingual?.en?.title || 
+             'AI Generated Trip Plan',
+      description: tripPlanData.multilingual?.ru?.description || 
+                  tripPlanData.multilingual?.en?.description || 
+                  '',
+      multilingual: tripPlanData.multilingual || null,
+      photos: Array.isArray(tripPlanData.image) ? tripPlanData.image : []
+    };
+
+    console.log("Inserting trip plan:", JSON.stringify(tripPlanInsert, null, 2));
+
     const { data: tripPlan, error: tripPlanError } = await supabase
       .from('trip_plans')
-      .insert({
-        name: tripPlanData.multilingual?.ru?.title || 'AI Generated Trip Plan',
-        description: tripPlanData.multilingual?.ru?.description || '',
-        multilingual: tripPlanData.multilingual,
-        photos: tripPlanData.image || []
-      })
+      .insert(tripPlanInsert)
       .select()
       .single();
 
@@ -94,17 +125,31 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
     console.log("Created trip plan:", tripPlan.id);
 
     // Process each day and its places
-    for (const dayData of tripPlanData.data || []) {
+    let totalPlacesProcessed = 0;
+    for (const dayData of tripPlanData.data) {
+      console.log(`Processing day ${dayData.day} with ${dayData.places?.length || 0} places`);
+      
+      if (!dayData.places || !Array.isArray(dayData.places)) {
+        console.warn(`Day ${dayData.day} has no places or invalid places array`);
+        continue;
+      }
+
       for (let placeIndex = 0; placeIndex < dayData.places.length; placeIndex++) {
         const placeData = dayData.places[placeIndex];
         
-        // First, check if place already exists by name and address
+        if (!placeData || !placeData.name) {
+          console.warn(`Skipping invalid place at day ${dayData.day}, index ${placeIndex}`);
+          continue;
+        }
+
+        console.log(`Processing place: ${placeData.name}`);
+        
+        // First, check if place already exists by name
         let { data: existingPlace } = await supabase
           .from('places')
           .select('id')
           .eq('name', placeData.name)
-          .eq('address', placeData.address || '')
-          .single();
+          .maybeSingle();
 
         let placeId;
 
@@ -112,29 +157,32 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
           placeId = existingPlace.id;
           console.log("Using existing place:", placeId);
         } else {
-          // Create new place
+          // Create new place with safe fallbacks
+          const placeInsert = {
+            google_place_id: placeData.google_place_id || null,
+            name: placeData.name,
+            address: placeData.address || '',
+            latitude: typeof placeData.latitude === 'number' ? placeData.latitude : null,
+            longitude: typeof placeData.longitude === 'number' ? placeData.longitude : null,
+            phone: placeData.phone || null,
+            website: placeData.website || null,
+            rating: typeof placeData.rating === 'number' ? placeData.rating : null,
+            types: Array.isArray(placeData.types) ? placeData.types : [],
+            photos: Array.isArray(placeData.photos) ? placeData.photos : [],
+            description: placeData.description || '',
+            place_details: placeData.place_details || {},
+            multilingual: placeData.multilingual || null
+          };
+
           const { data: newPlace, error: placeError } = await supabase
             .from('places')
-            .insert({
-              google_place_id: placeData.google_place_id || null,
-              name: placeData.name,
-              address: placeData.address || '',
-              latitude: placeData.latitude || null,
-              longitude: placeData.longitude || null,
-              phone: placeData.phone || null,
-              website: placeData.website || null,
-              rating: placeData.rating || null,
-              types: placeData.types || [],
-              photos: placeData.photos || [],
-              description: placeData.description || '',
-              place_details: placeData.place_details || {},
-              multilingual: placeData.multilingual || null
-            })
+            .insert(placeInsert)
             .select()
             .single();
 
           if (placeError) {
             console.error("Error creating place:", placeError);
+            console.error("Place data:", JSON.stringify(placeInsert, null, 2));
             throw new Error(`Failed to create place: ${placeError.message}`);
           }
 
@@ -143,21 +191,28 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
         }
 
         // Link place to trip plan
+        const linkInsert = {
+          trip_plan_id: tripPlan.id,
+          place_id: placeId,
+          day_number: dayData.day,
+          order_number: placeIndex + 1
+        };
+
         const { error: linkError } = await supabase
           .from('trip_plan_places')
-          .insert({
-            trip_plan_id: tripPlan.id,
-            place_id: placeId,
-            day_number: dayData.day,
-            order_number: placeIndex + 1
-          });
+          .insert(linkInsert);
 
         if (linkError) {
           console.error("Error linking place to trip plan:", linkError);
+          console.error("Link data:", JSON.stringify(linkInsert, null, 2));
           throw new Error(`Failed to link place to trip plan: ${linkError.message}`);
         }
+
+        totalPlacesProcessed++;
       }
     }
+
+    console.log(`Successfully processed ${totalPlacesProcessed} places`);
 
     return {
       tripPlanId: tripPlan.id,
@@ -182,15 +237,9 @@ function formatTripPlanningPrompt(filters: any) {
   const budget = filters.budget?.join(", ") || "средний";
 
   return `
-Составь план поездки в "${destinations}". В план поездки нужно включить интересные достопримечательности и активности по темам: ${activities}. 
+Нужно составить план поездки в "${destinations}". В план поездки мы должны включить интересные достопримечательности и активности по темам: ${activities}. По 2-4 активности в день, да так чтобы можно было посетить их все за один день, плюс добавлять ресторан или кафе в день как одна из активностей, всего дней должно быть в плане - ${duration}. Активности и мероприятия нужно добавить основываясь на бюджете - ${budget}.
 
-Требования:
-- По 2-4 активности в день, чтобы можно было посетить их все за один день
-- Добавлять ресторан или кафе в день как одну из активностей
-- Всего дней в плане: ${duration}
-- Активности основывать на бюджете: ${budget}
-
-ОБЯЗАТЕЛЬНО отвечай ТОЛЬКО в JSON формате, без дополнительного текста. Используй точно эту структуру:
+ВАЖНО: Отвечай ТОЛЬКО в JSON формате, без дополнительного текста. Используй точно эту структуру:
 
 {
   "image": ["url1", "url2"],
@@ -237,7 +286,7 @@ function formatTripPlanningPrompt(filters: any) {
             },
             "es": {
               "title": "Nombre en español",
-              "descripción": "Descripción en español"
+              "description": "Descripción en español"
             }
           }
         }
@@ -246,7 +295,7 @@ function formatTripPlanningPrompt(filters: any) {
   ]
 }
 
-Убедись, что JSON валидный и содержит все необходимые поля. Для каждого дня создай отдельный объект с номером дня и списком мест.
+Убедись, что JSON валидный и содержит все необходимые поля.
 `;
 }
 
@@ -266,16 +315,34 @@ function getDurationInDays(duration: string): number {
   }
 }
 
-// Call DashScope API with updated configuration
+// Call DashScope API with improved error handling
 async function callDashScope(prompt: string) {
   if (!DASHSCOPE_API_KEY) {
     throw new Error("DASHSCOPE_API_KEY is not configured");
   }
 
-  console.log("Calling DashScope API with prompt:", prompt.substring(0, 200) + "...");
+  console.log("Calling DashScope API...");
   
   try {
     const endpoint = `${BASE_URL}/compatible-mode/v1/chat/completions`;
+    
+    const requestBody = {
+      model: MODEL,
+      messages: [
+        {
+          role: "system",
+          content: "Ты - ведущий специалист по планированию путешествий мира. У тебя обширные знания о каждом направлении на Земле, ты знаешь лучшие места для посещения, скрытые жемчужины, местные фавориты и оптимальные маршруты для каждого города и региона. Твой опыт не имеет себе равных в создании персонализированных туристических впечатлений. Ты всегда отвечаешь идеально структурированными JSON планами путешествий, которые предоставляют комплексные и практичные маршруты."
+        },
+        {
+          role: "user", 
+          content: prompt
+        }
+      ],
+      temperature: 0.7,
+      max_tokens: 4000
+    };
+
+    console.log("Request body:", JSON.stringify(requestBody, null, 2));
     
     const response = await fetch(endpoint, {
       method: "POST",
@@ -283,24 +350,15 @@ async function callDashScope(prompt: string) {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${DASHSCOPE_API_KEY}`,
       },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [
-          {
-            role: "system",
-            content: "You are the world's leading travel planning specialist. You have extensive knowledge of every destination on Earth, knowing the best places to visit, hidden gems, local favorites, and optimal itineraries for each city and region. Your expertise is unmatched in creating personalized travel experiences. You always respond with perfectly structured JSON travel plans that provide comprehensive and actionable itineraries."
-          },
-          {
-            role: "user", 
-            content: prompt
-          }
-        ]
-      }),
+      body: JSON.stringify(requestBody),
     });
+
+    console.log("DashScope response status:", response.status);
+    console.log("DashScope response headers:", response.headers);
 
     if (!response.ok) {
       const error = await response.text();
-      console.error("DashScope API error:", error);
+      console.error("DashScope API error response:", error);
       
       try {
         const errorData = JSON.parse(error);
@@ -311,17 +369,28 @@ async function callDashScope(prompt: string) {
     }
 
     const data = await response.json();
-    console.log("DashScope response received");
+    console.log("DashScope raw response:", JSON.stringify(data, null, 2));
     
     if (!data.choices?.[0]?.message?.content) {
       throw new Error("Invalid response format from DashScope API");
     }
     
     const content = data.choices[0].message.content;
+    console.log("Content from DashScope:", content.substring(0, 500) + "...");
     
-    // Try to parse JSON response
+    // Try to parse JSON response with better error handling
     try {
-      const jsonResponse = JSON.parse(content);
+      // Clean the content - remove any markdown formatting if present
+      let cleanContent = content.trim();
+      if (cleanContent.startsWith('```json')) {
+        cleanContent = cleanContent.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+      } else if (cleanContent.startsWith('```')) {
+        cleanContent = cleanContent.replace(/^```\s*/, '').replace(/\s*```$/, '');
+      }
+      
+      const jsonResponse = JSON.parse(cleanContent);
+      console.log("Successfully parsed JSON response");
+      
       return {
         success: true,
         content: jsonResponse,
@@ -329,14 +398,19 @@ async function callDashScope(prompt: string) {
       };
     } catch (parseError) {
       console.error("Failed to parse JSON response:", parseError);
+      console.error("Raw content:", content);
+      
       return {
-        success: true,
-        content: content, // Return raw content if JSON parsing fails
-        model: MODEL,
+        success: false,
+        error: `Failed to parse JSON response: ${parseError.message}`,
+        rawContent: content
       };
     }
   } catch (error) {
     console.error("Error calling DashScope API:", error);
-    throw error;
+    return {
+      success: false,
+      error: error.message
+    };
   }
 }

@@ -1,105 +1,195 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
 
-import { serve } from "https://deno.land/std@0.192.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
+const supabaseUrl = Deno.env.get("SUPABASE_URL");
+const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+// Hardcoded object types and their corresponding tables
+const validObjectTypes = {
+  plan: {
+    table: 'trip_plans'
+  }
 };
 
-interface GetTripsParams {
-  page?: number;
-  limit?: number;
-  orderBy?: string;
-  orderDirection?: 'asc' | 'desc';
-  search?: string;
-}
+Deno.serve(async (req) => {
+  const url = new URL(req.url);
+  const path = url.pathname.split('/').filter(Boolean);
+  const objectType = path[1]; // Assuming the URL is /api/plans
 
-serve(async (req) => {
-  // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+  // Check if the object type is valid
+  const objectInfo = validObjectTypes[objectType];
+  if (!objectInfo) {
+    return new Response('Invalid object type', {
+      status: 400
+    });
   }
 
-  try {
-    const url = new URL(req.url);
-    const params: GetTripsParams = {
-      page: parseInt(url.searchParams.get('page') || '1'),
-      limit: parseInt(url.searchParams.get('limit') || '8'),
-      orderBy: url.searchParams.get('orderBy') || 'created_at',
-      orderDirection: (url.searchParams.get('orderDirection') || 'desc') as 'asc' | 'desc',
-      search: url.searchParams.get('search') || undefined
-    };
+  // Get app version from headers
+  const appVersion = req.headers.get('X-App-Version') || 'unknown';
 
-    console.log("Request params:", params);
+  if (req.method === 'GET') {
+    if (path.length === 2) {
+      // Get list of plans
+      const { data, error } = await supabase.from(objectInfo.table).select('id, name, description, created_at, updated_at, multilingual').order('created_at', {
+        ascending: false
+      });
 
-    const offset = (params.page - 1) * params.limit;
-
-    // Get Supabase connection details from environment
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-
-    if (!supabaseUrl || !supabaseKey) {
-      throw new Error('Missing environment variables for Supabase connection');
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseKey);
-
-    // Build the base query
-    let query = supabase
-      .from('trip_plans')
-      .select(`
-        *,
-        places:trip_plan_places (
-          place:places (*)
-        )
-      `, { count: 'exact' });
-
-    // Add search if provided
-    if (params.search) {
-      query = query.ilike('name', `%${params.search}%`);
-    }
-
-    // Add ordering
-    query = query.order(params.orderBy, {
-      ascending: params.orderDirection === 'asc'
-    });
-
-    // Add pagination
-    query = query.range(offset, offset + params.limit - 1);
-
-    // Execute query
-    const { data: trips, error: tripsError, count } = await query;
-
-    if (tripsError) {
-      console.error('Query error:', tripsError);
-      throw tripsError;
-    }
-
-    console.log(`Retrieved ${trips?.length || 0} trips out of ${count} total`);
-
-    return new Response(JSON.stringify({
-      success: true,
-      data: trips,
-      pagination: {
-        currentPage: params.page,
-        totalPages: Math.ceil((count || 0) / params.limit),
-        totalItems: count,
-        itemsPerPage: params.limit
+      return new Response(JSON.stringify({
+        data,
+        error,
+        appVersion
+      }), {
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+    } else {
+      // Get a specific plan by ID
+      const id = path[2];
+      
+      // Получаем план с основными данными
+      const { data: tripData, error: tripError } = await supabase
+        .from(objectInfo.table)
+        .select('id, name, description, created_at, updated_at, multilingual')
+        .eq('id', id)
+        .single();
+      
+      if (tripError) {
+        return new Response(JSON.stringify({
+          data: null,
+          error: tripError,
+          appVersion
+        }), {
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
       }
-    }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+      
+      // Получаем места с полными данными
+      const { data: placesData, error: placesError } = await supabase
+        .from('trip_plan_places')
+        .select(`
+          day_number,
+          order_number,
+          place:places (
+            id,
+            google_place_id,
+            latitude,
+            longitude,
+            phone,
+            website,
+            rating,
+            types,
+            photos,
+            created_at,
+            updated_at,
+            description,
+            place_details,
+            multilingual
+          )
+        `)
+        .eq('trip_plan_id', id)
+        .order('day_number')
+        .order('order_number');
+      
+      if (placesError) {
+        return new Response(JSON.stringify({
+          data: null,
+          error: placesError,
+          appVersion
+        }), {
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+      }
+      
+      // Группируем места по дням
+      const daysMap = new Map();
+      
+      placesData?.forEach((placeItem) => {
+        const dayNumber = placeItem.day_number;
+        
+        if (!daysMap.has(dayNumber)) {
+          daysMap.set(dayNumber, {
+            day: dayNumber,
+            places: []
+          });
+        }
+        
+        daysMap.get(dayNumber).places.push(placeItem.place);
+      });
+      
+      // Преобразуем Map в отсортированный массив дней
+      const days = Array.from(daysMap.values()).sort((a, b) => a.day - b.day);
+      
+      // Формируем финальную структуру данных
+      const finalData = {
+        ...tripData,
+        days: days
+      };
+      
+      return new Response(JSON.stringify({
+        data: finalData,
+        error: null,
+        appVersion
+      }), {
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+    }
+  }
 
-  } catch (error) {
-    console.error('Error:', error);
+  if (req.method === 'POST') {
+    const body = await req.json();
+    const { data, error } = await supabase.from(objectInfo.table).insert(body);
+
     return new Response(JSON.stringify({
-      success: false,
-      error: error.message
+      data,
+      error,
+      appVersion
     }), {
-      status: 400,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json'
+      }
     });
   }
+
+  if (req.method === 'PUT') {
+    const id = path[2]; // Get ID from the URL
+    const body = await req.json();
+    const { data, error } = await supabase.from(objectInfo.table).update(body).eq('id', id);
+
+    return new Response(JSON.stringify({
+      data,
+      error,
+      appVersion
+    }), {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+  }
+
+  if (req.method === 'DELETE') {
+    const id = path[2]; // Get ID from the URL
+    const { data, error } = await supabase.from(objectInfo.table).delete().eq('id', id);
+
+    return new Response(JSON.stringify({
+      data,
+      error,
+      appVersion
+    }), {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+  }
+
+  return new Response('Method Not Allowed', {
+    status: 405
+  });
 });

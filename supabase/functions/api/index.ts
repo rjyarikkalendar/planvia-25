@@ -187,110 +187,24 @@ async function getTripPlanPlaces(supabase: any, tripPlanId: string) {
 
 // Получение полного плана поездки с местами
 async function getFullTripPlan(supabase: any, tripPlanId: string) {
-  try {
-    // Получаем информацию о плане
-    const { data: tripData, error: tripError } = await supabase
-      .from('trip_plans')
-      .select('*')
-      .eq('id', tripPlanId)
-      .single();
-
-    if (tripError) throw tripError;
-    
-    // Получаем места из плана с multilingual данными
-    const { data: placesData, error: placesError } = await supabase
-      .from('trip_plan_places')
+  const result = await executeDbRequest(supabase, () => {
+    return supabase.from('trip_plans')
       .select(`
-        id,
-        day_number,
-        order_number,
-        place:places (
+        *,
+        trip_plan_places (
           id,
-          name,
-          address,
-          photos,
-          description,
-          latitude,
-          longitude,
-          rating,
-          phone,
-          website,
-          types,
-          google_place_id,
-          created_at,
-          updated_at,
-          place_details,
-          multilingual
+          day_number,
+          order_number,
+          place:places (*)
         )
       `)
-      .eq('trip_plan_id', tripPlanId)
-      .order('day_number')
-      .order('order_number');
+      .eq('id', tripPlanId)
+      .single();
+  });
 
-    if (placesError) throw placesError;
-
-    // Группируем места по дням
-    const daysMap = new Map();
-    
-    placesData?.forEach((placeItem: any) => {
-      const dayNumber = placeItem.day_number;
-      
-      if (!daysMap.has(dayNumber)) {
-        daysMap.set(dayNumber, {
-          day: dayNumber,
-          places: []
-        });
-      }
-      
-      // Формируем объект места для мобильного API
-      const place = {
-        id: placeItem.place.id,
-        google_place_id: placeItem.place.google_place_id,
-        latitude: placeItem.place.latitude,
-        longitude: placeItem.place.longitude,
-        phone: placeItem.place.phone,
-        website: placeItem.place.website,
-        rating: placeItem.place.rating,
-        types: placeItem.place.types,
-        photos: placeItem.place.photos,
-        created_at: placeItem.place.created_at,
-        updated_at: placeItem.place.updated_at,
-        description: placeItem.place.description,
-        place_details: placeItem.place.place_details,
-        multilingual: placeItem.place.multilingual
-      };
-      
-      daysMap.get(dayNumber).places.push(place);
-    });
-
-    // Преобразуем Map в отсортированный массив дней
-    const days = Array.from(daysMap.values()).sort((a, b) => a.day - b.day);
-
-    // Возвращаем данные в формате для мобильного API
-    return new Response(JSON.stringify({ 
-      success: true, 
-      data: {
-        id: tripData.id,
-        name: tripData.name,
-        description: tripData.description,
-        created_at: tripData.created_at,
-        updated_at: tripData.updated_at,
-        multilingual: tripData.multilingual,
-        days: days
-      } 
-    }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  } catch (error) {
-    console.error(`Error getting full trip plan with id ${tripPlanId}:`, error);
-    return new Response(JSON.stringify({ 
-      success: false, 
-      error: error.message || `Failed to get full trip plan with id ${tripPlanId}`
-    }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
+  return new Response(JSON.stringify(result), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
 }
 
 // Создание нового ресурса

@@ -1,61 +1,17 @@
+
 openapi: 3.0.3
 info:
   title: PlanVia API
   description: API для работы с планами поездок и местами
-  version: 2.0.0
+  version: 1.0.0
 servers:
-  - url: 'https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1'
+  - url: 'https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api'
     description: Supabase Edge Function API
 
 paths:
-  # Мобильное API - планы поездок с местами по дням
-  /get-trip-plans:
+  /trip_plans:
     get:
-      summary: Получить планы поездок с местами (для мобильного приложения)
-      operationId: getMobileTripPlans
-      parameters:
-        - name: page
-          in: query
-          description: Номер страницы
-          schema:
-            type: integer
-            default: 1
-        - name: limit
-          in: query
-          description: Количество элементов на странице
-          schema:
-            type: integer
-            default: 8
-        - name: orderBy
-          in: query
-          description: Поле для сортировки
-          schema:
-            type: string
-            default: created_at
-        - name: orderDirection
-          in: query
-          description: Направление сортировки
-          schema:
-            type: string
-            enum: [asc, desc]
-            default: desc
-        - name: search
-          in: query
-          description: Поиск по названию
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MobileTripPlansResponse'
-
-  # Веб API - базовый API
-  /api/trip_plans:
-    get:
-      summary: Получить все планы поездок (веб API)
+      summary: Получить все планы поездок
       operationId: getAllTripPlans
       responses:
         '200':
@@ -81,7 +37,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TripPlanResponse'
 
-  /api/trip_plans/{id}:
+  /trip_plans/{id}:
     parameters:
       - name: id
         in: path
@@ -126,7 +82,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
 
-  /api/trip_plans/{id}/places:
+  /trip_plans/{id}/places:
     parameters:
       - name: id
         in: path
@@ -145,7 +101,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TripPlanPlacesResponse'
 
-  /api/trip_plans/{id}/full:
+  /trip_plans/{id}/full:
     parameters:
       - name: id
         in: path
@@ -164,6 +120,152 @@ paths:
               schema:
                 $ref: '#/components/schemas/TripPlanResponse'
 
+  /places:
+    get:
+      summary: Получить все места
+      operationId: getAllPlaces
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacesResponse'
+    post:
+      summary: Создать новое место
+      operationId: createPlace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceCreateRequest'
+      responses:
+        '201':
+          description: Место создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceResponse'
+
+  /places/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Получить место по ID
+      operationId: getPlaceById
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceResponse'
+    put:
+      summary: Обновить место
+      operationId: updatePlace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceUpdateRequest'
+      responses:
+        '200':
+          description: Место обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceResponse'
+    delete:
+      summary: Удалить место
+      operationId: deletePlace
+      responses:
+        '200':
+          description: Место удалено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
+  /trip_plan_places:
+    get:
+      summary: Получить все связи планов и мест
+      operationId: getAllTripPlanPlaces
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripPlanPlacesResponse'
+    post:
+      summary: Создать новую связь плана и места
+      operationId: createTripPlanPlace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripPlanPlaceCreateRequest'
+      responses:
+        '201':
+          description: Связь создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripPlanPlaceResponse'
+
+  /trip_plan_places/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Получить связь плана и места по ID
+      operationId: getTripPlanPlaceById
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripPlanPlaceResponse'
+    put:
+      summary: Обновить связь плана и места
+      operationId: updateTripPlanPlace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripPlanPlaceUpdateRequest'
+      responses:
+        '200':
+          description: Связь обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripPlanPlaceResponse'
+    delete:
+      summary: Удалить связь плана и места
+      operationId: deleteTripPlanPlace
+      responses:
+        '200':
+          description: Связь удалена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+
 components:
   schemas:
     ApiResponse:
@@ -175,38 +277,6 @@ components:
           type: string
         error:
           type: string
-
-    Pagination:
-      type: object
-      properties:
-        currentPage:
-          type: integer
-        totalPages:
-          type: integer
-        totalItems:
-          type: integer
-        itemsPerPage:
-          type: integer
-
-    MultilanguageContent:
-      type: object
-      properties:
-        name:
-          type: string
-        address:
-          type: string
-        description:
-          type: string
-
-    Multilingual:
-      type: object
-      properties:
-        en:
-          $ref: '#/components/schemas/MultilanguageContent'
-        es:
-          $ref: '#/components/schemas/MultilanguageContent'
-        ru:
-          $ref: '#/components/schemas/MultilanguageContent'
 
     Place:
       type: object
@@ -241,18 +311,6 @@ components:
           type: array
           items:
             type: string
-        google_place_id:
-          type: string
-        multilingual:
-          $ref: '#/components/schemas/Multilingual'
-        place_details:
-          type: object
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
 
     TripPlan:
       type: object
@@ -270,12 +328,6 @@ components:
         updated_at:
           type: string
           format: date-time
-        multilingual:
-          $ref: '#/components/schemas/Multilingual'
-        photos:
-          type: array
-          items:
-            type: string
 
     TripPlanPlace:
       type: object
@@ -290,43 +342,6 @@ components:
         place:
           $ref: '#/components/schemas/Place'
 
-    # Схема для мобильного API - место в дне
-    MobileTripPlanPlace:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        day_number:
-          type: integer
-        order_number:
-          type: integer
-        place:
-          $ref: '#/components/schemas/Place'
-
-    # Схема для мобильного API - день с местами
-    TripDay:
-      type: object
-      properties:
-        day:
-          type: integer
-        places:
-          type: array
-          items:
-            $ref: '#/components/schemas/MobileTripPlanPlace'
-
-    # Схема для мобильного API - план с днями
-    MobileTripPlan:
-      allOf:
-        - $ref: '#/components/schemas/TripPlan'
-        - type: object
-          properties:
-            days:
-              type: array
-              items:
-                $ref: '#/components/schemas/TripDay'
-
-    # Обычная схема для веб API
     FullTripPlan:
       allOf:
         - $ref: '#/components/schemas/TripPlan'
@@ -353,6 +368,74 @@ components:
         name:
           type: string
         description:
+          type: string
+
+    PlaceCreateRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        description:
+          type: string
+        latitude:
+          type: number
+          format: float
+        longitude:
+          type: number
+          format: float
+        photos:
+          type: array
+          items:
+            type: string
+        rating:
+          type: number
+          format: float
+        phone:
+          type: string
+        website:
+          type: string
+        types:
+          type: array
+          items:
+            type: string
+        google_place_id:
+          type: string
+
+    PlaceUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        description:
+          type: string
+        latitude:
+          type: number
+          format: float
+        longitude:
+          type: number
+          format: float
+        photos:
+          type: array
+          items:
+            type: string
+        rating:
+          type: number
+          format: float
+        phone:
+          type: string
+        website:
+          type: string
+        types:
+          type: array
+          items:
+            type: string
+        google_place_id:
           type: string
 
     TripPlanPlaceCreateRequest:
@@ -388,20 +471,6 @@ components:
           type: string
           format: uuid
 
-    # Ответы для мобильного API
-    MobileTripPlansResponse:
-      type: object
-      properties:
-        success:
-          type: boolean
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/MobileTripPlan'
-        pagination:
-          $ref: '#/components/schemas/Pagination'
-
-    # Ответы для веб API
     TripPlanResponse:
       allOf:
         - $ref: '#/components/schemas/ApiResponse'
@@ -420,6 +489,32 @@ components:
               items:
                 $ref: '#/components/schemas/TripPlan'
 
+    PlaceResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/Place'
+
+    PlacesResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Place'
+
+    TripPlanPlaceResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/TripPlanPlace'
+
     TripPlanPlacesResponse:
       allOf:
         - $ref: '#/components/schemas/ApiResponse'
@@ -429,11 +524,3 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/TripPlanPlace'
-
-    TripPlanPlaceResponse:
-      allOf:
-        - $ref: '#/components/schemas/ApiResponse'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/TripPlanPlace'

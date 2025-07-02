@@ -110,7 +110,7 @@ paths:
           type: string
           format: uuid
     get:
-      summary: Получить полный план поездки с местами
+      summary: Получить полный план поездки с местами, сгруппированными по дням (для мобильного API)
       operationId: getFullTripPlan
       responses:
         '200':
@@ -118,7 +118,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TripPlanResponse'
+                $ref: '#/components/schemas/MobileTripPlanResponse'
 
   /places:
     get:
@@ -524,3 +524,110 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/TripPlanPlace'
+
+    MultilanguageContent:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        description:
+          type: string
+
+    MultilanguageData:
+      type: object
+      properties:
+        en:
+          $ref: '#/components/schemas/MultilanguageContent'
+        es:
+          $ref: '#/components/schemas/MultilanguageContent'
+        ru:
+          $ref: '#/components/schemas/MultilanguageContent'
+
+    MobilePlace:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        google_place_id:
+          type: string
+        latitude:
+          type: number
+          format: float
+        longitude:
+          type: number
+          format: float
+        phone:
+          type: string
+          nullable: true
+        website:
+          type: string
+          nullable: true
+        rating:
+          type: number
+          format: float
+          nullable: true
+        types:
+          type: array
+          items:
+            type: string
+        photos:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        description:
+          type: string
+        place_details:
+          type: object
+          nullable: true
+        multilingual:
+          $ref: '#/components/schemas/MultilanguageData'
+
+    MobileTripPlanDay:
+      type: object
+      properties:
+        day:
+          type: integer
+        places:
+          type: array
+          items:
+            $ref: '#/components/schemas/MobilePlace'
+
+    MobileTripPlan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        multilingual:
+          $ref: '#/components/schemas/MultilanguageData'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/MobileTripPlanDay'
+
+    MobileTripPlanResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/MobileTripPlan'

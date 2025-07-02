@@ -51,8 +51,28 @@ serve(async (req) => {
       .from('trip_plans')
       .select(`
         *,
-        places:trip_plan_places (
-          place:places (*)
+        trip_plan_places (
+          id,
+          day_number,
+          order_number,
+          place:places (
+            id,
+            name,
+            address,
+            photos,
+            description,
+            latitude,
+            longitude,
+            rating,
+            phone,
+            website,
+            types,
+            google_place_id,
+            multilingual,
+            place_details,
+            created_at,
+            updated_at
+          )
         )
       `, { count: 'exact' });
 
@@ -79,9 +99,43 @@ serve(async (req) => {
 
     console.log(`Retrieved ${trips?.length || 0} trips out of ${count} total`);
 
+    // Transform data to group places by days
+    const transformedTrips = trips?.map(trip => {
+      const { trip_plan_places, ...tripData } = trip;
+      
+      // Group places by day_number
+      const placesByDay = (trip_plan_places || []).reduce((acc: any, tripPlace: any) => {
+        const dayNumber = tripPlace.day_number;
+        if (!acc[dayNumber]) {
+          acc[dayNumber] = [];
+        }
+        acc[dayNumber].push({
+          id: tripPlace.id,
+          day_number: tripPlace.day_number,
+          order_number: tripPlace.order_number,
+          place: tripPlace.place
+        });
+        return acc;
+      }, {});
+
+      // Convert to days array format
+      const days = Object.keys(placesByDay)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .map(dayNumber => ({
+          day: dayNumber,
+          places: placesByDay[dayNumber].sort((a: any, b: any) => a.order_number - b.order_number)
+        }));
+
+      return {
+        ...tripData,
+        days
+      };
+    }) || [];
+
     return new Response(JSON.stringify({
       success: true,
-      data: trips,
+      data: transformedTrips,
       pagination: {
         currentPage: params.page,
         totalPages: Math.ceil((count || 0) / params.limit),

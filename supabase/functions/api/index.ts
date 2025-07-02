@@ -187,24 +187,63 @@ async function getTripPlanPlaces(supabase: any, tripPlanId: string) {
 
 // Получение полного плана поездки с местами
 async function getFullTripPlan(supabase: any, tripPlanId: string) {
-  const result = await executeDbRequest(supabase, () => {
-    return supabase.from('trip_plans')
-      .select(`
-        *,
-        trip_plan_places (
-          id,
-          day_number,
-          order_number,
-          place:places (*)
-        )
-      `)
+  try {
+    // Получаем информацию о плане
+    const { data: tripData, error: tripError } = await supabase
+      .from('trip_plans')
+      .select('*')
       .eq('id', tripPlanId)
       .single();
-  });
 
-  return new Response(JSON.stringify(result), {
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
+    if (tripError) throw tripError;
+    
+    // Получаем места из плана
+    const { data: placesData, error: placesError } = await supabase
+      .from('trip_plan_places')
+      .select(`
+        id,
+        day_number,
+        order_number,
+        place:places (
+          id,
+          name,
+          address,
+          photos,
+          description,
+          latitude,
+          longitude,
+          rating,
+          phone,
+          website,
+          types
+        )
+      `)
+      .eq('trip_plan_id', tripPlanId)
+      .order('day_number')
+      .order('order_number');
+
+    if (placesError) throw placesError;
+
+    // Возвращаем объединенные данные
+    return new Response(JSON.stringify({ 
+      success: true, 
+      data: {
+        ...tripData,
+        places: placesData
+      } 
+    }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    console.error(`Error getting full trip plan with id ${tripPlanId}:`, error);
+    return new Response(JSON.stringify({ 
+      success: false, 
+      error: error.message || `Failed to get full trip plan with id ${tripPlanId}`
+    }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
 }
 
 // Создание нового ресурса

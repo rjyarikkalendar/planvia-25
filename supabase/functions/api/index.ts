@@ -197,7 +197,7 @@ async function getFullTripPlan(supabase: any, tripPlanId: string) {
 
     if (tripError) throw tripError;
     
-    // Получаем места из плана с multilingual данными
+    // Получаем места из плана
     const { data: placesData, error: placesError } = await supabase
       .from('trip_plan_places')
       .select(`
@@ -215,12 +215,7 @@ async function getFullTripPlan(supabase: any, tripPlanId: string) {
           rating,
           phone,
           website,
-          types,
-          multilingual,
-          google_place_id,
-          place_details,
-          created_at,
-          updated_at
+          types
         )
       `)
       .eq('trip_plan_id', tripPlanId)
@@ -229,41 +224,12 @@ async function getFullTripPlan(supabase: any, tripPlanId: string) {
 
     if (placesError) throw placesError;
 
-    // Группируем места по дням
-    const dayMap = new Map();
-    
-    placesData?.forEach((placeItem: any) => {
-      const dayNumber = placeItem.day_number;
-      if (!dayMap.has(dayNumber)) {
-        dayMap.set(dayNumber, {
-          day: dayNumber,
-          places: []
-        });
-      }
-      
-      // Добавляем место в соответствующий день
-      dayMap.get(dayNumber).places.push({
-        id: placeItem.id,
-        day_number: placeItem.day_number,
-        order_number: placeItem.order_number,
-        ...placeItem.place
-      });
-    });
-
-    // Преобразуем Map в массив и сортируем по дням
-    const days = Array.from(dayMap.values()).sort((a, b) => a.day - b.day);
-
-    // Возвращаем данные в формате для мобильного API
+    // Возвращаем объединенные данные
     return new Response(JSON.stringify({ 
       success: true, 
       data: {
-        id: tripData.id,
-        name: tripData.name,
-        description: tripData.description,
-        created_at: tripData.created_at,
-        updated_at: tripData.updated_at,
-        multilingual: tripData.multilingual,
-        days: days
+        ...tripData,
+        places: placesData
       } 
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

@@ -1,0 +1,343 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.38.4';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+const OXILOR_API_KEY = Deno.env.get('OXILOR_API_KEY');
+const OXILOR_BASE_URL = 'https://data-api.oxilor.com/rest';
+
+interface RegionData {
+  id: number;
+  name: string;
+  latitude?: number;
+  longitude?: number;
+  type: string;
+  continentCode?: string;
+  countryCode?: string;
+  division1Code?: string;
+  population?: string;
+  timezone?: string;
+}
+
+interface PageInfo {
+  hasNextPage: boolean;
+  endCursor: string;
+}
+
+interface OxilorResponse {
+  edges: Array<{
+    node: RegionData;
+    cursor: string;
+  }>;
+  pageInfo: PageInfo;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    const { action } = await req.json();
+    console.log(`Received action: ${action}`);
+
+    let result;
+    
+    switch (action) {
+      case 'sync-continents':
+        result = await syncContinents(supabase);
+        break;
+      case 'sync-countries':
+        result = await syncCountries(supabase);
+        break;
+      case 'sync-regions':
+        result = await syncRegions(supabase);
+        break;
+      case 'sync-cities':
+        result = await syncCities(supabase);
+        break;
+      case 'sync-all':
+        result = await syncAll(supabase);
+        break;
+      default:
+        throw new Error(`Unknown action: ${action}`);
+    }
+
+    return new Response(
+      JSON.stringify(result),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('Error:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { 
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    );
+  }
+});
+
+async function fetchFromOxilor(endpoint: string, params: Record<string, string> = {}): Promise<RegionData[]> {
+  const queryParams = new URLSearchParams({ ...params, key: OXILOR_API_KEY! });
+  const url = `${OXILOR_BASE_URL}/${endpoint}?${queryParams}`;
+  
+  console.log(`Fetching from Oxilor: ${endpoint}`);
+  
+  const response = await fetch(url);
+  
+  if (!response.ok) {
+    throw new Error(`Oxilor API error: ${response.status} ${response.statusText}`);
+  }
+  
+  const data = await response.json();
+  
+  // Для continents и countries возвращается массив напрямую
+  if (Array.isArray(data)) {
+    return data;
+  }
+  
+  // Для regions и других методов с пагинацией
+  return data;
+}
+
+async function fetchWithPagination(
+  endpoint: string,
+  params: Record<string, string> = {}
+): Promise<RegionData[]> {
+  const allData: RegionData[] = [];
+  let hasNextPage = true;
+  let after: string | undefined;
+  const first = 100; // Максимальное количество на странице
+
+  while (hasNextPage) {
+    const queryParams: Record<string, string> = { 
+      ...params, 
+      first: first.toString(),
+      key: OXILOR_API_KEY!
+    };
+    
+    if (after) {
+      queryParams.after = after;
+    }
+
+    const queryString = new URLSearchParams(queryParams);
+    const url = `${OXILOR_BASE_URL}/${endpoint}?${queryString}`;
+    
+    console.log(`Fetching page from ${endpoint}, after: ${after || 'start'}`);
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      throw new Error(`Oxilor API error: ${response.status} ${response.statusText}`);
+    }
+    
+    const data: OxilorResponse = await response.json();
+    
+    const nodes = data.edges.map(edge => edge.node);
+    allData.push(...nodes);
+    
+    hasNextPage = data.pageInfo.hasNextPage;
+    after = data.pageInfo.endCursor;
+    
+    console.log(`Fetched ${nodes.length} items, total: ${allData.length}, hasNextPage: ${hasNextPage}`);
+    
+    // Защита от бесконечного цикла
+    if (allData.length > 100000) {
+      console.warn('Reached limit of 100000 items, stopping');
+      break;
+    }
+  }
+
+  return allData;
+}
+
+async function syncContinents(supabase: any) {
+  console.log('Starting continents sync...');
+  
+  const continents = await fetchFromOxilor('continents');
+  console.log(`Fetched ${continents.length} continents`);
+
+  const continentsToInsert = continents.map(c => ({
+    id: c.id,
+    name: c.name,
+    code: c.continentCode,
+    latitude: c.latitude,
+    longitude: c.longitude,
+  }));
+
+  const { data, error } = await supabase
+    .from('geo_continents')
+    .upsert(continentsToInsert, { onConflict: 'id' });
+
+  if (error) {
+    throw new Error(`Error inserting continents: ${error.message}`);
+  }
+
+  console.log(`Successfully synced ${continents.length} continents`);
+  return { success: true, count: continents.length };
+}
+
+async function syncCountries(supabase: any) {
+  console.log('Starting countries sync...');
+  
+  const countries = await fetchFromOxilor('countries');
+  console.log(`Fetched ${countries.length} countries`);
+
+  const countriesToInsert = countries.map(c => ({
+    id: c.id,
+    name: c.name,
+    code: c.countryCode,
+    continent_code: c.continentCode,
+    latitude: c.latitude,
+    longitude: c.longitude,
+    population: c.population,
+    timezone: c.timezone,
+  }));
+
+  const { data, error } = await supabase
+    .from('geo_countries')
+    .upsert(countriesToInsert, { onConflict: 'id' });
+
+  if (error) {
+    throw new Error(`Error inserting countries: ${error.message}`);
+  }
+
+  console.log(`Successfully synced ${countries.length} countries`);
+  return { success: true, count: countries.length };
+}
+
+async function syncRegions(supabase: any) {
+  console.log('Starting regions sync...');
+  
+  // Получаем все страны из БД
+  const { data: countries, error: countriesError } = await supabase
+    .from('geo_countries')
+    .select('code');
+
+  if (countriesError) {
+    throw new Error(`Error fetching countries: ${countriesError.message}`);
+  }
+
+  let totalRegions = 0;
+
+  // Для каждой страны получаем регионы
+  for (const country of countries) {
+    console.log(`Fetching regions for country: ${country.code}`);
+    
+    try {
+      const regions = await fetchWithPagination('regions', {
+        type: 'division1',
+        countryCode: country.code,
+      });
+
+      console.log(`Fetched ${regions.length} regions for ${country.code}`);
+
+      if (regions.length > 0) {
+        const regionsToInsert = regions.map(r => ({
+          id: r.id,
+          name: r.name,
+          code: r.division1Code,
+          country_code: r.countryCode,
+          latitude: r.latitude,
+          longitude: r.longitude,
+          population: r.population,
+          timezone: r.timezone,
+        }));
+
+        const { error } = await supabase
+          .from('geo_regions')
+          .upsert(regionsToInsert, { onConflict: 'id' });
+
+        if (error) {
+          console.error(`Error inserting regions for ${country.code}: ${error.message}`);
+        } else {
+          totalRegions += regions.length;
+        }
+      }
+    } catch (error) {
+      console.error(`Error processing regions for ${country.code}:`, error);
+    }
+  }
+
+  console.log(`Successfully synced ${totalRegions} regions`);
+  return { success: true, count: totalRegions };
+}
+
+async function syncCities(supabase: any) {
+  console.log('Starting cities sync...');
+  
+  // Получаем все страны из БД
+  const { data: countries, error: countriesError } = await supabase
+    .from('geo_countries')
+    .select('code');
+
+  if (countriesError) {
+    throw new Error(`Error fetching countries: ${countriesError.message}`);
+  }
+
+  let totalCities = 0;
+
+  // Для каждой страны получаем города
+  for (const country of countries) {
+    console.log(`Fetching cities for country: ${country.code}`);
+    
+    try {
+      const cities = await fetchWithPagination('regions', {
+        type: 'city',
+        countryCode: country.code,
+      });
+
+      console.log(`Fetched ${cities.length} cities for ${country.code}`);
+
+      if (cities.length > 0) {
+        const citiesToInsert = cities.map(c => ({
+          id: c.id,
+          name: c.name,
+          country_code: c.countryCode,
+          division1_code: c.division1Code,
+          latitude: c.latitude,
+          longitude: c.longitude,
+          population: c.population,
+          timezone: c.timezone,
+        }));
+
+        const { error } = await supabase
+          .from('geo_cities')
+          .upsert(citiesToInsert, { onConflict: 'id' });
+
+        if (error) {
+          console.error(`Error inserting cities for ${country.code}: ${error.message}`);
+        } else {
+          totalCities += cities.length;
+        }
+      }
+    } catch (error) {
+      console.error(`Error processing cities for ${country.code}:`, error);
+    }
+  }
+
+  console.log(`Successfully synced ${totalCities} cities`);
+  return { success: true, count: totalCities };
+}
+
+async function syncAll(supabase: any) {
+  console.log('Starting full sync of all geodata...');
+  
+  const results = {
+    continents: await syncContinents(supabase),
+    countries: await syncCountries(supabase),
+    regions: await syncRegions(supabase),
+    cities: await syncCities(supabase),
+  };
+
+  console.log('Full sync completed:', results);
+  return { success: true, results };
+}

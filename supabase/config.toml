@@ -1,1 +1,4 @@
 project_id = "nuhiqahpbaqblcraazwn"
+
+[functions.sync-geodata]
+verify_jwt = false

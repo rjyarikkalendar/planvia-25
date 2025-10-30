@@ -1,0 +1,158 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { RefreshCw, Database } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+type SyncAction = 
+  | 'sync-continents' 
+  | 'sync-countries' 
+  | 'sync-regions' 
+  | 'sync-cities' 
+  | 'sync-all';
+
+interface SyncResult {
+  success: boolean;
+  count?: number;
+  results?: {
+    continents: { success: boolean; count: number };
+    countries: { success: boolean; count: number };
+    regions: { success: boolean; count: number };
+    cities: { success: boolean; count: number };
+  };
+}
+
+export const SyncGeodataButton = () => {
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentAction, setCurrentAction] = useState<string>("");
+
+  const syncGeodata = async (action: SyncAction) => {
+    setIsLoading(true);
+    setCurrentAction(action);
+    
+    try {
+      console.log(`Starting sync: ${action}`);
+      
+      const { data, error } = await supabase.functions.invoke('sync-geodata', {
+        body: { action }
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      const result = data as SyncResult;
+      
+      if (result.success) {
+        if (action === 'sync-all' && result.results) {
+          toast.success('Все данные успешно синхронизированы', {
+            description: `
+              Континенты: ${result.results.continents.count}
+              Страны: ${result.results.countries.count}
+              Регионы: ${result.results.regions.count}
+              Города: ${result.results.cities.count}
+            `
+          });
+        } else {
+          toast.success(`Синхронизация завершена: ${result.count} записей`);
+        }
+      } else {
+        toast.error('Ошибка при синхронизации');
+      }
+    } catch (error) {
+      console.error('Sync error:', error);
+      toast.error('Произошла ошибка при синхронизации');
+    } finally {
+      setIsLoading(false);
+      setCurrentAction("");
+    }
+  };
+
+  const getActionLabel = (action: SyncAction) => {
+    switch (action) {
+      case 'sync-continents':
+        return 'Синхронизировать континенты';
+      case 'sync-countries':
+        return 'Синхронизировать страны';
+      case 'sync-regions':
+        return 'Синхронизировать регионы';
+      case 'sync-cities':
+        return 'Синхронизировать города';
+      case 'sync-all':
+        return 'Синхронизировать все';
+      default:
+        return '';
+    }
+  };
+
+  const SyncButton = ({ action, variant = "outline" }: { action: SyncAction; variant?: "outline" | "default" }) => (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant={variant}
+          disabled={isLoading}
+          className="gap-2"
+        >
+          {isLoading && currentAction === action ? (
+            <RefreshCw className="h-4 w-4 animate-spin" />
+          ) : (
+            <Database className="h-4 w-4" />
+          )}
+          {getActionLabel(action)}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Подтверждение синхронизации</AlertDialogTitle>
+          <AlertDialogDescription>
+            Вы уверены, что хотите выполнить: {getActionLabel(action)}?
+            {action === 'sync-all' && (
+              <span className="block mt-2 font-semibold">
+                Это может занять несколько минут.
+              </span>
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Отмена</AlertDialogCancel>
+          <AlertDialogAction onClick={() => syncGeodata(action)}>
+            Продолжить
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
+  return (
+    <div className="flex flex-col gap-3 p-4 border rounded-lg bg-card">
+      <h3 className="text-lg font-semibold">Синхронизация геоданных Oxilor</h3>
+      <p className="text-sm text-muted-foreground">
+        Заполните справочники континентов, стран, регионов и городов из API Oxilor
+      </p>
+      
+      <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-2 gap-2">
+          <SyncButton action="sync-continents" />
+          <SyncButton action="sync-countries" />
+          <SyncButton action="sync-regions" />
+          <SyncButton action="sync-cities" />
+        </div>
+        
+        <div className="mt-2">
+          <SyncButton action="sync-all" variant="default" />
+        </div>
+      </div>
+    </div>
+  );
+};

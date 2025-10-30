@@ -55,6 +55,9 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
           'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'x-client-info': 'lovable-client',
           'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS'
         }
       });
@@ -137,6 +140,9 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
           'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'x-client-info': 'lovable-client',
           'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS'
         }
       });

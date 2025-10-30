@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { RefreshCw, Database } from "lucide-react";
@@ -39,6 +40,7 @@ export const SyncGeodataButton = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [currentAction, setCurrentAction] = useState<string>("");
   const [countryCode, setCountryCode] = useState("");
+  const [language, setLanguage] = useState("en");
 
   const syncGeodata = async (action: SyncAction) => {
     setIsLoading(true);
@@ -53,6 +55,7 @@ export const SyncGeodataButton = () => {
       const { data, error } = await supabase.functions.invoke('sync-geodata', {
         body: { 
           action,
+          language,
           ...(countryCode && { countryCode: countryCode.toUpperCase() })
         }
       });
@@ -91,15 +94,15 @@ export const SyncGeodataButton = () => {
   const getActionLabel = (action: SyncAction) => {
     switch (action) {
       case 'sync-continents':
-        return 'Синхронизировать континенты';
+        return 'Континенты';
       case 'sync-countries':
-        return 'Синхронизировать страны';
+        return 'Страны';
       case 'sync-regions':
-        return 'Синхронизировать регионы';
+        return 'Регионы';
       case 'sync-cities':
-        return 'Синхронизировать города';
+        return 'Города';
       case 'sync-all':
-        return 'Синхронизировать все';
+        return 'Всё';
       default:
         return '';
     }
@@ -144,36 +147,53 @@ export const SyncGeodataButton = () => {
   );
 
   return (
-    <div className="flex flex-col gap-3 p-4 border rounded-lg bg-card">
-      <h3 className="text-lg font-semibold">Синхронизация геоданных Oxilor</h3>
+    <div className="flex flex-col gap-4 p-6 border rounded-lg bg-card">
+      <h2 className="text-2xl font-bold">Синхронизация</h2>
       <p className="text-sm text-muted-foreground">
         Заполните справочники континентов, стран, регионов и городов из API Oxilor
       </p>
       
-      <div className="space-y-3">
-        <div className="space-y-2">
-          <Label htmlFor="countryCode">Код страны (опционально)</Label>
-          <Input
-            id="countryCode"
-            placeholder="RU, US, CN..."
-            value={countryCode}
-            onChange={(e) => setCountryCode(e.target.value.toUpperCase())}
-            maxLength={2}
-            disabled={isLoading}
-          />
-          <p className="text-xs text-muted-foreground">
-            Для регионов и городов. Пустое поле = все страны (долго!)
-          </p>
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label htmlFor="language">Язык</Label>
+            <Select value={language} onValueChange={setLanguage} disabled={isLoading}>
+              <SelectTrigger id="language">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="en">English</SelectItem>
+                <SelectItem value="ru">Русский</SelectItem>
+                <SelectItem value="zh">中文</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="countryCode">Код страны</Label>
+            <Input
+              id="countryCode"
+              placeholder="RU, US, CN..."
+              value={countryCode}
+              onChange={(e) => setCountryCode(e.target.value.toUpperCase())}
+              maxLength={2}
+              disabled={isLoading}
+            />
+          </div>
         </div>
         
-        <div className="grid grid-cols-2 gap-2">
+        <p className="text-xs text-muted-foreground">
+          Код страны для регионов и городов. Пустое поле = все страны (долго!)
+        </p>
+        
+        <div className="grid grid-cols-2 gap-3">
           <SyncButton action="sync-continents" />
           <SyncButton action="sync-countries" />
           <SyncButton action="sync-regions" />
           <SyncButton action="sync-cities" />
         </div>
         
-        <div className="mt-2">
+        <div className="pt-2">
           <SyncButton action="sync-all" variant="default" />
         </div>
       </div>

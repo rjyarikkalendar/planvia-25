@@ -44,26 +44,26 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { action, countryCode } = await req.json();
-    console.log(`Received action: ${action}`, countryCode ? `for country: ${countryCode}` : '');
+    const { action, countryCode, language = 'en' } = await req.json();
+    console.log(`Received action: ${action}`, countryCode ? `for country: ${countryCode}` : '', `language: ${language}`);
 
     let result;
     
     switch (action) {
       case 'sync-continents':
-        result = await syncContinents(supabase);
+        result = await syncContinents(supabase, language);
         break;
       case 'sync-countries':
-        result = await syncCountries(supabase);
+        result = await syncCountries(supabase, language);
         break;
       case 'sync-regions':
-        result = await syncRegions(supabase, countryCode);
+        result = await syncRegions(supabase, countryCode, language);
         break;
       case 'sync-cities':
-        result = await syncCities(supabase, countryCode);
+        result = await syncCities(supabase, countryCode, language);
         break;
       case 'sync-all':
-        result = await syncAll(supabase);
+        result = await syncAll(supabase, language);
         break;
       default:
         throw new Error(`Unknown action: ${action}`);
@@ -85,11 +85,11 @@ Deno.serve(async (req) => {
   }
 });
 
-async function fetchFromOxilor(endpoint: string, params: Record<string, string> = {}): Promise<RegionData[]> {
-  const queryParams = new URLSearchParams({ ...params, key: OXILOR_API_KEY! });
+async function fetchFromOxilor(endpoint: string, params: Record<string, string> = {}, language: string = 'en'): Promise<RegionData[]> {
+  const queryParams = new URLSearchParams({ ...params, lng: language, key: OXILOR_API_KEY! });
   const url = `${OXILOR_BASE_URL}/${endpoint}?${queryParams}`;
   
-  console.log(`Fetching from Oxilor: ${endpoint}`);
+  console.log(`Fetching from Oxilor: ${endpoint} (language: ${language})`);
   
   const response = await fetch(url);
   
@@ -110,7 +110,8 @@ async function fetchFromOxilor(endpoint: string, params: Record<string, string> 
 
 async function fetchWithPagination(
   endpoint: string,
-  params: Record<string, string> = {}
+  params: Record<string, string> = {},
+  language: string = 'en'
 ): Promise<RegionData[]> {
   const allData: RegionData[] = [];
   let hasNextPage = true;
@@ -121,6 +122,7 @@ async function fetchWithPagination(
     const queryParams: Record<string, string> = { 
       ...params, 
       first: first.toString(),
+      lng: language,
       key: OXILOR_API_KEY!
     };
     
@@ -159,42 +161,72 @@ async function fetchWithPagination(
   return allData;
 }
 
-async function syncContinents(supabase: any) {
-  console.log('Starting continents sync...');
+async function syncContinents(supabase: any, language: string = 'en') {
+  console.log(`Starting continents sync (language: ${language})...`);
   
-  const continents = await fetchFromOxilor('continents');
+  const continents = await fetchFromOxilor('continents', {}, language);
   console.log(`Fetched ${continents.length} continents`);
 
-  const continentsToInsert = continents.map(c => ({
+  // Получаем существующие континенты
+  const { data: existing } = await supabase
+    .from('geo_continents')
+    .select('id');
+  
+  const existingIds = new Set(existing?.map((c: any) => c.id) || []);
+  
+  // Фильтруем только новые континенты
+  const newContinents = continents.filter(c => !existingIds.has(c.id));
+  
+  if (newContinents.length === 0) {
+    console.log('No new continents to insert');
+    return { success: true, count: 0, skipped: continents.length };
+  }
+
+  const continentsToInsert = newContinents.map(c => ({
     id: c.id,
     name: c.name,
     code: c.continentCode,
     latitude: c.latitude,
     longitude: c.longitude,
     multilingual: {
-      en: c.name
+      [language]: c.name
     }
   }));
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from('geo_continents')
-    .upsert(continentsToInsert, { onConflict: 'id' });
+    .insert(continentsToInsert);
 
   if (error) {
     throw new Error(`Error inserting continents: ${error.message}`);
   }
 
-  console.log(`Successfully synced ${continents.length} continents`);
-  return { success: true, count: continents.length };
+  console.log(`Successfully synced ${newContinents.length} new continents, skipped ${continents.length - newContinents.length} existing`);
+  return { success: true, count: newContinents.length, skipped: continents.length - newContinents.length };
 }
 
-async function syncCountries(supabase: any) {
-  console.log('Starting countries sync...');
+async function syncCountries(supabase: any, language: string = 'en') {
+  console.log(`Starting countries sync (language: ${language})...`);
   
-  const countries = await fetchFromOxilor('countries');
+  const countries = await fetchFromOxilor('countries', {}, language);
   console.log(`Fetched ${countries.length} countries`);
 
-  const countriesToInsert = countries.map(c => ({
+  // Получаем существующие страны
+  const { data: existing } = await supabase
+    .from('geo_countries')
+    .select('id');
+  
+  const existingIds = new Set(existing?.map((c: any) => c.id) || []);
+  
+  // Фильтруем только новые страны
+  const newCountries = countries.filter(c => !existingIds.has(c.id));
+  
+  if (newCountries.length === 0) {
+    console.log('No new countries to insert');
+    return { success: true, count: 0, skipped: countries.length };
+  }
+
+  const countriesToInsert = newCountries.map(c => ({
     id: c.id,
     name: c.name,
     code: c.countryCode,
@@ -204,24 +236,24 @@ async function syncCountries(supabase: any) {
     population: c.population,
     timezone: c.timezone,
     multilingual: {
-      en: c.name
+      [language]: c.name
     }
   }));
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from('geo_countries')
-    .upsert(countriesToInsert, { onConflict: 'id' });
+    .insert(countriesToInsert);
 
   if (error) {
     throw new Error(`Error inserting countries: ${error.message}`);
   }
 
-  console.log(`Successfully synced ${countries.length} countries`);
-  return { success: true, count: countries.length };
+  console.log(`Successfully synced ${newCountries.length} new countries, skipped ${countries.length - newCountries.length} existing`);
+  return { success: true, count: newCountries.length, skipped: countries.length - newCountries.length };
 }
 
-async function syncRegions(supabase: any, countryCode?: string) {
-  console.log('Starting regions sync...', countryCode ? `for country: ${countryCode}` : 'for all countries');
+async function syncRegions(supabase: any, countryCode?: string, language: string = 'en') {
+  console.log(`Starting regions sync (language: ${language})...`, countryCode ? `for country: ${countryCode}` : 'for all countries');
   
   // Получаем страны из БД
   let query = supabase.from('geo_countries').select('code');
@@ -246,12 +278,28 @@ async function syncRegions(supabase: any, countryCode?: string) {
       const regions = await fetchWithPagination('regions', {
         type: 'division1',
         countryCode: country.code,
-      });
+      }, language);
 
       console.log(`Fetched ${regions.length} regions for ${country.code}`);
 
       if (regions.length > 0) {
-        const regionsToInsert = regions.map(r => ({
+        // Получаем существующие регионы для этой страны
+        const { data: existing } = await supabase
+          .from('geo_regions')
+          .select('id')
+          .eq('country_code', country.code);
+        
+        const existingIds = new Set(existing?.map((r: any) => r.id) || []);
+        
+        // Фильтруем только новые регионы
+        const newRegions = regions.filter(r => !existingIds.has(r.id));
+        
+        if (newRegions.length === 0) {
+          console.log(`No new regions for ${country.code}`);
+          continue;
+        }
+
+        const regionsToInsert = newRegions.map(r => ({
           id: r.id,
           name: r.name,
           code: r.division1Code,
@@ -261,18 +309,19 @@ async function syncRegions(supabase: any, countryCode?: string) {
           population: r.population,
           timezone: r.timezone,
           multilingual: {
-            en: r.name
+            [language]: r.name
           }
         }));
 
         const { error } = await supabase
           .from('geo_regions')
-          .upsert(regionsToInsert, { onConflict: 'id' });
+          .insert(regionsToInsert);
 
         if (error) {
           console.error(`Error inserting regions for ${country.code}: ${error.message}`);
         } else {
-          totalRegions += regions.length;
+          totalRegions += newRegions.length;
+          console.log(`Inserted ${newRegions.length} new regions for ${country.code}, skipped ${regions.length - newRegions.length} existing`);
         }
       }
     } catch (error) {
@@ -284,8 +333,8 @@ async function syncRegions(supabase: any, countryCode?: string) {
   return { success: true, count: totalRegions };
 }
 
-async function syncCities(supabase: any, countryCode?: string) {
-  console.log('Starting cities sync...', countryCode ? `for country: ${countryCode}` : 'for all countries');
+async function syncCities(supabase: any, countryCode?: string, language: string = 'en') {
+  console.log(`Starting cities sync (language: ${language})...`, countryCode ? `for country: ${countryCode}` : 'for all countries');
   
   // Получаем страны из БД
   let query = supabase.from('geo_countries').select('code');
@@ -311,16 +360,34 @@ async function syncCities(supabase: any, countryCode?: string) {
       const cities = await fetchWithPagination('regions', {
         type: 'city',
         countryCode: country.code,
-      });
+      }, language);
 
       console.log(`Fetched ${cities.length} cities for ${country.code}`);
 
       if (cities.length > 0) {
         console.log(`Starting to insert ${cities.length} cities in batches of ${BATCH_SIZE}`);
         
+        // Получаем существующие города для этой страны
+        const { data: existing } = await supabase
+          .from('geo_cities')
+          .select('id')
+          .eq('country_code', country.code);
+        
+        const existingIds = new Set(existing?.map((c: any) => c.id) || []);
+        
+        // Фильтруем только новые города
+        const newCities = cities.filter(c => !existingIds.has(c.id));
+        
+        if (newCities.length === 0) {
+          console.log(`No new cities for ${country.code}, skipped ${cities.length} existing`);
+          continue;
+        }
+        
+        console.log(`Found ${newCities.length} new cities for ${country.code}, skipping ${cities.length - newCities.length} existing`);
+        
         // Разбиваем на батчи для более надежной вставки
-        for (let i = 0; i < cities.length; i += BATCH_SIZE) {
-          const batch = cities.slice(i, i + BATCH_SIZE);
+        for (let i = 0; i < newCities.length; i += BATCH_SIZE) {
+          const batch = newCities.slice(i, i + BATCH_SIZE);
           
           console.log(`Preparing batch ${Math.floor(i / BATCH_SIZE) + 1}: ${batch.length} cities`);
           
@@ -334,15 +401,15 @@ async function syncCities(supabase: any, countryCode?: string) {
             population: c.population,
             timezone: c.timezone,
             multilingual: {
-              en: c.name
+              [language]: c.name
             }
           }));
 
-          console.log(`Upserting batch to database...`);
+          console.log(`Inserting batch to database...`);
           
           const { error } = await supabase
             .from('geo_cities')
-            .upsert(citiesToInsert, { onConflict: 'id' });
+            .insert(citiesToInsert);
 
           if (error) {
             console.error(`Error inserting cities batch for ${country.code}: ${error.message}`);
@@ -353,7 +420,7 @@ async function syncCities(supabase: any, countryCode?: string) {
           }
         }
         
-        console.log(`Completed inserting cities for ${country.code}: ${cities.length} total`);
+        console.log(`Completed inserting cities for ${country.code}: ${newCities.length} new cities`);
       }
     } catch (error) {
       console.error(`Error processing cities for ${country.code}:`, error);
@@ -364,14 +431,14 @@ async function syncCities(supabase: any, countryCode?: string) {
   return { success: true, count: totalCities };
 }
 
-async function syncAll(supabase: any) {
-  console.log('Starting full sync of all geodata...');
+async function syncAll(supabase: any, language: string = 'en') {
+  console.log(`Starting full sync of all geodata (language: ${language})...`);
   
   const results = {
-    continents: await syncContinents(supabase),
-    countries: await syncCountries(supabase),
-    regions: await syncRegions(supabase),
-    cities: await syncCities(supabase),
+    continents: await syncContinents(supabase, language),
+    countries: await syncCountries(supabase, language),
+    regions: await syncRegions(supabase, undefined, language),
+    cities: await syncCities(supabase, undefined, language),
   };
 
   console.log('Full sync completed:', results);

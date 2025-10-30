@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api";
 import { Json } from "@/integrations/supabase/types";
+import { useLanguage } from "@/i18n";
 
 export interface MultilanguageContent {
   name: string;
@@ -48,10 +49,13 @@ export interface TripPlan {
 }
 
 export const useTripPlan = (tripPlanId: string) => {
+  const { i18n } = useLanguage();
+  const currentLang = i18n.language;
+
   return useQuery({
-    queryKey: ['tripPlan', tripPlanId],
+    queryKey: ['tripPlan', tripPlanId, currentLang],
     queryFn: async (): Promise<TripPlan> => {
-      const response = await api.tripPlans.getFullTripPlan(tripPlanId);
+      const response = await api.tripPlans.getFullTripPlan(tripPlanId, currentLang);
       if (!response.success) {
         throw new Error(response.error || 'Failed to fetch trip plan');
       }

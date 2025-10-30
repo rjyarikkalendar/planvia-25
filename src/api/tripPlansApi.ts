@@ -11,6 +11,7 @@ interface PaginationParams {
   orderBy?: string;
   orderDirection?: 'asc' | 'desc';
   search?: string;
+  lang?: string;
 }
 
 interface PaginatedResponse<T> {
@@ -30,88 +31,26 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
 
   async getPopularDestinations(params: PaginationParams = {}): Promise<ApiResponse<PaginatedResponse<TripPlan>>> {
     try {
-      // Format URL with parameters
-      const searchParams = new URLSearchParams();
-      if (params.page) searchParams.append('page', params.page.toString());
-      if (params.limit) searchParams.append('limit', params.limit.toString());
-      if (params.orderBy) searchParams.append('orderBy', params.orderBy);
-      if (params.orderDirection) searchParams.append('orderDirection', params.orderDirection);
-      if (params.search) searchParams.append('search', params.search);
-
-      console.log("Fetching trip plans from Supabase directly");
-      
-      // Instead of calling the edge function, let's query Supabase directly
-      let query = supabase.from('trip_plans').select('*', { count: 'exact' });
-      
-      // Apply ordering if specified
-      if (params.orderBy) {
-        const direction = params.orderDirection || 'asc';
-        query = query.order(params.orderBy, { ascending: direction === 'asc' });
-      }
-
-      // Apply pagination
       const page = params.page || 1;
-      const limit = params.limit || 10;
-      const start = (page - 1) * limit;
-      const end = start + limit - 1;
-      query = query.range(start, end);
+      const size = params.limit || 10;
+      const lang = params.lang || 'en';
 
-      // Execute the query
-      const { data: tripPlansData, error, count } = await query;
+      console.log("Fetching trip plans from edge function api-web-plans");
       
+      const { data, error } = await supabase.functions.invoke('api-web-plans', {
+        body: { 
+          page, 
+          size,
+          lang
+        }
+      });
+
       if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Failed to fetch trip plans');
 
-      // Now get the places for each trip plan
-      const tripPlans = await Promise.all(
-        (tripPlansData || []).map(async (tripPlan) => {
-          const { data: placesData } = await supabase
-            .from('trip_plan_places')
-            .select(`
-              id,
-              day_number,
-              order_number,
-              place:places (
-                id,
-                name,
-                address,
-                photos,
-                description,
-                latitude,
-                longitude,
-                rating,
-                phone,
-                website,
-                types,
-                multilingual
-              )
-            `)
-            .eq('trip_plan_id', tripPlan.id)
-            .order('day_number')
-            .order('order_number');
-
-          // Convert Json to MultilanguageData for type safety
-          const convertJsonToMultilanguageData = (json: Json | null): MultilanguageData | undefined => {
-            if (!json) return undefined;
-            return json as unknown as MultilanguageData;
-          };
-
-          return {
-            ...tripPlan,
-            multilingual: convertJsonToMultilanguageData(tripPlan.multilingual),
-            places: (placesData || []).map((placeItem: any) => ({
-              ...placeItem,
-              place: {
-                ...placeItem.place,
-                multilingual: convertJsonToMultilanguageData(placeItem.place?.multilingual)
-              }
-            }))
-          };
-        })
-      );
-
-      // Calculate pagination information
-      const totalItems = count || tripPlans.length;
-      const totalPages = Math.ceil(totalItems / limit);
+      const tripPlans = data.data || [];
+      const totalItems = data.total || tripPlans.length;
+      const totalPages = Math.ceil(totalItems / size);
 
       return {
         success: true,
@@ -121,7 +60,7 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
             currentPage: page,
             totalPages,
             totalItems,
-            itemsPerPage: limit
+            itemsPerPage: size
           }
         }
       };
@@ -134,68 +73,25 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
     }
   }
 
-  async getFullTripPlan(tripPlanId: string): Promise<ApiResponse<TripPlan>> {
+  async getFullTripPlan(tripPlanId: string, lang?: string): Promise<ApiResponse<TripPlan>> {
     try {
-      // Получаем информацию о плане
-      const { data: tripData, error: tripError } = await supabase
-        .from('trip_plans')
-        .select('*')
-        .eq('id', tripPlanId)
-        .single();
+      const language = lang || 'en';
 
-      if (tripError) throw tripError;
+      console.log(`Fetching full trip plan ${tripPlanId} from edge function api-web-plans`);
       
-      // Получаем места из плана
-      const { data: placesData, error: placesError } = await supabase
-        .from('trip_plan_places')
-        .select(`
-          id,
-          day_number,
-          order_number,
-          place:places (
-            id,
-            name,
-            address,
-            photos,
-            description,
-            latitude,
-            longitude,
-            rating,
-            phone,
-            website,
-            types,
-            multilingual
-          )
-        `)
-        .eq('trip_plan_id', tripPlanId)
-        .order('day_number')
-        .order('order_number');
+      const { data, error } = await supabase.functions.invoke('api-web-plans', {
+        body: { 
+          tripPlanId,
+          lang: language
+        }
+      });
 
-      if (placesError) throw placesError;
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Failed to fetch trip plan');
 
-      // Convert Json to MultilanguageData for type safety
-      const convertJsonToMultilanguageData = (json: Json | null): MultilanguageData | undefined => {
-        if (!json) return undefined;
-        return json as unknown as MultilanguageData;
-      };
-
-      // Process and convert the trip data
-      const processedTripData: TripPlan = {
-        ...tripData,
-        multilingual: convertJsonToMultilanguageData(tripData.multilingual),
-        places: placesData.map((placeItem: any) => ({
-          ...placeItem,
-          place: {
-            ...placeItem.place,
-            multilingual: convertJsonToMultilanguageData(placeItem.place?.multilingual)
-          }
-        }))
-      };
-
-      // Возвращаем объединенные данные
       return {
         success: true,
-        data: processedTripData
+        data: data.data
       };
     } catch (error) {
       console.error(`Error getting full trip plan with id ${tripPlanId}:`, error);

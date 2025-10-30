@@ -40,7 +40,8 @@ const Home = () => {
           page: currentPage,
           limit: ITEMS_PER_PAGE,
           orderBy: 'created_at',
-          orderDirection: 'desc'
+          orderDirection: 'desc',
+          lang: language
         });
         
         if (response.success && response.data) {
@@ -60,7 +61,7 @@ const Home = () => {
     };
 
     fetchPopularDestinations();
-  }, [t, currentPage]);
+  }, [t, currentPage, language]);
 
   // Генерация элементов пагинации
   const renderPaginationItems = () => {

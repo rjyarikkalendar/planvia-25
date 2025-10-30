@@ -39,8 +39,7 @@ const Home = () => {
         const response = await api.tripPlans.getPopularDestinations({
           page: currentPage,
           limit: ITEMS_PER_PAGE,
-          orderBy: 'created_at',
-          orderDirection: 'desc'
+          lang: language
         });
         
         if (response.success && response.data) {
@@ -60,7 +59,7 @@ const Home = () => {
     };
 
     fetchPopularDestinations();
-  }, [t, currentPage]);
+  }, [t, currentPage, language]);
 
   // Генерация элементов пагинации
   const renderPaginationItems = () => {

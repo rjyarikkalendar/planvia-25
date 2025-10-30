@@ -49,11 +49,7 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
       // Use direct fetch to edge function with GET method and query parameters
       const url = `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-web-plans?${queryParams.toString()}`;
       const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
-          'Accept': 'application/json'
-        }
+        method: 'GET'
       });
 
       if (!response.ok) {
@@ -128,11 +124,7 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
       // Use direct fetch to edge function with GET method
       const url = `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-web-plans?${queryParams.toString()}`;
       const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
-          'Accept': 'application/json'
-        }
+        method: 'GET'
       });
 
       if (!response.ok) {

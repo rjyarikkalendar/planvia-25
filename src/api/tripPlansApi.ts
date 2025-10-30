@@ -35,16 +35,32 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
 
       console.log(`Fetching trip plans via api-web-plans: page=${page}, size=${size}, lang=${lang}`);
       
-      const { data, error } = await supabase.functions.invoke('api-web-plans', {
-        body: {
-          page,
-          size,
-          lang,
-          q: params.search
+      // Build query parameters
+      const queryParams = new URLSearchParams({
+        page: page.toString(),
+        size: size.toString(),
+        lang: lang
+      });
+      
+      if (params.search) {
+        queryParams.append('q', params.search);
+      }
+
+      // Use direct fetch to edge function with GET method and query parameters
+      const url = `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-web-plans?${queryParams.toString()}`;
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
+          'Accept': 'application/json'
         }
       });
 
-      if (error) throw error;
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
 
       // Transform response to match expected format
       const tripPlans = (data.items || []).map((item: any) => ({
@@ -103,14 +119,27 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
     try {
       console.log(`Fetching trip plan via api-web-plans: id=${tripPlanId}, lang=${lang}`);
       
-      const { data, error } = await supabase.functions.invoke('api-web-plans', {
-        body: {
-          id: tripPlanId,
-          lang
+      // Build query parameters for getting specific trip plan
+      const queryParams = new URLSearchParams({
+        id: tripPlanId,
+        lang: lang
+      });
+
+      // Use direct fetch to edge function with GET method
+      const url = `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-web-plans?${queryParams.toString()}`;
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
+          'Accept': 'application/json'
         }
       });
 
-      if (error) throw error;
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
       if (!data) throw new Error('No data returned');
 
       // Transform response to match expected format

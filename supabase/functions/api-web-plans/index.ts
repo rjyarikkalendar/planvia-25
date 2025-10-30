@@ -1,94 +1,111 @@
 // api-plans.ts
 // Edge Function for trip plans (trip_plans + trip_plan_places + places)
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { serve } from "https://deno.land/std@0.192.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS"
 };
-const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
-  auth: {
-    persistSession: false
+// маленький хелпер, чтобы ко всем ответам приклеить CORS
+function withCors(body, init = {}) {
+  const headers = new Headers(init.headers || {});
+  for (const [k, v] of Object.entries(corsHeaders)){
+    if (!headers.has(k)) headers.set(k, v);
   }
-});
-// ---------- utils ----------
-const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
-function isUUID(v) {
-  return !!v && UUID_RE.test(v);
+  return new Response(body, {
+    ...init,
+    headers
+  });
 }
-function detectLang(req, url) {
-  const q = url.searchParams.get("lang");
-  if (q) return q.toLowerCase();
-  const h = req.headers.get("Accept-Language");
-  if (h) return h.split(",")[0].slice(0, 2).toLowerCase();
-  return "en";
-}
-function parseExpand(sp) {
-  const raw = sp.getAll("expand");
-  const list = raw.flatMap((v)=>v.split(",")).map((s)=>s.trim().toLowerCase()).filter(Boolean);
-  return new Set(list);
-}
-function pathLastSegment(url) {
-  const parts = url.pathname.split("/").filter(Boolean);
-  if (!parts.length) return null;
-  const last = parts[parts.length - 1];
-  // если это имя самой функции, игнорируем
-  if (/api-plans$/i.test(last)) return null;
-  return last;
-}
-// ---------- shaping ----------
-function formatPlace(row, lang) {
-  const ml = row?.multilingual?.[lang] || row?.multilingual?.en || {};
-  return {
-    id: row.id,
-    google_place_id: row.google_place_id,
-    lat: row.latitude,
-    lng: row.longitude,
-    rating: row.rating ?? null,
-    types: row.types ?? [],
-    photos: row.photos ?? [],
-    name: ml.name || row.name || null,
-    address: ml.address || row.address || null,
-    description: ml.description || row.description || null
-  };
-}
-function formatPlanMeta(row, lang) {
-  const ml = row?.multilingual?.[lang] || row?.multilingual?.en || {};
-  const photos = row.photos ?? [];
-  return {
-    id: row.id,
-    name: ml.name || row.name || null,
-    description: ml.description || row.description || null,
-    photos,
-    cover_photo: photos?.[0] ?? null,
-    created_at: row.created_at ?? null,
-    updated_at: row.updated_at ?? null
-  };
-}
-// ---------- helpers to build days ----------
-function buildDays(tplRows, placesById, lang) {
-  // group by day_number, order by order_number
-  const map = new Map();
-  for (const r of tplRows){
-    const arr = map.get(r.day_number) ?? [];
-    const p = placesById[r.place_id];
-    if (p) arr.push({
-      order: r.order_number,
-      place: formatPlace(p, lang)
+serve(async (req)=>{
+  // Preflight
+  if (req.method === "OPTIONS") {
+    return withCors("ok", {
+      status: 204
     });
-    map.set(r.day_number, arr);
   }
-  const days = Array.from(map.entries()).sort((a, b)=>a[0] - b[0]).map(([day, arr])=>({
-      day,
-      places: arr.sort((x, y)=>x.order - y.order).map((x)=>x.place)
-    }));
-  return days;
-}
-// ---------- main ----------
-Deno.serve(async (req)=>{
+  const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
+    auth: {
+      persistSession: false
+    }
+  });
+  // ---------- utils ----------
+  const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
+  function isUUID(v) {
+    return !!v && UUID_RE.test(v);
+  }
+  function detectLang(req, url) {
+    const q = url.searchParams.get("lang");
+    if (q) return q.toLowerCase();
+    const h = req.headers.get("Accept-Language");
+    if (h) return h.split(",")[0].slice(0, 2).toLowerCase();
+    return "en";
+  }
+  function parseExpand(sp) {
+    const raw = sp.getAll("expand");
+    const list = raw.flatMap((v)=>v.split(",")).map((s)=>s.trim().toLowerCase()).filter(Boolean);
+    return new Set(list);
+  }
+  function pathLastSegment(url) {
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (!parts.length) return null;
+    const last = parts[parts.length - 1];
+    // если это имя самой функции, игнорируем
+    if (/api-plans$/i.test(last)) return null;
+    return last;
+  }
+  // ---------- shaping ----------
+  function formatPlace(row, lang) {
+    const ml = row?.multilingual?.[lang] || row?.multilingual?.en || {};
+    return {
+      id: row.id,
+      google_place_id: row.google_place_id,
+      lat: row.latitude,
+      lng: row.longitude,
+      rating: row.rating ?? null,
+      types: row.types ?? [],
+      photos: row.photos ?? [],
+      name: ml.name || row.name || null,
+      address: ml.address || row.address || null,
+      description: ml.description || row.description || null
+    };
+  }
+  function formatPlanMeta(row, lang) {
+    const ml = row?.multilingual?.[lang] || row?.multilingual?.en || {};
+    const photos = row.photos ?? [];
+    return {
+      id: row.id,
+      name: ml.name || row.name || null,
+      description: ml.description || row.description || null,
+      photos,
+      cover_photo: photos?.[0] ?? null,
+      created_at: row.created_at ?? null,
+      updated_at: row.updated_at ?? null
+    };
+  }
+  // ---------- helpers to build days ----------
+  function buildDays(tplRows, placesById, lang) {
+    // group by day_number, order by order_number
+    const map = new Map();
+    for (const r of tplRows){
+      const arr = map.get(r.day_number) ?? [];
+      const p = placesById[r.place_id];
+      if (p) arr.push({
+        order: r.order_number,
+        place: formatPlace(p, lang)
+      });
+      map.set(r.day_number, arr);
+    }
+    const days = Array.from(map.entries()).sort((a, b)=>a[0] - b[0]).map(([day, arr])=>({
+        day,
+        places: arr.sort((x, y)=>x.order - y.order).map((x)=>x.place)
+      }));
+    return days;
+  }
+  // ---------- main ----------  (БЕЗ вложенного Deno.serve)
   const url = new URL(req.url);
   const sp = url.searchParams;
   const lang = detectLang(req, url);
@@ -106,7 +123,7 @@ Deno.serve(async (req)=>{
       if (planId) {
         const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at").eq("id", planId).maybeSingle();
         if (planErr) {
-          return new Response(JSON.stringify({
+          return withCors(JSON.stringify({
             error: planErr.message
           }), {
             status: 500,
@@ -116,7 +133,7 @@ Deno.serve(async (req)=>{
           });
         }
         if (!plan) {
-          return new Response(JSON.stringify({
+          return withCors(JSON.stringify({
             error: "Not found"
           }), {
             status: 404,
@@ -132,7 +149,7 @@ Deno.serve(async (req)=>{
           ascending: true
         });
         if (tplErr) {
-          return new Response(JSON.stringify({
+          return withCors(JSON.stringify({
             error: tplErr.message
           }), {
             status: 500,
@@ -146,7 +163,7 @@ Deno.serve(async (req)=>{
         if (placeIds.length) {
           const { data: places, error: pErr } = await supabase.from("places").select("*").in("id", placeIds);
           if (pErr) {
-            return new Response(JSON.stringify({
+            return withCors(JSON.stringify({
               error: pErr.message
             }), {
               status: 500,
@@ -164,7 +181,7 @@ Deno.serve(async (req)=>{
         const days = buildDays(tpl ?? [], placesById, lang);
         const placesCount = (tpl ?? []).length;
         const daysCount = days.length;
-        return new Response(JSON.stringify({
+        return withCors(JSON.stringify({
           ...meta,
           daysCount,
           placesCount,
@@ -192,7 +209,7 @@ Deno.serve(async (req)=>{
       query = query.range(from, to);
       const { data: plans, error: listErr, count } = await query;
       if (listErr) {
-        return new Response(JSON.stringify({
+        return withCors(JSON.stringify({
           error: listErr.message
         }), {
           status: 500,
@@ -207,7 +224,7 @@ Deno.serve(async (req)=>{
       if (planIds.length) {
         const { data: mapRows, error: mapErr } = await supabase.from("trip_plan_places").select("trip_plan_id,day_number").in("trip_plan_id", planIds);
         if (mapErr) {
-          return new Response(JSON.stringify({
+          return withCors(JSON.stringify({
             error: mapErr.message
           }), {
             status: 500,
@@ -251,7 +268,7 @@ Deno.serve(async (req)=>{
           ascending: true
         });
         if (tplErr) {
-          return new Response(JSON.stringify({
+          return withCors(JSON.stringify({
             error: tplErr.message
           }), {
             status: 500,
@@ -265,7 +282,7 @@ Deno.serve(async (req)=>{
         if (allPlaceIds.length) {
           const { data: places, error: pErr } = await supabase.from("places").select("*").in("id", allPlaceIds);
           if (pErr) {
-            return new Response(JSON.stringify({
+            return withCors(JSON.stringify({
               error: pErr.message
             }), {
               status: 500,
@@ -290,7 +307,7 @@ Deno.serve(async (req)=>{
           it.days = buildDays(r, placesById, lang);
         }
       }
-      return new Response(JSON.stringify({
+      return withCors(JSON.stringify({
         items,
         page,
         size,
@@ -316,7 +333,7 @@ Deno.serve(async (req)=>{
     if (req.method === "POST") {
       const body = await req.json();
       if (!body?.name || typeof body.name !== "string") {
-        return new Response(JSON.stringify({
+        return withCors(JSON.stringify({
           error: "Field 'name' is required"
         }), {
           status: 400,
@@ -326,7 +343,7 @@ Deno.serve(async (req)=>{
         });
       }
       if (body.photos && !Array.isArray(body.photos)) {
-        return new Response(JSON.stringify({
+        return withCors(JSON.stringify({
           error: "photos must be an array of strings"
         }), {
           status: 400,
@@ -343,7 +360,7 @@ Deno.serve(async (req)=>{
       };
       const { data: plan, error: insErr } = await supabase.from("trip_plans").insert(planInsert).select("id,name,description,photos,multilingual,created_at,updated_at").single();
       if (insErr) {
-        return new Response(JSON.stringify({
+        return withCors(JSON.stringify({
           error: insErr.message
         }), {
           status: 500,
@@ -379,7 +396,7 @@ Deno.serve(async (req)=>{
             // best-effort rollback
             await supabase.from("trip_plan_places").delete().eq("trip_plan_id", plan.id);
             await supabase.from("trip_plans").delete().eq("id", plan.id);
-            return new Response(JSON.stringify({
+            return withCors(JSON.stringify({
               error: mErr.message
             }), {
               status: 500,
@@ -395,14 +412,29 @@ Deno.serve(async (req)=>{
         method: "GET",
         headers: req.headers
       });
-      return await Deno.serveHttp ? fetch(reqForCreated) : new Response(JSON.stringify(plan)); // fallback
+      // в оригинале у тебя был fetch — он тут сохранён; перевешивать CORS не нужно, т.к. ниже мы возвращаем свой ответ
+      const createdResp = await globalThis.fetch?.(reqForCreated).catch(()=>null);
+      if (createdResp && createdResp.ok) {
+        const bodyJson = await createdResp.json();
+        return withCors(JSON.stringify(bodyJson), {
+          headers: {
+            "Content-Type": "application/json"
+          }
+        });
+      }
+      // fallback
+      return withCors(JSON.stringify(plan), {
+        headers: {
+          "Content-Type": "application/json"
+        }
+      });
     }
     // =========================================================
     // PUT (update plan meta; replace mapping if days provided)
     // =========================================================
     if (req.method === "PUT") {
       if (!planId) {
-        return new Response(JSON.stringify({
+        return withCors(JSON.stringify({
           error: "Missing or invalid 'id' (UUID)"
         }), {
           status: 400,
@@ -418,7 +450,7 @@ Deno.serve(async (req)=>{
       if ("multilingual" in body) update.multilingual = body.multilingual;
       if ("photos" in body) {
         if (!Array.isArray(body.photos)) {
-          return new Response(JSON.stringify({
+          return withCors(JSON.stringify({
             error: "photos must be an array of strings"
           }), {
             status: 400,
@@ -432,7 +464,7 @@ Deno.serve(async (req)=>{
       if (Object.keys(update).length) {
         const { error: upErr } = await supabase.from("trip_plans").update(update).eq("id", planId);
         if (upErr) {
-          return new Response(JSON.stringify({
+          return withCors(JSON.stringify({
             error: upErr.message
           }), {
             status: 500,
@@ -446,7 +478,7 @@ Deno.serve(async (req)=>{
       if (Array.isArray(body.days)) {
         const { error: delErr } = await supabase.from("trip_plan_places").delete().eq("trip_plan_id", planId);
         if (delErr) {
-          return new Response(JSON.stringify({
+          return withCors(JSON.stringify({
             error: delErr.message
           }), {
             status: 500,
@@ -477,7 +509,7 @@ Deno.serve(async (req)=>{
         if (rows.length) {
           const { error: insErr } = await supabase.from("trip_plan_places").insert(rows);
           if (insErr) {
-            return new Response(JSON.stringify({
+            return withCors(JSON.stringify({
               error: insErr.message
             }), {
               status: 500,
@@ -493,16 +525,29 @@ Deno.serve(async (req)=>{
         method: "GET",
         headers: req.headers
       });
-      return await Deno.serveHttp ? fetch(reqForUpdated) : new Response(JSON.stringify({
+      const updatedResp = await globalThis.fetch?.(reqForUpdated).catch(()=>null);
+      if (updatedResp && updatedResp.ok) {
+        const bodyJson = await updatedResp.json();
+        return withCors(JSON.stringify(bodyJson), {
+          headers: {
+            "Content-Type": "application/json"
+          }
+        });
+      }
+      return withCors(JSON.stringify({
         id: planId
-      }));
+      }), {
+        headers: {
+          "Content-Type": "application/json"
+        }
+      });
     }
     // =========================================================
     // DELETE (remove mapping first, then plan)
     // =========================================================
     if (req.method === "DELETE") {
       if (!planId) {
-        return new Response(JSON.stringify({
+        return withCors(JSON.stringify({
           error: "Missing or invalid 'id' (UUID)"
         }), {
           status: 400,
@@ -513,7 +558,7 @@ Deno.serve(async (req)=>{
       }
       const { error: delMapErr } = await supabase.from("trip_plan_places").delete().eq("trip_plan_id", planId);
       if (delMapErr) {
-        return new Response(JSON.stringify({
+        return withCors(JSON.stringify({
           error: delMapErr.message
         }), {
           status: 500,
@@ -524,7 +569,7 @@ Deno.serve(async (req)=>{
       }
       const { error: delPlanErr } = await supabase.from("trip_plans").delete().eq("id", planId);
       if (delPlanErr) {
-        return new Response(JSON.stringify({
+        return withCors(JSON.stringify({
           error: delPlanErr.message
         }), {
           status: 500,
@@ -533,7 +578,7 @@ Deno.serve(async (req)=>{
           }
         });
       }
-      return new Response(JSON.stringify({
+      return withCors(JSON.stringify({
         success: true
       }), {
         headers: {
@@ -542,7 +587,7 @@ Deno.serve(async (req)=>{
       });
     }
     // not allowed
-    return new Response(JSON.stringify({
+    return withCors(JSON.stringify({
       error: "Method not allowed"
     }), {
       status: 405,
@@ -551,7 +596,7 @@ Deno.serve(async (req)=>{
       }
     });
   } catch (e) {
-    return new Response(JSON.stringify({
+    return withCors(JSON.stringify({
       error: String(e)
     }), {
       status: 500,

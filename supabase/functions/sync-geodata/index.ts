@@ -44,8 +44,8 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { action } = await req.json();
-    console.log(`Received action: ${action}`);
+    const { action, countryCode } = await req.json();
+    console.log(`Received action: ${action}`, countryCode ? `for country: ${countryCode}` : '');
 
     let result;
     
@@ -57,10 +57,10 @@ Deno.serve(async (req) => {
         result = await syncCountries(supabase);
         break;
       case 'sync-regions':
-        result = await syncRegions(supabase);
+        result = await syncRegions(supabase, countryCode);
         break;
       case 'sync-cities':
-        result = await syncCities(supabase);
+        result = await syncCities(supabase, countryCode);
         break;
       case 'sync-all':
         result = await syncAll(supabase);
@@ -220,13 +220,17 @@ async function syncCountries(supabase: any) {
   return { success: true, count: countries.length };
 }
 
-async function syncRegions(supabase: any) {
-  console.log('Starting regions sync...');
+async function syncRegions(supabase: any, countryCode?: string) {
+  console.log('Starting regions sync...', countryCode ? `for country: ${countryCode}` : 'for all countries');
   
-  // Получаем все страны из БД
-  const { data: countries, error: countriesError } = await supabase
-    .from('geo_countries')
-    .select('code');
+  // Получаем страны из БД
+  let query = supabase.from('geo_countries').select('code');
+  
+  if (countryCode) {
+    query = query.eq('code', countryCode);
+  }
+  
+  const { data: countries, error: countriesError } = await query;
 
   if (countriesError) {
     throw new Error(`Error fetching countries: ${countriesError.message}`);
@@ -280,20 +284,24 @@ async function syncRegions(supabase: any) {
   return { success: true, count: totalRegions };
 }
 
-async function syncCities(supabase: any) {
-  console.log('Starting cities sync...');
+async function syncCities(supabase: any, countryCode?: string) {
+  console.log('Starting cities sync...', countryCode ? `for country: ${countryCode}` : 'for all countries');
   
-  // Получаем все страны из БД
-  const { data: countries, error: countriesError } = await supabase
-    .from('geo_countries')
-    .select('code');
+  // Получаем страны из БД
+  let query = supabase.from('geo_countries').select('code');
+  
+  if (countryCode) {
+    query = query.eq('code', countryCode);
+  }
+  
+  const { data: countries, error: countriesError } = await query;
 
   if (countriesError) {
     throw new Error(`Error fetching countries: ${countriesError.message}`);
   }
 
   let totalCities = 0;
-  const BATCH_SIZE = 500; // Уменьшенный размер батча для предотвращения таймаутов
+  const BATCH_SIZE = 100; // Уменьшенный размер батча для предотвращения таймаутов
 
   // Для каждой страны получаем города
   for (const country of countries) {
@@ -308,9 +316,13 @@ async function syncCities(supabase: any) {
       console.log(`Fetched ${cities.length} cities for ${country.code}`);
 
       if (cities.length > 0) {
+        console.log(`Starting to insert ${cities.length} cities in batches of ${BATCH_SIZE}`);
+        
         // Разбиваем на батчи для более надежной вставки
         for (let i = 0; i < cities.length; i += BATCH_SIZE) {
           const batch = cities.slice(i, i + BATCH_SIZE);
+          
+          console.log(`Preparing batch ${Math.floor(i / BATCH_SIZE) + 1}: ${batch.length} cities`);
           
           const citiesToInsert = batch.map(c => ({
             id: c.id,
@@ -322,21 +334,26 @@ async function syncCities(supabase: any) {
             population: c.population,
             timezone: c.timezone,
             multilingual: {
-              en: c.name // Базовое значение, можно расширить
+              en: c.name
             }
           }));
 
+          console.log(`Upserting batch to database...`);
+          
           const { error } = await supabase
             .from('geo_cities')
             .upsert(citiesToInsert, { onConflict: 'id' });
 
           if (error) {
             console.error(`Error inserting cities batch for ${country.code}: ${error.message}`);
+            console.error('Error details:', error);
           } else {
             totalCities += batch.length;
-            console.log(`Inserted batch: ${batch.length} cities, total: ${totalCities}`);
+            console.log(`✓ Successfully inserted batch: ${batch.length} cities, total so far: ${totalCities}`);
           }
         }
+        
+        console.log(`Completed inserting cities for ${country.code}: ${cities.length} total`);
       }
     } catch (error) {
       console.error(`Error processing cities for ${country.code}:`, error);

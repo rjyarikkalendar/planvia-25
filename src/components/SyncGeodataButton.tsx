@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { RefreshCw, Database } from "lucide-react";
@@ -36,16 +38,23 @@ interface SyncResult {
 export const SyncGeodataButton = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [currentAction, setCurrentAction] = useState<string>("");
+  const [countryCode, setCountryCode] = useState("");
 
   const syncGeodata = async (action: SyncAction) => {
     setIsLoading(true);
     setCurrentAction(action);
     
     try {
-      console.log(`Starting sync: ${action}`);
+      const actionText = countryCode 
+        ? `${action} для страны ${countryCode}` 
+        : action;
+      console.log(`Starting sync: ${actionText}`);
       
       const { data, error } = await supabase.functions.invoke('sync-geodata', {
-        body: { action }
+        body: { 
+          action,
+          ...(countryCode && { countryCode: countryCode.toUpperCase() })
+        }
       });
 
       if (error) {
@@ -141,7 +150,22 @@ export const SyncGeodataButton = () => {
         Заполните справочники континентов, стран, регионов и городов из API Oxilor
       </p>
       
-      <div className="flex flex-col gap-2">
+      <div className="space-y-3">
+        <div className="space-y-2">
+          <Label htmlFor="countryCode">Код страны (опционально)</Label>
+          <Input
+            id="countryCode"
+            placeholder="RU, US, CN..."
+            value={countryCode}
+            onChange={(e) => setCountryCode(e.target.value.toUpperCase())}
+            maxLength={2}
+            disabled={isLoading}
+          />
+          <p className="text-xs text-muted-foreground">
+            Для регионов и городов. Пустое поле = все страны (долго!)
+          </p>
+        </div>
+        
         <div className="grid grid-cols-2 gap-2">
           <SyncButton action="sync-continents" />
           <SyncButton action="sync-countries" />

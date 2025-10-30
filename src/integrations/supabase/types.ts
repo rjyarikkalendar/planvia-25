@@ -14,6 +14,177 @@ export type Database = {
   }
   public: {
     Tables: {
+      geo_cities: {
+        Row: {
+          country_code: string
+          created_at: string | null
+          division1_code: string | null
+          id: number
+          latitude: number | null
+          longitude: number | null
+          name: string
+          population: string | null
+          timezone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          country_code: string
+          created_at?: string | null
+          division1_code?: string | null
+          id: number
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          population?: string | null
+          timezone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          country_code?: string
+          created_at?: string | null
+          division1_code?: string | null
+          id?: number
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          population?: string | null
+          timezone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_country_city"
+            columns: ["country_code"]
+            isOneToOne: false
+            referencedRelation: "geo_countries"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      geo_continents: {
+        Row: {
+          code: string
+          created_at: string | null
+          id: number
+          latitude: number | null
+          longitude: number | null
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          id: number
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          id?: number
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      geo_countries: {
+        Row: {
+          code: string
+          continent_code: string
+          created_at: string | null
+          id: number
+          latitude: number | null
+          longitude: number | null
+          name: string
+          population: string | null
+          timezone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          code: string
+          continent_code: string
+          created_at?: string | null
+          id: number
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          population?: string | null
+          timezone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string
+          continent_code?: string
+          created_at?: string | null
+          id?: number
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          population?: string | null
+          timezone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_continent"
+            columns: ["continent_code"]
+            isOneToOne: false
+            referencedRelation: "geo_continents"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      geo_regions: {
+        Row: {
+          code: string
+          country_code: string
+          created_at: string | null
+          id: number
+          latitude: number | null
+          longitude: number | null
+          name: string
+          population: string | null
+          timezone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          code: string
+          country_code: string
+          created_at?: string | null
+          id: number
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          population?: string | null
+          timezone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string
+          country_code?: string
+          created_at?: string | null
+          id?: number
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          population?: string | null
+          timezone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_country"
+            columns: ["country_code"]
+            isOneToOne: false
+            referencedRelation: "geo_countries"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       places: {
         Row: {
           address: string | null

@@ -14,7 +14,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
 import { DestinationSelector } from "@/components/DestinationSelector";
-import { SyncGeodataButton } from "@/components/SyncGeodataButton";
 
 // Filter categories and options (без destinations)
 const filterCategories = [
@@ -317,13 +316,6 @@ const AiPlanner = () => {
               </p>
             </div>
           )}
-
-          {/* Geodata Sync Admin Section */}
-          <Card className="rounded-xl shadow-md border-none">
-            <CardContent className="p-6">
-              <SyncGeodataButton />
-            </CardContent>
-          </Card>
         </motion.div>
       </main>
     </div>

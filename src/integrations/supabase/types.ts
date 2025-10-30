@@ -22,6 +22,7 @@ export type Database = {
           id: number
           latitude: number | null
           longitude: number | null
+          multilingual: Json | null
           name: string
           population: string | null
           timezone: string | null
@@ -34,6 +35,7 @@ export type Database = {
           id: number
           latitude?: number | null
           longitude?: number | null
+          multilingual?: Json | null
           name: string
           population?: string | null
           timezone?: string | null
@@ -46,6 +48,7 @@ export type Database = {
           id?: number
           latitude?: number | null
           longitude?: number | null
+          multilingual?: Json | null
           name?: string
           population?: string | null
           timezone?: string | null
@@ -68,6 +71,7 @@ export type Database = {
           id: number
           latitude: number | null
           longitude: number | null
+          multilingual: Json | null
           name: string
           updated_at: string | null
         }
@@ -77,6 +81,7 @@ export type Database = {
           id: number
           latitude?: number | null
           longitude?: number | null
+          multilingual?: Json | null
           name: string
           updated_at?: string | null
         }
@@ -86,6 +91,7 @@ export type Database = {
           id?: number
           latitude?: number | null
           longitude?: number | null
+          multilingual?: Json | null
           name?: string
           updated_at?: string | null
         }
@@ -99,6 +105,7 @@ export type Database = {
           id: number
           latitude: number | null
           longitude: number | null
+          multilingual: Json | null
           name: string
           population: string | null
           timezone: string | null
@@ -111,6 +118,7 @@ export type Database = {
           id: number
           latitude?: number | null
           longitude?: number | null
+          multilingual?: Json | null
           name: string
           population?: string | null
           timezone?: string | null
@@ -123,6 +131,7 @@ export type Database = {
           id?: number
           latitude?: number | null
           longitude?: number | null
+          multilingual?: Json | null
           name?: string
           population?: string | null
           timezone?: string | null
@@ -146,6 +155,7 @@ export type Database = {
           id: number
           latitude: number | null
           longitude: number | null
+          multilingual: Json | null
           name: string
           population: string | null
           timezone: string | null
@@ -158,6 +168,7 @@ export type Database = {
           id: number
           latitude?: number | null
           longitude?: number | null
+          multilingual?: Json | null
           name: string
           population?: string | null
           timezone?: string | null
@@ -170,6 +181,7 @@ export type Database = {
           id?: number
           latitude?: number | null
           longitude?: number | null
+          multilingual?: Json | null
           name?: string
           population?: string | null
           timezone?: string | null

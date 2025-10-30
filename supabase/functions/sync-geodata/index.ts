@@ -171,6 +171,9 @@ async function syncContinents(supabase: any) {
     code: c.continentCode,
     latitude: c.latitude,
     longitude: c.longitude,
+    multilingual: {
+      en: c.name
+    }
   }));
 
   const { data, error } = await supabase
@@ -200,6 +203,9 @@ async function syncCountries(supabase: any) {
     longitude: c.longitude,
     population: c.population,
     timezone: c.timezone,
+    multilingual: {
+      en: c.name
+    }
   }));
 
   const { data, error } = await supabase
@@ -250,6 +256,9 @@ async function syncRegions(supabase: any) {
           longitude: r.longitude,
           population: r.population,
           timezone: r.timezone,
+          multilingual: {
+            en: r.name
+          }
         }));
 
         const { error } = await supabase
@@ -284,6 +293,7 @@ async function syncCities(supabase: any) {
   }
 
   let totalCities = 0;
+  const BATCH_SIZE = 500; // Уменьшенный размер батча для предотвращения таймаутов
 
   // Для каждой страны получаем города
   for (const country of countries) {
@@ -298,25 +308,34 @@ async function syncCities(supabase: any) {
       console.log(`Fetched ${cities.length} cities for ${country.code}`);
 
       if (cities.length > 0) {
-        const citiesToInsert = cities.map(c => ({
-          id: c.id,
-          name: c.name,
-          country_code: c.countryCode,
-          division1_code: c.division1Code,
-          latitude: c.latitude,
-          longitude: c.longitude,
-          population: c.population,
-          timezone: c.timezone,
-        }));
+        // Разбиваем на батчи для более надежной вставки
+        for (let i = 0; i < cities.length; i += BATCH_SIZE) {
+          const batch = cities.slice(i, i + BATCH_SIZE);
+          
+          const citiesToInsert = batch.map(c => ({
+            id: c.id,
+            name: c.name,
+            country_code: c.countryCode,
+            division1_code: c.division1Code,
+            latitude: c.latitude,
+            longitude: c.longitude,
+            population: c.population,
+            timezone: c.timezone,
+            multilingual: {
+              en: c.name // Базовое значение, можно расширить
+            }
+          }));
 
-        const { error } = await supabase
-          .from('geo_cities')
-          .upsert(citiesToInsert, { onConflict: 'id' });
+          const { error } = await supabase
+            .from('geo_cities')
+            .upsert(citiesToInsert, { onConflict: 'id' });
 
-        if (error) {
-          console.error(`Error inserting cities for ${country.code}: ${error.message}`);
-        } else {
-          totalCities += cities.length;
+          if (error) {
+            console.error(`Error inserting cities batch for ${country.code}: ${error.message}`);
+          } else {
+            totalCities += batch.length;
+            console.log(`Inserted batch: ${batch.length} cities, total: ${totalCities}`);
+          }
         }
       }
     } catch (error) {

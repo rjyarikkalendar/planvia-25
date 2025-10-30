@@ -8,6 +8,7 @@ import RouteView from './pages/Route';
 import AiPlanner from './pages/AiPlanner';
 import Auth from './pages/Auth';
 import Verify from './pages/Verify';
+import AdminSync from './pages/AdminSync';
 import { LanguageProvider } from './i18n';
 
 // Create QueryClient instance with better error handling
@@ -34,6 +35,7 @@ function App() {
             <Route path="/route/:tripId" element={<RouteView />} />
             <Route path="/route" element={<RouteView />} />
             <Route path="/ai-planner" element={<AiPlanner />} />
+            <Route path="/admin/sync" element={<AdminSync />} />
           </Routes>
         </Router>
         <Toaster position="top-center" closeButton richColors />

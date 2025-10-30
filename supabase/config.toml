@@ -1,1 +1,7 @@
 project_id = "nuhiqahpbaqblcraazwn"
+
+[functions.api-web-plans]
+verify_jwt = false
+
+[functions.api-web-places]
+verify_jwt = false

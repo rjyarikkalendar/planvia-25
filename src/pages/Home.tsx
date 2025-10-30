@@ -171,8 +171,8 @@ const Home = () => {
                   // Apply localization to the destination to get translated name
                   const localizedDestination = localizeContent(destination);
                   
-                  // Get the first place's first photo or use a default image
-                  const firstPlacePhoto = destination.places?.[0]?.place?.photos?.[0];
+                  // Get cover photo or first photo from the destination
+                  const destinationImage = destination.cover_photo || destination.photos?.[0];
                   const defaultImage = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800";
                   
                   return (
@@ -180,7 +180,7 @@ const Home = () => {
                       key={destination.id}
                       id={destination.id}
                       name={localizedDestination?.name || destination.name}
-                      image={firstPlacePhoto || defaultImage}
+                      image={destinationImage || defaultImage}
                       delay={index}
                     />
                   );

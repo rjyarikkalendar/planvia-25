@@ -100,12 +100,7 @@ const AiPlanner = () => {
       setIsGenerating(true);
       setAiResponse(null);
       
-      console.log("Generating plan with filters:", selectedFilters);
-      console.log("Using AI model:", selectedModel);
-      
       const response = await aiTripPlannerService.generateTripPlan(selectedFilters, selectedModel);
-      
-      console.log("Received response:", response);
       
       if (response.success && response.content) {
         setAiResponse(response.content);
@@ -113,33 +108,22 @@ const AiPlanner = () => {
         
         // If we have a tripPlanId, navigate to the created plan
         if (response.tripPlanId) {
-          const message = language === 'ru' ? "Переходим к созданному плану..." :
-                         language === 'es' ? "Navegando al plan creado..." :
-                         "Navigating to created plan...";
-          
-          toast.success(message);
-          
+          toast.success(
+            language === 'ru' ? "Переходим к созданному плану..." :
+            language === 'es' ? "Navegando al plan creado..." :
+            "Navigating to created plan..."
+          );
           setTimeout(() => {
             navigate(`/plan/${response.tripPlanId}`);
           }, 1500);
         }
       } else {
-        console.error("Generation failed:", response);
-        
-        // Show more detailed error message
-        const errorMessage = response.error || t("errorGenerating");
-        const detailedError = response.details ? ` (${response.details})` : '';
-        
-        toast.error(errorMessage + detailedError);
-        
-        // If we have raw content, show it for debugging
-        if (response.rawContent) {
-          console.error("Raw AI response:", response.rawContent);
-        }
+        toast.error(response.error || t("errorGenerating"));
+        console.error("Error generating plan:", response.error);
       }
     } catch (error) {
       console.error("Error in plan generation:", error);
-      toast.error(`${t("errorOccurred")}: ${error.message}`);
+      toast.error(t("errorOccurred"));
     } finally {
       setIsGenerating(false);
     }

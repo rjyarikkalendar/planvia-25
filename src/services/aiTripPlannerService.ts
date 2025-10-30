@@ -13,8 +13,6 @@ export interface TripPlanResponse {
   content?: any;
   model?: string;
   error?: string;
-  details?: string;
-  rawContent?: string;
   tripPlanId?: string;
 }
 

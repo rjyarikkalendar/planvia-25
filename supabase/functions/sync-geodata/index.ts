@@ -293,25 +293,36 @@ async function syncRegions(supabase: any, countryCode?: string, language: string
           .eq('country_code', country.code);
         
         console.log(`Found ${existing?.length || 0} existing regions in DB for ${country.code}`);
+        console.log(`Fetched ${regions.length} regions from Oxilor for ${country.code}`);
+        
+        // Отладка: проверяем первые несколько ID
+        if (existing && existing.length > 0) {
+          console.log(`Sample existing IDs: ${existing.slice(0, 3).map((r: any) => r.id).join(', ')}`);
+        }
+        if (regions.length > 0) {
+          console.log(`Sample Oxilor IDs: ${regions.slice(0, 3).map(r => r.id).join(', ')}`);
+        }
         
         const existingMap = new Map<number, any>((existing || []).map((r: any) => [r.id, r]));
         const existingIds = new Set<number>(Array.from(existingMap.keys()));
         
         // Новые регионы для вставки
         const newRegions = regions.filter(r => !existingIds.has(r.id));
-        console.log(`Will insert ${newRegions.length} new regions for ${country.code}, skipping ${regions.length - newRegions.length} existing`);
         
         // Для существующих — добавляем перевод, если его нет, не меняя name
         const toUpdateLang: Array<{ id: number; multilingual: Record<string, any> }> = [];
         for (const r of regions) {
-          if (!existingIds.has(r.id)) continue;
-          const existingRow = existingMap.get(r.id);
-          const currentMulti = (existingRow?.multilingual || {}) as Record<string, any>;
-          if (!currentMulti[language]) {
-            const newMulti = { ...currentMulti, [language]: r.name };
-            toUpdateLang.push({ id: r.id, multilingual: newMulti });
+          if (existingIds.has(r.id)) {
+            const existingRow = existingMap.get(r.id);
+            const currentMulti = (existingRow?.multilingual || {}) as Record<string, any>;
+            if (!currentMulti[language]) {
+              const newMulti = { ...currentMulti, [language]: r.name };
+              toUpdateLang.push({ id: r.id, multilingual: newMulti });
+            }
           }
         }
+        
+        console.log(`Will insert ${newRegions.length} new regions, update ${toUpdateLang.length} translations, skip ${regions.length - newRegions.length - toUpdateLang.length} for ${country.code}`);
 
         if (newRegions.length > 0) {
           const regionsToInsert = newRegions.map(r => ({
@@ -341,20 +352,25 @@ async function syncRegions(supabase: any, countryCode?: string, language: string
         }
 
         if (toUpdateLang.length > 0) {
-          console.log(`Updating multilingual for ${toUpdateLang.length} existing regions in ${country.code} (adding key ${language})`);
-          const { error: updateError } = await supabase
-            .from('geo_regions')
-            .upsert(toUpdateLang, { onConflict: 'id' });
+          console.log(`Updating multilingual for ${toUpdateLang.length} existing regions in ${country.code} (adding key '${language}')`);
+          
+          // Обновляем по одному для избежания проблем с upsert
+          for (const updateItem of toUpdateLang) {
+            const { error: updateError } = await supabase
+              .from('geo_regions')
+              .update({ multilingual: updateItem.multilingual })
+              .eq('id', updateItem.id);
 
-          if (updateError) {
-            console.error(`Error updating multilingual for ${country.code}: ${updateError.message}`);
-          } else {
-            totalUpdatedLang += toUpdateLang.length;
-            console.log(`✓ Updated multilingual for ${toUpdateLang.length} regions in ${country.code}`);
+            if (updateError) {
+              console.error(`Error updating multilingual for region ${updateItem.id}: ${updateError.message}`);
+            }
           }
+          
+          totalUpdatedLang += toUpdateLang.length;
+          console.log(`✓ Updated multilingual for ${toUpdateLang.length} regions in ${country.code}`);
         }
 
-        totalSkipped += regions.length - newRegions.length;
+        totalSkipped += regions.length - newRegions.length - toUpdateLang.length;
       } else {
         console.log(`No regions returned from Oxilor for ${country.code}`);
       }
@@ -384,6 +400,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
   }
 
   let totalCities = 0;
+  let totalUpdatedLang = 0;
   const FLUSH_SIZE = 50; // Сбрасываем в базу каждые 50 городов
   const PAGE_FIRST = 100; // Размер страницы Oxilor
 
@@ -392,17 +409,22 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
     console.log(`Fetching cities for country: ${country.code}`);
 
     try {
-      // Получаем существующие города для этой страны
+      // Получаем существующие города для этой страны с multilingual
       const { data: existing } = await supabase
         .from('geo_cities')
-        .select('id')
+        .select('id, multilingual')
         .eq('country_code', country.code);
-      const existingIds = new Set(existing?.map((c: any) => c.id) || []);
+      
+      console.log(`Found ${existing?.length || 0} existing cities in DB for ${country.code}`);
+      
+      const existingMap = new Map<number, any>((existing || []).map((c: any) => [c.id, c]));
+      const existingIds = new Set<number>(Array.from(existingMap.keys()));
 
       let hasNextPage = true;
       let after: string | undefined;
       let page = 0;
-      let buffer: RegionData[] = [];
+      let bufferNew: RegionData[] = [];
+      let bufferUpdate: Array<{ id: number; multilingual: Record<string, any> }> = [];
 
       while (hasNextPage) {
         const queryParams: Record<string, string> = {
@@ -429,40 +451,66 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
         console.log(`Page ${page}: received ${nodes.length} cities for ${country.code}`);
 
         for (const n of nodes) {
-          if (existingIds.has(n.id)) continue; // пропускаем существующие
-          buffer.push(n);
+          if (existingIds.has(n.id)) {
+            // Город существует, проверяем нужно ли добавить перевод
+            const existingCity = existingMap.get(n.id);
+            const currentMulti = (existingCity?.multilingual || {}) as Record<string, any>;
+            if (!currentMulti[language]) {
+              const newMulti = { ...currentMulti, [language]: n.name };
+              bufferUpdate.push({ id: n.id, multilingual: newMulti });
+              
+              if (bufferUpdate.length >= FLUSH_SIZE) {
+                console.log(`Updating multilingual for ${bufferUpdate.length} cities in ${country.code}...`);
+                for (const updateItem of bufferUpdate) {
+                  const { error } = await supabase
+                    .from('geo_cities')
+                    .update({ multilingual: updateItem.multilingual })
+                    .eq('id', updateItem.id);
 
-          if (buffer.length >= FLUSH_SIZE) {
-            const citiesToInsert = buffer.map(c => ({
-              id: c.id,
-              name: c.name,
-              country_code: c.countryCode,
-              division1_code: c.division1Code,
-              latitude: c.latitude,
-              longitude: c.longitude,
-              population: c.population,
-              timezone: c.timezone,
-              multilingual: {
-                [language]: c.name
+                  if (error) {
+                    console.error(`Error updating city ${updateItem.id}: ${error.message}`);
+                  }
+                }
+                totalUpdatedLang += bufferUpdate.length;
+                console.log(`✓ Updated ${bufferUpdate.length} cities translations`);
+                bufferUpdate = [];
               }
-            }));
-
-            console.log(`Inserting batch of ${citiesToInsert.length} cities for ${country.code}...`);
-            const { error } = await supabase
-              .from('geo_cities')
-              .insert(citiesToInsert);
-
-            if (error) {
-              console.error(`Error inserting cities batch for ${country.code}: ${error.message}`);
-              console.error('Error details:', error);
-            } else {
-              totalCities += citiesToInsert.length;
-              // Обновляем Set существующих ID, чтобы дальше не дублировать
-              for (const c of buffer) existingIds.add(c.id);
-              console.log(`✓ Inserted ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
             }
+          } else {
+            // Новый город
+            bufferNew.push(n);
 
-            buffer = [];
+            if (bufferNew.length >= FLUSH_SIZE) {
+              const citiesToInsert = bufferNew.map(c => ({
+                id: c.id,
+                name: c.name,
+                country_code: c.countryCode,
+                division1_code: c.division1Code,
+                latitude: c.latitude,
+                longitude: c.longitude,
+                population: c.population,
+                timezone: c.timezone,
+                multilingual: {
+                  [language]: c.name
+                }
+              }));
+
+              console.log(`Inserting batch of ${citiesToInsert.length} cities for ${country.code}...`);
+              const { error } = await supabase
+                .from('geo_cities')
+                .insert(citiesToInsert);
+
+              if (error) {
+                console.error(`Error inserting cities batch for ${country.code}: ${error.message}`);
+              } else {
+                totalCities += citiesToInsert.length;
+                // Обновляем Set существующих ID
+                for (const c of bufferNew) existingIds.add(c.id);
+                console.log(`✓ Inserted ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
+              }
+
+              bufferNew = [];
+            }
           }
         }
 
@@ -476,9 +524,9 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
         }
       }
 
-      // Финальный сброс хвоста, если остались города < FLUSH_SIZE
-      if (buffer.length > 0) {
-        const citiesToInsert = buffer.map(c => ({
+      // Финальный сброс для новых городов
+      if (bufferNew.length > 0) {
+        const citiesToInsert = bufferNew.map(c => ({
           id: c.id,
           name: c.name,
           country_code: c.countryCode,
@@ -499,22 +547,38 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
 
         if (error) {
           console.error(`Error inserting final batch for ${country.code}: ${error.message}`);
-          console.error('Error details:', error);
         } else {
           totalCities += citiesToInsert.length;
-          for (const c of buffer) existingIds.add(c.id);
+          for (const c of bufferNew) existingIds.add(c.id);
           console.log(`✓ Inserted final ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
         }
       }
 
-      console.log(`Completed inserting cities for ${country.code}`);
+      // Финальный сброс для обновлений переводов
+      if (bufferUpdate.length > 0) {
+        console.log(`Updating final batch of ${bufferUpdate.length} cities translations for ${country.code}...`);
+        for (const updateItem of bufferUpdate) {
+          const { error } = await supabase
+            .from('geo_cities')
+            .update({ multilingual: updateItem.multilingual })
+            .eq('id', updateItem.id);
+
+          if (error) {
+            console.error(`Error updating city ${updateItem.id}: ${error.message}`);
+          }
+        }
+        totalUpdatedLang += bufferUpdate.length;
+        console.log(`✓ Updated final ${bufferUpdate.length} cities translations`);
+      }
+
+      console.log(`Completed processing cities for ${country.code}`);
     } catch (error) {
       console.error(`Error processing cities for ${country.code}:`, error);
     }
   }
 
-  console.log(`Successfully synced ${totalCities} cities`);
-  return { success: true, count: totalCities };
+  console.log(`Successfully synced ${totalCities} new cities and updated ${totalUpdatedLang} translations`);
+  return { success: true, count: totalCities, updated: totalUpdatedLang };
 }
 
 async function syncAll(supabase: any, language: string = 'en') {

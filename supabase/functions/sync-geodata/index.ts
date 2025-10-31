@@ -167,42 +167,65 @@ async function syncContinents(supabase: any, language: string = 'en') {
   const continents = await fetchFromOxilor('continents', {}, language);
   console.log(`Fetched ${continents.length} continents`);
 
-  // Получаем существующие континенты
-  const { data: existing } = await supabase
+  // Получаем существующие континенты с multilingual
+  const { data: existing, error: existingErr } = await supabase
     .from('geo_continents')
-    .select('id');
-  
-  const existingIds = new Set(existing?.map((c: any) => c.id) || []);
-  
-  // Фильтруем только новые континенты
-  const newContinents = continents.filter(c => !existingIds.has(c.id));
-  
-  if (newContinents.length === 0) {
-    console.log('No new continents to insert');
-    return { success: true, count: 0, skipped: continents.length };
-  }
+    .select('id, multilingual');
+  if (existingErr) throw new Error(`Error fetching existing continents: ${existingErr.message}`);
 
-  const continentsToInsert = newContinents.map(c => ({
-    id: c.id,
-    name: c.name,
-    code: c.continentCode,
-    latitude: c.latitude,
-    longitude: c.longitude,
-    multilingual: {
-      [language]: c.name
+  const existingMap = new Map<string, any>((existing || []).map((c: any) => [String(c.id), c]));
+  const existingIds = new Set<string>(Array.from(existingMap.keys()));
+
+  const newContinents = continents.filter(c => !existingIds.has(String(c.id)));
+
+  const toUpdateLang: Array<{ id: number; multilingual: Record<string, any> }> = [];
+  if ((continents.length || 0) > 0 && (existing?.length || 0) > 0) {
+    console.log(`ID type debug (continents): typeof Oxilor id=${typeof continents[0].id}, typeof DB id=${typeof existing[0].id}`);
+  }
+  for (const c of continents) {
+    const key = String(c.id);
+    if (existingIds.has(key)) {
+      const row = existingMap.get(key);
+      const current = (row?.multilingual || {}) as Record<string, any>;
+      if (!current[language]) {
+        toUpdateLang.push({ id: Number(c.id), multilingual: { ...current, [language]: c.name } });
+      }
     }
-  }));
-
-  const { error } = await supabase
-    .from('geo_continents')
-    .insert(continentsToInsert);
-
-  if (error) {
-    throw new Error(`Error inserting continents: ${error.message}`);
   }
 
-  console.log(`Successfully synced ${newContinents.length} new continents, skipped ${continents.length - newContinents.length} existing`);
-  return { success: true, count: newContinents.length, skipped: continents.length - newContinents.length };
+  if (newContinents.length > 0) {
+    const continentsToInsert = newContinents.map(c => ({
+      id: Number(c.id),
+      name: c.name,
+      code: c.continentCode,
+      latitude: c.latitude,
+      longitude: c.longitude,
+      multilingual: { [language]: c.name }
+    }));
+
+    const { error } = await supabase
+      .from('geo_continents')
+      .insert(continentsToInsert);
+
+    if (error) {
+      throw new Error(`Error inserting continents: ${error.message}`);
+    }
+  }
+
+  if (toUpdateLang.length > 0) {
+    console.log(`Updating multilingual for ${toUpdateLang.length} continents (adding '${language}')`);
+    for (const item of toUpdateLang) {
+      const { error } = await supabase
+        .from('geo_continents')
+        .update({ multilingual: item.multilingual })
+        .eq('id', item.id);
+      if (error) console.error(`Error updating continent ${item.id}: ${error.message}`);
+    }
+  }
+
+  const skipped = continents.length - newContinents.length - toUpdateLang.length;
+  console.log(`✓ Continents: inserted ${newContinents.length}, updated ${toUpdateLang.length}, skipped ${skipped}`);
+  return { success: true, count: newContinents.length, updated: toUpdateLang.length, skipped };
 }
 
 async function syncCountries(supabase: any, language: string = 'en') {
@@ -211,45 +234,68 @@ async function syncCountries(supabase: any, language: string = 'en') {
   const countries = await fetchFromOxilor('countries', {}, language);
   console.log(`Fetched ${countries.length} countries`);
 
-  // Получаем существующие страны
-  const { data: existing } = await supabase
+  // Получаем существующие страны с multilingual
+  const { data: existing, error: existingErr } = await supabase
     .from('geo_countries')
-    .select('id');
+    .select('id, multilingual');
+  if (existingErr) throw new Error(`Error fetching existing countries: ${existingErr.message}`);
   
-  const existingIds = new Set(existing?.map((c: any) => c.id) || []);
+  const existingMap = new Map<string, any>((existing || []).map((c: any) => [String(c.id), c]));
+  const existingIds = new Set<string>(Array.from(existingMap.keys()));
   
-  // Фильтруем только новые страны
-  const newCountries = countries.filter(c => !existingIds.has(c.id));
+  const newCountries = countries.filter(c => !existingIds.has(String(c.id)));
   
-  if (newCountries.length === 0) {
-    console.log('No new countries to insert');
-    return { success: true, count: 0, skipped: countries.length };
+  const toUpdateLang: Array<{ id: number; multilingual: Record<string, any> }> = [];
+  if ((countries.length || 0) > 0 && (existing?.length || 0) > 0) {
+    console.log(`ID type debug (countries): typeof Oxilor id=${typeof countries[0].id}, typeof DB id=${typeof existing[0].id}`);
   }
-
-  const countriesToInsert = newCountries.map(c => ({
-    id: c.id,
-    name: c.name,
-    code: c.countryCode,
-    continent_code: c.continentCode,
-    latitude: c.latitude,
-    longitude: c.longitude,
-    population: c.population,
-    timezone: c.timezone,
-    multilingual: {
-      [language]: c.name
+  for (const c of countries) {
+    const key = String(c.id);
+    if (existingIds.has(key)) {
+      const row = existingMap.get(key);
+      const current = (row?.multilingual || {}) as Record<string, any>;
+      if (!current[language]) {
+        toUpdateLang.push({ id: Number(c.id), multilingual: { ...current, [language]: c.name } });
+      }
     }
-  }));
-
-  const { error } = await supabase
-    .from('geo_countries')
-    .insert(countriesToInsert);
-
-  if (error) {
-    throw new Error(`Error inserting countries: ${error.message}`);
+  }
+  
+  if (newCountries.length > 0) {
+    const countriesToInsert = newCountries.map(c => ({
+      id: Number(c.id),
+      name: c.name,
+      code: c.countryCode,
+      continent_code: c.continentCode,
+      latitude: c.latitude,
+      longitude: c.longitude,
+      population: c.population,
+      timezone: c.timezone,
+      multilingual: { [language]: c.name }
+    }));
+  
+    const { error } = await supabase
+      .from('geo_countries')
+      .insert(countriesToInsert);
+  
+    if (error) {
+      throw new Error(`Error inserting countries: ${error.message}`);
+    }
   }
 
-  console.log(`Successfully synced ${newCountries.length} new countries, skipped ${countries.length - newCountries.length} existing`);
-  return { success: true, count: newCountries.length, skipped: countries.length - newCountries.length };
+  if (toUpdateLang.length > 0) {
+    console.log(`Updating multilingual for ${toUpdateLang.length} countries (adding '${language}')`);
+    for (const item of toUpdateLang) {
+      const { error } = await supabase
+        .from('geo_countries')
+        .update({ multilingual: item.multilingual })
+        .eq('id', item.id);
+      if (error) console.error(`Error updating country ${item.id}: ${error.message}`);
+    }
+  }
+
+  const skipped = countries.length - newCountries.length - toUpdateLang.length;
+  console.log(`✓ Countries: inserted ${newCountries.length}, updated ${toUpdateLang.length}, skipped ${skipped}`);
+  return { success: true, count: newCountries.length, updated: toUpdateLang.length, skipped };
 }
 
 async function syncRegions(supabase: any, countryCode?: string, language: string = 'en') {
@@ -303,21 +349,26 @@ async function syncRegions(supabase: any, countryCode?: string, language: string
           console.log(`Sample Oxilor IDs: ${regions.slice(0, 3).map(r => r.id).join(', ')}`);
         }
         
-        const existingMap = new Map<number, any>((existing || []).map((r: any) => [r.id, r]));
-        const existingIds = new Set<number>(Array.from(existingMap.keys()));
+        const existingMap = new Map<string, any>((existing || []).map((r: any) => [String(r.id), r]));
+        const existingIds = new Set<string>(Array.from(existingMap.keys()));
         
-        // Новые регионы для вставки
-        const newRegions = regions.filter(r => !existingIds.has(r.id));
+        // Новые регионы для вставки (строгое сравнение по строковым ключам)
+        const newRegions = regions.filter(r => !existingIds.has(String(r.id)));
         
         // Для существующих — добавляем перевод, если его нет, не меняя name
         const toUpdateLang: Array<{ id: number; multilingual: Record<string, any> }> = [];
+        // Отладка типов ID
+        if (regions.length && (existing?.length || 0) > 0) {
+          console.log(`ID type debug (regions ${country.code}): typeof Oxilor id=${typeof regions[0].id}, typeof DB id=${typeof existing[0].id}`);
+        }
         for (const r of regions) {
-          if (existingIds.has(r.id)) {
-            const existingRow = existingMap.get(r.id);
+          const key = String(r.id);
+          if (existingIds.has(key)) {
+            const existingRow = existingMap.get(key);
             const currentMulti = (existingRow?.multilingual || {}) as Record<string, any>;
             if (!currentMulti[language]) {
               const newMulti = { ...currentMulti, [language]: r.name };
-              toUpdateLang.push({ id: r.id, multilingual: newMulti });
+              toUpdateLang.push({ id: Number(r.id), multilingual: newMulti });
             }
           }
         }
@@ -326,7 +377,7 @@ async function syncRegions(supabase: any, countryCode?: string, language: string
 
         if (newRegions.length > 0) {
           const regionsToInsert = newRegions.map(r => ({
-            id: r.id,
+            id: Number(r.id),
             name: r.name,
             code: r.division1Code,
             country_code: r.countryCode,
@@ -417,8 +468,8 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
       
       console.log(`Found ${existing?.length || 0} existing cities in DB for ${country.code}`);
       
-      const existingMap = new Map<number, any>((existing || []).map((c: any) => [c.id, c]));
-      const existingIds = new Set<number>(Array.from(existingMap.keys()));
+      const existingMap = new Map<string, any>((existing || []).map((c: any) => [String(c.id), c]));
+      const existingIds = new Set<string>(Array.from(existingMap.keys()));
 
       let hasNextPage = true;
       let after: string | undefined;
@@ -451,9 +502,9 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
         console.log(`Page ${page}: received ${nodes.length} cities for ${country.code}`);
 
         for (const n of nodes) {
-          if (existingIds.has(n.id)) {
+          if (existingIds.has(String(n.id))) {
             // Город существует, проверяем нужно ли добавить перевод
-            const existingCity = existingMap.get(n.id);
+            const existingCity = existingMap.get(String(n.id));
             const currentMulti = (existingCity?.multilingual || {}) as Record<string, any>;
             if (!currentMulti[language]) {
               const newMulti = { ...currentMulti, [language]: n.name };
@@ -505,7 +556,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
               } else {
                 totalCities += citiesToInsert.length;
                 // Обновляем Set существующих ID
-                for (const c of bufferNew) existingIds.add(c.id);
+                for (const c of bufferNew) existingIds.add(String(c.id));
                 console.log(`✓ Inserted ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
               }
 
@@ -549,7 +600,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
           console.error(`Error inserting final batch for ${country.code}: ${error.message}`);
         } else {
           totalCities += citiesToInsert.length;
-          for (const c of bufferNew) existingIds.add(c.id);
+          for (const c of bufferNew) existingIds.add(String(c.id));
           console.log(`✓ Inserted final ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
         }
       }

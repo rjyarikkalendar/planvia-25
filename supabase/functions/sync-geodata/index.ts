@@ -268,7 +268,9 @@ async function syncRegions(supabase: any, countryCode?: string, language: string
     throw new Error(`Error fetching countries: ${countriesError.message}`);
   }
 
+  console.log(`Found ${countries?.length || 0} countries to process`);
   let totalRegions = 0;
+  let totalSkipped = 0;
 
   // Для каждой страны получаем регионы
   for (const country of countries) {
@@ -280,7 +282,7 @@ async function syncRegions(supabase: any, countryCode?: string, language: string
         countryCode: country.code,
       }, language);
 
-      console.log(`Fetched ${regions.length} regions for ${country.code}`);
+      console.log(`Fetched ${regions.length} regions from Oxilor for ${country.code}`);
 
       if (regions.length > 0) {
         // Получаем существующие регионы для этой страны
@@ -289,13 +291,17 @@ async function syncRegions(supabase: any, countryCode?: string, language: string
           .select('id')
           .eq('country_code', country.code);
         
+        console.log(`Found ${existing?.length || 0} existing regions in DB for ${country.code}`);
+        
         const existingIds = new Set(existing?.map((r: any) => r.id) || []);
         
         // Фильтруем только новые регионы
         const newRegions = regions.filter(r => !existingIds.has(r.id));
         
+        console.log(`Will insert ${newRegions.length} new regions for ${country.code}, skipping ${regions.length - newRegions.length} existing`);
+        
         if (newRegions.length === 0) {
-          console.log(`No new regions for ${country.code}`);
+          totalSkipped += regions.length;
           continue;
         }
 
@@ -321,16 +327,19 @@ async function syncRegions(supabase: any, countryCode?: string, language: string
           console.error(`Error inserting regions for ${country.code}: ${error.message}`);
         } else {
           totalRegions += newRegions.length;
-          console.log(`Inserted ${newRegions.length} new regions for ${country.code}, skipped ${regions.length - newRegions.length} existing`);
+          totalSkipped += regions.length - newRegions.length;
+          console.log(`✓ Inserted ${newRegions.length} new regions for ${country.code}`);
         }
+      } else {
+        console.log(`No regions returned from Oxilor for ${country.code}`);
       }
     } catch (error) {
       console.error(`Error processing regions for ${country.code}:`, error);
     }
   }
 
-  console.log(`Successfully synced ${totalRegions} regions`);
-  return { success: true, count: totalRegions };
+  console.log(`Successfully synced ${totalRegions} new regions, skipped ${totalSkipped} existing`);
+  return { success: true, count: totalRegions, skipped: totalSkipped };
 }
 
 async function syncCities(supabase: any, countryCode?: string, language: string = 'en') {

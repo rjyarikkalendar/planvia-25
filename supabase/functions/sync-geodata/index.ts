@@ -350,78 +350,130 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
   }
 
   let totalCities = 0;
-  const BATCH_SIZE = 100; // Уменьшенный размер батча для предотвращения таймаутов
+  const FLUSH_SIZE = 50; // Сбрасываем в базу каждые 50 городов
+  const PAGE_FIRST = 100; // Размер страницы Oxilor
 
-  // Для каждой страны получаем города
+  // Для каждой страны получаем города постранично и вставляем по 50
   for (const country of countries) {
     console.log(`Fetching cities for country: ${country.code}`);
-    
+
     try {
-      const cities = await fetchWithPagination('regions', {
-        type: 'city',
-        countryCode: country.code,
-      }, language);
+      // Получаем существующие города для этой страны
+      const { data: existing } = await supabase
+        .from('geo_cities')
+        .select('id')
+        .eq('country_code', country.code);
+      const existingIds = new Set(existing?.map((c: any) => c.id) || []);
 
-      console.log(`Fetched ${cities.length} cities for ${country.code}`);
+      let hasNextPage = true;
+      let after: string | undefined;
+      let page = 0;
+      let buffer: RegionData[] = [];
 
-      if (cities.length > 0) {
-        console.log(`Starting to insert ${cities.length} cities in batches of ${BATCH_SIZE}`);
-        
-        // Получаем существующие города для этой страны
-        const { data: existing } = await supabase
-          .from('geo_cities')
-          .select('id')
-          .eq('country_code', country.code);
-        
-        const existingIds = new Set(existing?.map((c: any) => c.id) || []);
-        
-        // Фильтруем только новые города
-        const newCities = cities.filter(c => !existingIds.has(c.id));
-        
-        if (newCities.length === 0) {
-          console.log(`No new cities for ${country.code}, skipped ${cities.length} existing`);
-          continue;
+      while (hasNextPage) {
+        const queryParams: Record<string, string> = {
+          type: 'city',
+          countryCode: country.code,
+          first: PAGE_FIRST.toString(),
+          lng: language,
+          key: OXILOR_API_KEY!
+        };
+        if (after) queryParams.after = after;
+
+        const qs = new URLSearchParams(queryParams);
+        const url = `${OXILOR_BASE_URL}/regions?${qs}`;
+        console.log(`Fetching cities page ${page + 1} for ${country.code}, after: ${after || 'start'}`);
+
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`Oxilor API error: ${response.status} ${response.statusText}`);
         }
-        
-        console.log(`Found ${newCities.length} new cities for ${country.code}, skipping ${cities.length - newCities.length} existing`);
-        
-        // Разбиваем на батчи для более надежной вставки
-        for (let i = 0; i < newCities.length; i += BATCH_SIZE) {
-          const batch = newCities.slice(i, i + BATCH_SIZE);
-          
-          console.log(`Preparing batch ${Math.floor(i / BATCH_SIZE) + 1}: ${batch.length} cities`);
-          
-          const citiesToInsert = batch.map(c => ({
-            id: c.id,
-            name: c.name,
-            country_code: c.countryCode,
-            division1_code: c.division1Code,
-            latitude: c.latitude,
-            longitude: c.longitude,
-            population: c.population,
-            timezone: c.timezone,
-            multilingual: {
-              [language]: c.name
+
+        const data: OxilorResponse = await response.json();
+        const nodes = data.edges.map(edge => edge.node);
+        page++;
+        console.log(`Page ${page}: received ${nodes.length} cities for ${country.code}`);
+
+        for (const n of nodes) {
+          if (existingIds.has(n.id)) continue; // пропускаем существующие
+          buffer.push(n);
+
+          if (buffer.length >= FLUSH_SIZE) {
+            const citiesToInsert = buffer.map(c => ({
+              id: c.id,
+              name: c.name,
+              country_code: c.countryCode,
+              division1_code: c.division1Code,
+              latitude: c.latitude,
+              longitude: c.longitude,
+              population: c.population,
+              timezone: c.timezone,
+              multilingual: {
+                [language]: c.name
+              }
+            }));
+
+            console.log(`Inserting batch of ${citiesToInsert.length} cities for ${country.code}...`);
+            const { error } = await supabase
+              .from('geo_cities')
+              .insert(citiesToInsert);
+
+            if (error) {
+              console.error(`Error inserting cities batch for ${country.code}: ${error.message}`);
+              console.error('Error details:', error);
+            } else {
+              totalCities += citiesToInsert.length;
+              // Обновляем Set существующих ID, чтобы дальше не дублировать
+              for (const c of buffer) existingIds.add(c.id);
+              console.log(`✓ Inserted ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
             }
-          }));
 
-          console.log(`Inserting batch to database...`);
-          
-          const { error } = await supabase
-            .from('geo_cities')
-            .insert(citiesToInsert);
-
-          if (error) {
-            console.error(`Error inserting cities batch for ${country.code}: ${error.message}`);
-            console.error('Error details:', error);
-          } else {
-            totalCities += batch.length;
-            console.log(`✓ Successfully inserted batch: ${batch.length} cities, total so far: ${totalCities}`);
+            buffer = [];
           }
         }
-        
-        console.log(`Completed inserting cities for ${country.code}: ${newCities.length} new cities`);
+
+        hasNextPage = data.pageInfo.hasNextPage;
+        after = data.pageInfo.endCursor;
+
+        // Защита от бесконечного цикла
+        if (page > 20000) {
+          console.warn(`Too many pages for ${country.code}, stopping to avoid infinite loop`);
+          break;
+        }
       }
+
+      // Финальный сброс хвоста, если остались города < FLUSH_SIZE
+      if (buffer.length > 0) {
+        const citiesToInsert = buffer.map(c => ({
+          id: c.id,
+          name: c.name,
+          country_code: c.countryCode,
+          division1_code: c.division1Code,
+          latitude: c.latitude,
+          longitude: c.longitude,
+          population: c.population,
+          timezone: c.timezone,
+          multilingual: {
+            [language]: c.name
+          }
+        }));
+
+        console.log(`Inserting final batch of ${citiesToInsert.length} cities for ${country.code}...`);
+        const { error } = await supabase
+          .from('geo_cities')
+          .insert(citiesToInsert);
+
+        if (error) {
+          console.error(`Error inserting final batch for ${country.code}: ${error.message}`);
+          console.error('Error details:', error);
+        } else {
+          totalCities += citiesToInsert.length;
+          for (const c of buffer) existingIds.add(c.id);
+          console.log(`✓ Inserted final ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
+        }
+      }
+
+      console.log(`Completed inserting cities for ${country.code}`);
     } catch (error) {
       console.error(`Error processing cities for ${country.code}:`, error);
     }

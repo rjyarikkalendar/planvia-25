@@ -163,8 +163,8 @@ export const SyncGeodataButton = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="en">English</SelectItem>
+                <SelectItem value="es">Español</SelectItem>
                 <SelectItem value="ru">Русский</SelectItem>
-                <SelectItem value="zh">中文</SelectItem>
               </SelectContent>
             </Select>
           </div>

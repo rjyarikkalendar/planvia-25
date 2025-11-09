@@ -23,7 +23,7 @@ function withCors(body, init = {}) {
 serve(async (req)=>{
   // Preflight
   if (req.method === "OPTIONS") {
-    return withCors("null", {
+    return withCors(null, {
       status: 204
     });
   }

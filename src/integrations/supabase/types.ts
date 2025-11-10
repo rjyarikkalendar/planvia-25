@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      banners: {
+        Row: {
+          button: string | null
+          created_at: string
+          description: string | null
+          id: string
+          image: string
+          index: number
+          object_id: string
+          object_type: Database["public"]["Enums"]["object_type"]
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          button?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image: string
+          index: number
+          object_id: string
+          object_type: Database["public"]["Enums"]["object_type"]
+          title: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          button?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image?: string
+          index?: number
+          object_id?: string
+          object_type?: Database["public"]["Enums"]["object_type"]
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       geo_cities: {
         Row: {
           country_code: string
@@ -362,6 +404,7 @@ export type Database = {
     }
     Enums: {
       access: "ALL" | "PERSON"
+      object_type: "plan" | "sellers" | "hotel" | "event"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -490,6 +533,7 @@ export const Constants = {
   public: {
     Enums: {
       access: ["ALL", "PERSON"],
+      object_type: ["plan", "sellers", "hotel", "event"],
     },
   },
 } as const

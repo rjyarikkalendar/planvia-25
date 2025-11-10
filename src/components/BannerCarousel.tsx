@@ -135,22 +135,22 @@ const BannerCarousel = () => {
 
   const slideVariants = {
     enter: (direction: "left" | "right") => ({
-      x: direction === "right" ? 1000 : -1000,
-      opacity: 0,
+      x: direction === "right" ? "100%" : "-100%",
+      opacity: 1,
     }),
     center: {
       x: 0,
       opacity: 1,
     },
     exit: (direction: "left" | "right") => ({
-      x: direction === "right" ? -1000 : 1000,
-      opacity: 0,
+      x: direction === "right" ? "-100%" : "100%",
+      opacity: 1,
     }),
   };
 
   return (
     <div className="relative w-full h-48 md:h-64 rounded-2xl overflow-hidden group">
-      <AnimatePresence mode="wait" custom={direction}>
+      <AnimatePresence initial={false} custom={direction}>
         <motion.div
           key={currentIndex}
           custom={direction}
@@ -159,8 +159,8 @@ const BannerCarousel = () => {
           animate="center"
           exit="exit"
           transition={{
-            x: { type: "spring", stiffness: 300, damping: 30 },
-            opacity: { duration: 0.2 },
+            x: { type: "tween", ease: "easeInOut", duration: 0.5 },
+            opacity: { duration: 0.5 },
           }}
           drag="x"
           dragConstraints={{ left: 0, right: 0 }}

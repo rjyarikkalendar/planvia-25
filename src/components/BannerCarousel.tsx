@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useState, useRef } from "react";
+import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,6 +36,8 @@ const BannerCarousel = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartX = useRef(0);
 
   useEffect(() => {
     const fetchBanners = async () => {
@@ -84,9 +86,36 @@ const BannerCarousel = () => {
   };
 
   const handleBannerClick = (banner: Banner) => {
-    if (banner.object.type === "plan") {
+    if (!isDragging && banner.object.type === "plan") {
       navigate(`/trip/${banner.object.id}`);
     }
+  };
+
+  const handleDragStart = () => {
+    setIsDragging(false);
+    dragStartX.current = 0;
+  };
+
+  const handleDrag = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    const dragDistance = Math.abs(info.offset.x);
+    if (dragDistance > 10) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    const swipeThreshold = 50;
+    const { offset } = info;
+
+    if (Math.abs(offset.x) > swipeThreshold) {
+      if (offset.x > 0) {
+        goToPrevious();
+      } else {
+        goToNext();
+      }
+    }
+
+    setTimeout(() => setIsDragging(false), 100);
   };
 
   if (isLoading) {
@@ -109,7 +138,13 @@ const BannerCarousel = () => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.5 }}
-          className="absolute inset-0"
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.2}
+          onDragStart={handleDragStart}
+          onDrag={handleDrag}
+          onDragEnd={handleDragEnd}
+          className="absolute inset-0 cursor-grab active:cursor-grabbing"
         >
           <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-black/20 z-10" />
           <img
@@ -143,11 +178,13 @@ const BannerCarousel = () => {
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.4 }}
-                className="absolute bottom-6 right-6"
+                className="absolute bottom-4 right-4 md:bottom-6 md:right-6"
               >
                 <Button
                   onClick={() => handleBannerClick(currentBanner)}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                  size="lg"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground text-base md:text-lg px-6 md:px-8 py-4 md:py-6 h-auto pointer-events-auto"
+                  onPointerDown={(e) => e.stopPropagation()}
                 >
                   {currentBanner.button}
                 </Button>

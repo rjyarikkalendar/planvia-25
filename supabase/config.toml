@@ -2,3 +2,6 @@ project_id = "nuhiqahpbaqblcraazwn"
 
 [functions.sync-geodata]
 verify_jwt = false
+
+[functions.api-banners]
+verify_jwt = false

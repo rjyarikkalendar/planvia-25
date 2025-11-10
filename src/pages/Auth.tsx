@@ -16,6 +16,26 @@ const Auth = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
+  // Check if user is already logged in and redirect
+  useEffect(() => {
+    const checkUser = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        navigate("/");
+      }
+    };
+    checkUser();
+
+    // Listen for auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session && event === 'SIGNED_IN') {
+        navigate("/");
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
   // Get the base URL for redirects
   const getBaseUrl = () => {
     // In production, this will be the deployed URL
@@ -29,7 +49,7 @@ const Auth = () => {
 
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -37,14 +57,25 @@ const Auth = () => {
           },
         });
         if (error) throw error;
-        toast.success(t("Registration successful! Please check your email."));
+        
+        // Check if email confirmation is required
+        if (data?.user?.identities?.length === 0) {
+          toast.error(t("This email is already registered"));
+        } else if (data?.session) {
+          // Auto-confirmed, user is logged in
+          toast.success(t("Registration successful!"));
+          navigate("/");
+        } else {
+          // Email confirmation required
+          toast.success(t("Registration successful! Please check your email."));
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
         if (error) throw error;
-        navigate("/");
+        // Navigation handled by onAuthStateChange
       }
     } catch (error: any) {
       toast.error(error.message);

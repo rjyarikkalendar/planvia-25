@@ -168,13 +168,14 @@ const BannerCarousel = () => {
           onDragStart={handleDragStart}
           onDrag={handleDrag}
           onDragEnd={handleDragEnd}
+          onClick={() => handleBannerClick(currentBanner)}
           className="absolute inset-0 cursor-grab active:cursor-grabbing"
         >
           <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-black/20 z-10" />
           <img
             src={imageUrl}
             alt={currentBanner.title}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover pointer-events-none"
           />
           <div className="absolute inset-0 z-20 p-6">
             <div className="flex flex-col justify-center items-center text-center h-full">
@@ -205,7 +206,10 @@ const BannerCarousel = () => {
                 className="absolute bottom-4 right-4 md:bottom-6 md:right-6"
               >
                 <Button
-                  onClick={() => handleBannerClick(currentBanner)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleBannerClick(currentBanner);
+                  }}
                   size="lg"
                   className="bg-primary hover:bg-primary/90 text-primary-foreground text-base md:text-lg px-6 md:px-8 py-4 md:py-6 h-auto pointer-events-auto"
                   onPointerDown={(e) => e.stopPropagation()}

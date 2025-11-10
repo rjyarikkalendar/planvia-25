@@ -91,7 +91,7 @@ const BannerCarousel = () => {
 
   const handleBannerClick = (banner: Banner) => {
     if (!isDragging && banner.object.type === "plan") {
-      navigate(`/trip/${banner.object.id}`);
+      navigate(`/plan/${banner.object.id}`);
     }
   };
 

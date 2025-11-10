@@ -37,6 +37,7 @@ const BannerCarousel = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [direction, setDirection] = useState<"left" | "right">("right");
   const dragStartX = useRef(0);
 
   useEffect(() => {
@@ -74,14 +75,17 @@ const BannerCarousel = () => {
   }, [banners.length]);
 
   const goToNext = () => {
+    setDirection("right");
     setCurrentIndex((prev) => (prev + 1) % banners.length);
   };
 
   const goToPrevious = () => {
+    setDirection("left");
     setCurrentIndex((prev) => (prev - 1 + banners.length) % banners.length);
   };
 
   const goToSlide = (index: number) => {
+    setDirection(index > currentIndex ? "right" : "left");
     setCurrentIndex(index);
   };
 
@@ -129,15 +133,35 @@ const BannerCarousel = () => {
   const currentBanner = banners[currentIndex];
   const imageUrl = bannerImages[currentBanner.image] || currentBanner.image;
 
+  const slideVariants = {
+    enter: (direction: "left" | "right") => ({
+      x: direction === "right" ? 1000 : -1000,
+      opacity: 0,
+    }),
+    center: {
+      x: 0,
+      opacity: 1,
+    },
+    exit: (direction: "left" | "right") => ({
+      x: direction === "right" ? -1000 : 1000,
+      opacity: 0,
+    }),
+  };
+
   return (
     <div className="relative w-full h-48 md:h-64 rounded-2xl overflow-hidden group">
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" custom={direction}>
         <motion.div
           key={currentIndex}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.5 }}
+          custom={direction}
+          variants={slideVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{
+            x: { type: "spring", stiffness: 300, damping: 30 },
+            opacity: { duration: 0.2 },
+          }}
           drag="x"
           dragConstraints={{ left: 0, right: 0 }}
           dragElastic={0.2}

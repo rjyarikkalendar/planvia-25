@@ -6,6 +6,7 @@ import { Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
 import DestinationCard from "@/components/DestinationCard";
+import BannerCarousel from "@/components/BannerCarousel";
 import { useLanguage } from "@/i18n";
 import { api } from "@/api";
 import { TripPlan } from "@/hooks/useTripPlan";
@@ -102,27 +103,13 @@ const Home = () => {
       />
 
       <main className="container mx-auto px-4 py-6 space-y-8">
-        {/* Banner */}
+        {/* Banner Carousel */}
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="w-full rounded-2xl overflow-hidden relative h-48 md:h-64"
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-[#FF7F51]/45 to-[#FEC6A1]/35 z-10" />
-          <img 
-            src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=2021&auto=format&fit=crop" 
-            alt="Travel Banner" 
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 flex flex-col justify-center items-center z-20 p-6 text-center">
-            <h1 className="text-white text-3xl md:text-4xl font-bold drop-shadow-lg mb-2">
-              {t('exploreWorld')}
-            </h1>
-            <p className="text-white text-lg md:text-xl drop-shadow-md">
-              {t('planTravel')}
-            </p>
-          </div>
+          <BannerCarousel />
         </motion.div>
 
         {/* Action Button */}

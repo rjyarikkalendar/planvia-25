@@ -1,0 +1,198 @@
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useNavigate } from "react-router-dom";
+import tokyoBanner from "@/assets/banners/tokyo-banner.jpg";
+import romeBanner from "@/assets/banners/rome-banner.jpg";
+import parisBanner from "@/assets/banners/paris-banner.jpg";
+
+interface Banner {
+  id: string;
+  type: string;
+  objectType: string;
+  title: string;
+  description?: string;
+  button?: string;
+  index: number;
+  image: string;
+  object: {
+    id: string;
+    type: string;
+  };
+}
+
+const bannerImages: Record<string, string> = {
+  "/src/assets/banners/tokyo-banner.jpg": tokyoBanner,
+  "/src/assets/banners/rome-banner.jpg": romeBanner,
+  "/src/assets/banners/paris-banner.jpg": parisBanner,
+};
+
+const BannerCarousel = () => {
+  const navigate = useNavigate();
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchBanners = async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke("api-banners", {
+          method: "GET",
+        });
+
+        if (error) throw error;
+
+        if (data && Array.isArray(data)) {
+          setBanners(data);
+        }
+      } catch (err) {
+        console.error("Error fetching banners:", err);
+        setError("Failed to load banners");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchBanners();
+  }, []);
+
+  // Auto-advance carousel every 5 seconds
+  useEffect(() => {
+    if (banners.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % banners.length);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [banners.length]);
+
+  const goToNext = () => {
+    setCurrentIndex((prev) => (prev + 1) % banners.length);
+  };
+
+  const goToPrevious = () => {
+    setCurrentIndex((prev) => (prev - 1 + banners.length) % banners.length);
+  };
+
+  const goToSlide = (index: number) => {
+    setCurrentIndex(index);
+  };
+
+  const handleBannerClick = (banner: Banner) => {
+    if (banner.object.type === "plan") {
+      navigate(`/trip/${banner.object.id}`);
+    }
+  };
+
+  if (isLoading) {
+    return <Skeleton className="w-full h-48 md:h-64 rounded-2xl" />;
+  }
+
+  if (error || banners.length === 0) {
+    return null;
+  }
+
+  const currentBanner = banners[currentIndex];
+  const imageUrl = bannerImages[currentBanner.image] || currentBanner.image;
+
+  return (
+    <div className="relative w-full h-48 md:h-64 rounded-2xl overflow-hidden group">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentIndex}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5 }}
+          className="absolute inset-0"
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-black/20 z-10" />
+          <img
+            src={imageUrl}
+            alt={currentBanner.title}
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 flex flex-col justify-center items-center z-20 p-6 text-center">
+            <motion.h1
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.2 }}
+              className="text-white text-3xl md:text-4xl font-bold drop-shadow-lg mb-2"
+            >
+              {currentBanner.title}
+            </motion.h1>
+            {currentBanner.description && (
+              <motion.p
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="text-white text-lg md:text-xl drop-shadow-md mb-4"
+              >
+                {currentBanner.description}
+              </motion.p>
+            )}
+            {currentBanner.button && (
+              <motion.div
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.4 }}
+              >
+                <Button
+                  onClick={() => handleBannerClick(currentBanner)}
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                >
+                  {currentBanner.button}
+                </Button>
+              </motion.div>
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Navigation Arrows */}
+      {banners.length > 1 && (
+        <>
+          <button
+            onClick={goToPrevious}
+            className="absolute left-4 top-1/2 -translate-y-1/2 z-30 bg-white/20 hover:bg-white/40 backdrop-blur-sm rounded-full p-2 transition-all opacity-0 group-hover:opacity-100"
+            aria-label="Previous banner"
+          >
+            <ChevronLeft className="w-6 h-6 text-white" />
+          </button>
+          <button
+            onClick={goToNext}
+            className="absolute right-4 top-1/2 -translate-y-1/2 z-30 bg-white/20 hover:bg-white/40 backdrop-blur-sm rounded-full p-2 transition-all opacity-0 group-hover:opacity-100"
+            aria-label="Next banner"
+          >
+            <ChevronRight className="w-6 h-6 text-white" />
+          </button>
+        </>
+      )}
+
+      {/* Dots Indicator */}
+      {banners.length > 1 && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex gap-2">
+          {banners.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => goToSlide(index)}
+              className={`w-2 h-2 rounded-full transition-all ${
+                index === currentIndex
+                  ? "bg-white w-8"
+                  : "bg-white/50 hover:bg-white/75"
+              }`}
+              aria-label={`Go to slide ${index + 1}`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default BannerCarousel;

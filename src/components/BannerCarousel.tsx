@@ -60,13 +60,13 @@ const BannerCarousel = () => {
     fetchBanners();
   }, []);
 
-  // Auto-advance carousel every 5 seconds
+  // Auto-advance carousel every 10 seconds
   useEffect(() => {
     if (banners.length <= 1) return;
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % banners.length);
-    }, 5000);
+    }, 10000);
 
     return () => clearInterval(interval);
   }, [banners.length]);
@@ -117,30 +117,33 @@ const BannerCarousel = () => {
             alt={currentBanner.title}
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 flex flex-col justify-center items-center z-20 p-6 text-center">
-            <motion.h1
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="text-white text-3xl md:text-4xl font-bold drop-shadow-lg mb-2"
-            >
-              {currentBanner.title}
-            </motion.h1>
-            {currentBanner.description && (
-              <motion.p
+          <div className="absolute inset-0 z-20 p-6">
+            <div className="flex flex-col justify-center items-center text-center h-full">
+              <motion.h1
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.3 }}
-                className="text-white text-lg md:text-xl drop-shadow-md mb-4"
+                transition={{ delay: 0.2 }}
+                className="text-white text-3xl md:text-4xl font-bold drop-shadow-lg mb-2"
               >
-                {currentBanner.description}
-              </motion.p>
-            )}
+                {currentBanner.title}
+              </motion.h1>
+              {currentBanner.description && (
+                <motion.p
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                  className="text-white text-lg md:text-xl drop-shadow-md"
+                >
+                  {currentBanner.description}
+                </motion.p>
+              )}
+            </div>
             {currentBanner.button && (
               <motion.div
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.4 }}
+                className="absolute bottom-6 right-6"
               >
                 <Button
                   onClick={() => handleBannerClick(currentBanner)}

@@ -131,8 +131,8 @@ const Home = () => {
         </motion.div>
 
         {/* Popular Destinations Grid */}
-        <div className="pt-4">
-          <h2 className="text-2xl font-medium text-black mb-6">{t('popularDestinations')}</h2>
+        <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
+          <h2 className="text-2xl font-medium text-card-foreground mb-6">{t('popularDestinations')}</h2>
           
           {isLoading ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">

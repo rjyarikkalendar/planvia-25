@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigate } from "react-router-dom";
+import { useIsMobile } from "@/hooks/use-mobile";
 import tokyoBanner from "@/assets/banners/tokyo-banner.jpg";
 import romeBanner from "@/assets/banners/rome-banner.jpg";
 import parisBanner from "@/assets/banners/paris-banner.jpg";
@@ -32,6 +33,7 @@ const bannerImages: Record<string, string> = {
 
 const BannerCarousel = () => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -198,7 +200,7 @@ const BannerCarousel = () => {
                 </motion.p>
               )}
             </div>
-            {currentBanner.button && (
+            {currentBanner.button && !isMobile && (
               <motion.div
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}

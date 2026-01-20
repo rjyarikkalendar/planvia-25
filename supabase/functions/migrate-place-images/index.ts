@@ -32,12 +32,25 @@ serve(async (req) => {
       auth: { persistSession: false }
     });
 
-    // Get optional parameters
+    // Get optional parameters from URL or body
     const url = new URL(req.url);
-    const limit = parseInt(url.searchParams.get('limit') || '10');
+    const limit = parseInt(url.searchParams.get('limit') || '100');
     const placeId = url.searchParams.get('placeId');
+    
+    // Support POST body with placeIds array
+    let placeIds: string[] = [];
+    if (req.method === 'POST') {
+      try {
+        const body = await req.json();
+        if (body.placeIds && Array.isArray(body.placeIds)) {
+          placeIds = body.placeIds;
+        }
+      } catch {
+        // No body or invalid JSON, continue with query params
+      }
+    }
 
-    console.log(`[migrate-place-images] Starting migration with limit: ${limit}, placeId: ${placeId || 'all'}`);
+    console.log(`[migrate-place-images] Starting migration with limit: ${limit}, placeId: ${placeId || 'all'}, placeIds: ${placeIds.length || 0}`);
 
     // Get places with external photo URLs (not already migrated to storage)
     let query = supabase
@@ -45,7 +58,9 @@ serve(async (req) => {
       .select('id, name, photos')
       .not('photos', 'is', null);
 
-    if (placeId) {
+    if (placeIds.length > 0) {
+      query = query.in('id', placeIds);
+    } else if (placeId) {
       query = query.eq('id', placeId);
     }
 

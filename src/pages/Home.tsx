@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import BannerCarousel from "@/components/BannerCarousel";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Sparkles, ArrowRight, Plane, Train, Hotel, ChevronRight, Star } from "lucide-react";
@@ -299,6 +300,11 @@ const Home = () => {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* BANNER CAROUSEL */}
+      <section className="container mx-auto px-4 py-10">
+        <BannerCarousel />
       </section>
     </div>
   );

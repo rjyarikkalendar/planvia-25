@@ -31,7 +31,7 @@ const bannerImages: Record<string, string> = {
   "/src/assets/banners/paris-banner.jpg": parisBanner,
 };
 
-const BannerCarousel = ({ className }: { className?: string }) => {
+const BannerCarousel = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [banners, setBanners] = useState<Banner[]>([]);
@@ -151,7 +151,7 @@ const BannerCarousel = ({ className }: { className?: string }) => {
   };
 
   return (
-    <div className={`relative w-full h-48 md:h-64 rounded-2xl overflow-hidden group ${className || ""}`}>
+    <div className="relative w-full h-48 md:h-64 rounded-2xl overflow-hidden group">
       <AnimatePresence initial={false} custom={direction}>
         <motion.div
           key={currentIndex}

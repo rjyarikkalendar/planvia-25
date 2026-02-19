@@ -2,9 +2,10 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, ArrowRight, Plane, Train, Hotel, ChevronRight, Star } from "lucide-react";
+import { Sparkles, ArrowRight, Plane, Hotel, ChevronRight, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import MainNav from "@/components/MainNav";
+import BannerCarousel from "@/components/BannerCarousel";
 import { useLanguage } from "@/i18n";
 import { api } from "@/api";
 import { TripPlan } from "@/hooks/useTripPlan";
@@ -20,7 +21,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 
-const HERO_IMAGE = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=2000&auto=format&fit=crop";
+
 
 const DESTINATION_IMAGES: Record<string, string> = {
   tokyo: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?q=80&w=1000&auto=format&fit=crop",
@@ -122,56 +123,9 @@ const Home = () => {
     <div className="min-h-screen bg-background">
       <MainNav />
 
-      {/* HERO SECTION */}
-      <section className="relative h-[520px] flex items-center justify-center overflow-hidden">
-        <img
-          src={HERO_IMAGE}
-          alt="Travel hero"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-black/50" />
-
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7 }}
-          className="relative z-10 text-center px-4 max-w-3xl mx-auto"
-        >
-          <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm text-white text-sm font-medium px-4 py-1.5 rounded-full mb-5 border border-white/30">
-            <Sparkles className="h-4 w-4" />
-            AI-Powered Travel Planning
-          </div>
-
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-3 leading-tight">
-            Discover Your Next
-          </h1>
-          <h1 className="text-4xl md:text-6xl font-bold text-primary mb-6 leading-tight">
-            Perfect Adventure
-          </h1>
-
-          <p className="text-white/80 text-lg mb-8 max-w-xl mx-auto">
-            Experience the perfect blend of tradition and modernity. Let AI build your dream itinerary in seconds.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Button
-              size="lg"
-              onClick={() => navigate("/ai-planner")}
-              className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 px-8 gap-2"
-            >
-              <Sparkles className="h-5 w-5" />
-              Create Plan with AI
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => navigate("/booking")}
-              className="rounded-full bg-white text-foreground hover:bg-white/90 border-white px-8"
-            >
-              Book Flights &amp; Hotels
-            </Button>
-          </div>
-        </motion.div>
+      {/* BANNER CAROUSEL */}
+      <section className="container mx-auto px-4 pt-6">
+        <BannerCarousel />
       </section>
 
       {/* POPULAR DESTINATIONS */}

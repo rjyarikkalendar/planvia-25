@@ -9,6 +9,8 @@ import AiPlanner from './pages/AiPlanner';
 import Auth from './pages/Auth';
 import Verify from './pages/Verify';
 import AdminSync from './pages/AdminSync';
+import Booking from './pages/Booking';
+import Cashback from './pages/Cashback';
 import { LanguageProvider } from './i18n';
 
 // Create QueryClient instance with better error handling
@@ -35,6 +37,8 @@ function App() {
             <Route path="/route/:tripId" element={<RouteView />} />
             <Route path="/route" element={<RouteView />} />
             <Route path="/ai-planner" element={<AiPlanner />} />
+            <Route path="/booking" element={<Booking />} />
+            <Route path="/cashback" element={<Cashback />} />
             <Route path="/admin/sync" element={<AdminSync />} />
           </Routes>
         </Router>

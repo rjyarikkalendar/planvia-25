@@ -1,0 +1,161 @@
+import { useState, useEffect } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Sparkles, Luggage, Gift, User, LogIn, Menu, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/i18n";
+import { cn } from "@/lib/utils";
+
+const MainNav = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { t } = useLanguage();
+  const [user, setUser] = useState<any>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleAuthClick = async () => {
+    if (user) {
+      await supabase.auth.signOut();
+      navigate("/");
+    } else {
+      navigate("/auth");
+    }
+  };
+
+  const navLinks = [
+    { to: "/", label: t("home") || "Home", icon: null, exact: true },
+    { to: "/ai-planner", label: t("aiPlanner") || "AI Planner", icon: Sparkles },
+    { to: "/booking", label: t("bookTrip") || "Book Trip", icon: Luggage },
+    { to: "/cashback", label: t("cashback") || "Cashback", icon: Gift },
+  ];
+
+  const isActive = (to: string, exact = false) => {
+    if (exact) return location.pathname === to;
+    return location.pathname.startsWith(to);
+  };
+
+  return (
+    <header className="sticky top-0 z-[200] bg-white border-b border-border shadow-sm">
+      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+        {/* Logo */}
+        <Link to="/" className="flex items-center gap-2 flex-shrink-0">
+          <img
+            src="/lovable-uploads/c95ddc63-de26-4831-9828-66d8398c77e2.png"
+            alt="PlanVia"
+            className="h-8 w-8 object-contain"
+          />
+          <span className="text-xl font-bold text-primary">PlanVia</span>
+        </Link>
+
+        {/* Desktop Nav */}
+        <nav className="hidden md:flex items-center gap-1">
+          {navLinks.map(({ to, label, icon: Icon, exact }) => (
+            <Link
+              key={to}
+              to={to}
+              className={cn(
+                "flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-colors",
+                isActive(to, exact)
+                  ? "text-primary bg-primary/10"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+              )}
+            >
+              {Icon && <Icon className="h-4 w-4" />}
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        {/* Right Actions */}
+        <div className="flex items-center gap-2">
+          {/* Desktop Auth Buttons */}
+          <div className="hidden md:flex items-center gap-2">
+            {user ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2 rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground"
+                onClick={() => navigate("/profile")}
+              >
+                <User className="h-4 w-4" />
+                {t("profile") || "Profile"}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleAuthClick}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <LogIn className="h-4 w-4 mr-1" />
+                  {t("signIn") || "Log In"}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => navigate("/auth")}
+                  className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                  <User className="h-4 w-4 mr-1" />
+                  {t("profile") || "Profile"}
+                </Button>
+              </>
+            )}
+          </div>
+
+          {/* Mobile Menu Toggle */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setMobileOpen(!mobileOpen)}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+        </div>
+      </div>
+
+      {/* Mobile Menu */}
+      {mobileOpen && (
+        <div className="md:hidden bg-white border-t border-border px-4 pb-4 space-y-1">
+          {navLinks.map(({ to, label, icon: Icon, exact }) => (
+            <Link
+              key={to}
+              to={to}
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                "flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-colors",
+                isActive(to, exact)
+                  ? "text-primary bg-primary/10"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+              )}
+            >
+              {Icon && <Icon className="h-4 w-4" />}
+              {label}
+            </Link>
+          ))}
+          <div className="pt-2 border-t border-border">
+            <Button
+              className="w-full rounded-full"
+              onClick={() => { handleAuthClick(); setMobileOpen(false); }}
+            >
+              {user ? (t("signOut") || "Sign Out") : (t("signIn") || "Log In")}
+            </Button>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+};
+
+export default MainNav;

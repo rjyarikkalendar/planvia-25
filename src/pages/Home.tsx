@@ -123,9 +123,46 @@ const Home = () => {
     <div className="min-h-screen bg-background">
       <MainNav />
 
-      {/* BANNER CAROUSEL */}
-      <section className="container mx-auto px-4 pt-6">
-        <BannerCarousel />
+      {/* HERO SECTION with carousel background */}
+      <section className="relative h-[520px] overflow-hidden">
+        <BannerCarousel className="absolute inset-0 h-full rounded-none" />
+
+        {/* Hero overlay text */}
+        <div className="absolute inset-0 bg-black/30 z-20 pointer-events-none" />
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7 }}
+          className="relative z-30 flex flex-col items-center justify-center h-full text-center px-4 max-w-3xl mx-auto pointer-events-none"
+        >
+          <h1 className="text-4xl md:text-6xl font-bold text-white mb-3 leading-tight drop-shadow-lg">
+            Discover Your Next
+          </h1>
+          <h1 className="text-4xl md:text-6xl font-bold text-primary mb-6 leading-tight drop-shadow-lg">
+            Perfect Adventure
+          </h1>
+          <p className="text-white/90 text-lg mb-8 max-w-xl mx-auto drop-shadow">
+            Experience the perfect blend of tradition and modernity. Let AI build your dream itinerary in seconds.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pointer-events-auto">
+            <Button
+              size="lg"
+              onClick={() => navigate("/ai-planner")}
+              className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 px-8 gap-2"
+            >
+              <Sparkles className="h-5 w-5" />
+              Create Plan with AI
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => navigate("/booking")}
+              className="rounded-full bg-white/90 text-foreground hover:bg-white border-white px-8"
+            >
+              Book Flights &amp; Hotels
+            </Button>
+          </div>
+        </motion.div>
       </section>
 
       {/* POPULAR DESTINATIONS */}

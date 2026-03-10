@@ -164,7 +164,7 @@ async function callDashScope(prompt: string) {
           { role: "user", content: prompt }
         ]
       },
-      parameters: { max_tokens: 4000, temperature: 0.3, top_p: 0.8, result_format: "message", enable_search: true, incremental_output: false }
+      parameters: { max_tokens: 16000, temperature: 0.3, top_p: 0.8, result_format: "message", enable_search: true, incremental_output: false }
     }),
   });
 

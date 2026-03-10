@@ -109,7 +109,7 @@ async function callOpenAI(prompt: string) {
         },
         { role: "user", content: prompt }
       ],
-      max_tokens: 4000,
+      max_tokens: 16000,
       temperature: 0.3,
       response_format: { type: "json_object" },
     }),

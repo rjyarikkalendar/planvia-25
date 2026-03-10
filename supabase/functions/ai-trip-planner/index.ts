@@ -37,11 +37,41 @@ serve(async (req) => {
       });
     }
 
-    const savedTripPlan = await saveTripPlanToDatabase(aiResponse.content);
+    // Ensure content is parsed JSON, not a string
+    let parsedContent = aiResponse.content;
+    if (typeof parsedContent === "string") {
+      console.log("Content is a string, attempting to parse...");
+      try {
+        parsedContent = JSON.parse(parsedContent);
+      } catch (e) {
+        console.error("Failed to parse AI response string:", e);
+        return new Response(JSON.stringify({ 
+          success: false, 
+          error: "Failed to parse AI response as JSON" 
+        }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    // Validate plan is not empty
+    if (!parsedContent?.data || !Array.isArray(parsedContent.data) || parsedContent.data.length === 0) {
+      console.error("AI returned empty plan:", JSON.stringify(parsedContent).substring(0, 200));
+      return new Response(JSON.stringify({ 
+        success: false, 
+        error: "AI generated an empty trip plan. Please try again." 
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const savedTripPlan = await saveTripPlanToDatabase(parsedContent);
 
     return new Response(JSON.stringify({
       success: true,
-      content: aiResponse.content,
+      content: parsedContent,
       tripPlanId: savedTripPlan.tripPlanId,
       model: aiResponse.model,
     }), {
@@ -93,14 +123,23 @@ async function callOpenAI(prompt: string) {
 
   const data = await response.json();
   const content = data.choices?.[0]?.message?.content;
+  const finishReason = data.choices?.[0]?.finish_reason;
+
+  if (finishReason === "length") {
+    console.warn("OpenAI response truncated due to token limit");
+    throw new Error("AI response was truncated. Try a shorter duration.");
+  }
 
   if (!content) {
     throw new Error("Invalid response format from OpenAI API");
   }
 
+  console.log("OpenAI finish_reason:", finishReason, "content length:", content.length);
+
   try {
     return { success: true, content: JSON.parse(content), model: "gpt-4o-mini" };
   } catch {
+    console.warn("Failed to parse OpenAI content as JSON, returning raw string");
     return { success: true, content, model: "gpt-4o-mini" };
   }
 }

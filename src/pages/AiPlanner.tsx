@@ -111,7 +111,13 @@ const AiPlanner = () => {
       setAiResponse(null);
       const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "openai");
       if (response.success && response.content) {
-        setAiResponse(response.content);
+        // Validate plan has actual data
+        const content = typeof response.content === 'string' ? JSON.parse(response.content) : response.content;
+        if (!content?.data || !Array.isArray(content.data) || content.data.length === 0) {
+          toast.error(isRu ? "AI сгенерировал пустой план. Попробуйте снова." : "AI generated an empty plan. Please try again.");
+          return;
+        }
+        setAiResponse(content);
         toast.success(isRu ? "План создан!" : "Plan generated!");
         if (response.tripPlanId) {
           setTimeout(() => navigate(`/plan/${response.tripPlanId}`), 1500);

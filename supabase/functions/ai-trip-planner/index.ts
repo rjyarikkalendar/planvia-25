@@ -109,7 +109,7 @@ async function callOpenAI(prompt: string) {
         },
         { role: "user", content: prompt }
       ],
-      max_tokens: 4000,
+      max_tokens: 16000,
       temperature: 0.3,
       response_format: { type: "json_object" },
     }),
@@ -164,7 +164,7 @@ async function callDashScope(prompt: string) {
           { role: "user", content: prompt }
         ]
       },
-      parameters: { max_tokens: 4000, temperature: 0.3, top_p: 0.8, result_format: "message", enable_search: true, incremental_output: false }
+      parameters: { max_tokens: 16000, temperature: 0.3, top_p: 0.8, result_format: "message", enable_search: true, incremental_output: false }
     }),
   });
 
@@ -198,10 +198,11 @@ function formatTripPlanningPrompt(filters: any) {
 Составь план поездки в "${destinations}". В план поездки нужно включить интересные достопримечательности и активности по темам: ${activities}. 
 
 Требования:
-- По 2-4 активности в день, чтобы можно было посетить их все за один день
-- Добавлять ресторан или кафе в день как одну из активностей
+- По 2-3 активности в день (кратко, без длинных описаний)
+- Одну из активностей сделать рестораном или кафе
 - Всего дней в плане: ${duration}
-- Активности основывать на бюджете: ${budget}
+- Бюджет: ${budget}
+- Описания мест делай короткими (1-2 предложения)
 
 ОБЯЗАТЕЛЬНО отвечай ТОЛЬКО в JSON формате, без дополнительного текста. Используй точно эту структуру:
 

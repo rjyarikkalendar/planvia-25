@@ -304,6 +304,7 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
 
   // Track seen place_ids to detect duplicates across days
   const seenPlaces = new Map<string, number[]>(); // placeId -> [day numbers]
+  const allPlaceIds = new Set<string>(); // collect unique place IDs for enrichment
 
   for (const dayData of tripPlanData.data || []) {
     for (let i = 0; i < dayData.places.length; i++) {

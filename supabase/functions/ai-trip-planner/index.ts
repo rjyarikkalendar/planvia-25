@@ -363,6 +363,7 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
           }
         } else {
           placeId = newPlace.id;
+          allPlaceIds.add(placeId);
         }
       }
 

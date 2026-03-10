@@ -394,5 +394,5 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
     }
   }
 
-  return { tripPlanId: tripPlan.id, success: true };
+  return { tripPlanId: tripPlan.id, success: true, placeIds: Array.from(allPlaceIds) };
 }

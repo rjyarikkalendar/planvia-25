@@ -452,40 +452,43 @@ const AiPlanner = () => {
           )}
         </div>
 
-        {/* Generating animation */}
+        {/* Full-screen loading overlay */}
         <AnimatePresence>
           {isGenerating && (
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="mt-8 text-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
             >
-              <div className="inline-flex flex-col items-center gap-4 p-8 bg-card rounded-2xl border border-border shadow-sm">
-                <div className="relative">
-                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Sparkles className="h-8 w-8 text-primary animate-pulse" />
-                  </div>
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className="flex flex-col items-center gap-5 p-10 bg-card rounded-2xl border border-border shadow-2xl max-w-sm mx-4"
+              >
+                <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Sparkles className="h-10 w-10 text-primary animate-pulse" />
                 </div>
-                <div>
+                <div className="text-center">
                   <p className="font-semibold text-foreground text-lg">
                     {isRu ? "AI создаёт ваш маршрут..." : "AI is crafting your itinerary..."}
                   </p>
-                  <p className="text-muted-foreground text-sm mt-1">
-                    {isRu ? "Это займёт несколько секунд" : "This takes a few seconds"}
+                  <p className="text-muted-foreground text-sm mt-2">
+                    {isRu ? "Это может занять до минуты" : "This may take up to a minute"}
                   </p>
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex gap-2">
                   {[0, 1, 2].map((i) => (
                     <motion.div
                       key={i}
-                      className="w-2 h-2 rounded-full bg-primary"
+                      className="w-2.5 h-2.5 rounded-full bg-primary"
                       animate={{ opacity: [0.3, 1, 0.3] }}
                       transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
                     />
                   ))}
                 </div>
-              </div>
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>

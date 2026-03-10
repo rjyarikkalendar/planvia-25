@@ -299,13 +299,9 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
     for (let i = 0; i < dayData.places.length; i++) {
       const placeData = dayData.places[i];
 
-      // Skip empty/placeholder/fake google_place_id values
-      // AI often generates fake IDs that collide with real ones
-      const googlePlaceId = placeData.google_place_id && 
-        !placeData.google_place_id.includes('место_id') && 
-        placeData.google_place_id.trim() !== '' &&
-        placeData.google_place_id.startsWith('ChIJ')
-          ? placeData.google_place_id : null;
+      // AI-generated google_place_ids are always fake/unreliable — always set to null
+      // Real google_place_ids should be resolved via Google Places API separately
+      const googlePlaceId = null;
 
       let existingPlace = null;
 

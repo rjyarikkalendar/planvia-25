@@ -89,7 +89,7 @@ const formatDestinationsForPrompt = (destinations: string[]): string => {
 export const aiTripPlannerService = {
   generateTripPlan: async (
     filters: TripFilters,
-    aiModel: 'openai' | 'dashscope' = 'dashscope'
+    aiModel: 'openai' | 'dashscope' = 'openai'
   ): Promise<TripPlanResponse> => {
     try {
       console.log("Calling AI Trip Planner with filters:", filters);

@@ -296,6 +296,15 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
   if (tripPlanError) throw new Error(`Failed to create trip plan: ${tripPlanError.message}`);
   console.log("Created trip plan:", tripPlan.id);
 
+  // Log all places per day for debugging duplicates
+  for (const dayData of tripPlanData.data || []) {
+    const placeNames = dayData.places.map((p: any) => p.name);
+    console.log(`Day ${dayData.day} places (${placeNames.length}):`, placeNames.join(" | "));
+  }
+
+  // Track seen place_ids to detect duplicates across days
+  const seenPlaces = new Map<string, number[]>(); // placeId -> [day numbers]
+
   for (const dayData of tripPlanData.data || []) {
     for (let i = 0; i < dayData.places.length; i++) {
       const placeData = dayData.places[i];
@@ -356,6 +365,17 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
         }
       }
 
+      // Track duplicates
+      const prevDays = seenPlaces.get(placeId);
+      if (prevDays) {
+        console.warn(`⚠️ Duplicate place "${placeData.name}" (id: ${placeId}) — already in days [${prevDays.join(",")}], now day ${dayData.day}`);
+        prevDays.push(dayData.day);
+      } else {
+        seenPlaces.set(placeId, [dayData.day]);
+      }
+
+      console.log(`Linking place "${placeData.name}" (id: ${placeId}) -> day ${dayData.day}, order ${i + 1}`);
+
       const { error: linkError } = await supabase
         .from('trip_plan_places')
         .insert({
@@ -365,7 +385,10 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
           order_number: i + 1
         });
 
-      if (linkError) throw new Error(`Failed to link place: ${linkError.message}`);
+      if (linkError) {
+        console.error(`Failed to link place "${placeData.name}" (id: ${placeId}) to day ${dayData.day}: ${linkError.message}`);
+        throw new Error(`Failed to link place "${placeData.name}": ${linkError.message}`);
+      }
     }
   }
 

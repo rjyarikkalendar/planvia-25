@@ -365,6 +365,17 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
         }
       }
 
+      // Track duplicates
+      const prevDays = seenPlaces.get(placeId);
+      if (prevDays) {
+        console.warn(`⚠️ Duplicate place "${placeData.name}" (id: ${placeId}) — already in days [${prevDays.join(",")}], now day ${dayData.day}`);
+        prevDays.push(dayData.day);
+      } else {
+        seenPlaces.set(placeId, [dayData.day]);
+      }
+
+      console.log(`Linking place "${placeData.name}" (id: ${placeId}) -> day ${dayData.day}, order ${i + 1}`);
+
       const { error: linkError } = await supabase
         .from('trip_plan_places')
         .insert({
@@ -374,7 +385,10 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
           order_number: i + 1
         });
 
-      if (linkError) throw new Error(`Failed to link place: ${linkError.message}`);
+      if (linkError) {
+        console.error(`Failed to link place "${placeData.name}" (id: ${placeId}) to day ${dayData.day}: ${linkError.message}`);
+        throw new Error(`Failed to link place "${placeData.name}": ${linkError.message}`);
+      }
     }
   }
 

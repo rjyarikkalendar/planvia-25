@@ -1,0 +1,2 @@
+ALTER TABLE public.trip_plan_places DROP CONSTRAINT IF EXISTS trip_plan_places_trip_plan_id_place_id_key;
+ALTER TABLE public.trip_plan_places ADD CONSTRAINT trip_plan_places_trip_plan_id_place_id_day_key UNIQUE (trip_plan_id, place_id, day_number);

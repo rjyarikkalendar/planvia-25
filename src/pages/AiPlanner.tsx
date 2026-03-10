@@ -109,7 +109,7 @@ const AiPlanner = () => {
     try {
       setIsGenerating(true);
       setAiResponse(null);
-      const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "dashscope");
+      const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "openai");
       if (response.success && response.content) {
         setAiResponse(response.content);
         toast.success(isRu ? "План создан!" : "Plan generated!");

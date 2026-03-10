@@ -303,28 +303,15 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
       // Real google_place_ids should be resolved via Google Places API separately
       const googlePlaceId = null;
 
+      // Try to find existing place by name + address
       let existingPlace = null;
-
-      // First try to find by google_place_id if available
-      if (googlePlaceId) {
-        const { data } = await supabase
-          .from('places')
-          .select('id')
-          .eq('google_place_id', googlePlaceId)
-          .single();
-        existingPlace = data;
-      }
-
-      // Then try by name + address
-      if (!existingPlace) {
-        const { data } = await supabase
-          .from('places')
-          .select('id')
-          .eq('name', placeData.name)
-          .eq('address', placeData.address || '')
-          .single();
-        existingPlace = data;
-      }
+      const { data } = await supabase
+        .from('places')
+        .select('id')
+        .eq('name', placeData.name)
+        .eq('address', placeData.address || '')
+        .single();
+      existingPlace = data;
 
       let placeId;
 

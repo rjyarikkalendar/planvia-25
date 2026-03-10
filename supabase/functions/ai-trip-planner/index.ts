@@ -123,14 +123,23 @@ async function callOpenAI(prompt: string) {
 
   const data = await response.json();
   const content = data.choices?.[0]?.message?.content;
+  const finishReason = data.choices?.[0]?.finish_reason;
+
+  if (finishReason === "length") {
+    console.warn("OpenAI response truncated due to token limit");
+    throw new Error("AI response was truncated. Try a shorter duration.");
+  }
 
   if (!content) {
     throw new Error("Invalid response format from OpenAI API");
   }
 
+  console.log("OpenAI finish_reason:", finishReason, "content length:", content.length);
+
   try {
     return { success: true, content: JSON.parse(content), model: "gpt-4o-mini" };
   } catch {
+    console.warn("Failed to parse OpenAI content as JSON, returning raw string");
     return { success: true, content, model: "gpt-4o-mini" };
   }
 }

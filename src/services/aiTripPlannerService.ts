@@ -110,7 +110,25 @@ export const aiTripPlannerService = {
         throw new Error(error.message || 'Failed to generate trip plan');
       }
 
-      return data as TripPlanResponse;
+      const response = data as TripPlanResponse;
+
+      // Fire enrichment in background (don't await)
+      if (response.success && response.placeIds && response.placeIds.length > 0) {
+        console.log(`Starting background enrichment for ${response.placeIds.length} places`);
+        supabase.functions.invoke("enrich-places", {
+          body: { placeIds: response.placeIds }
+        }).then(({ data: enrichData, error: enrichError }) => {
+          if (enrichError) {
+            console.warn("Enrichment failed:", enrichError);
+          } else {
+            console.log("Enrichment complete:", enrichData);
+          }
+        }).catch((err) => {
+          console.warn("Enrichment error:", err);
+        });
+      }
+
+      return response;
     } catch (error) {
       console.error("Error generating trip plan:", error);
       return {

@@ -73,6 +73,7 @@ serve(async (req) => {
       success: true,
       content: parsedContent,
       tripPlanId: savedTripPlan.tripPlanId,
+      placeIds: savedTripPlan.placeIds,
       model: aiResponse.model,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

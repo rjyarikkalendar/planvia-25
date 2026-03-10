@@ -303,14 +303,13 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
       // Real google_place_ids should be resolved via Google Places API separately
       const googlePlaceId = null;
 
-      // Try to find existing place by name + address
+      // Try to find existing place by name first (unique constraint on name)
       let existingPlace = null;
       const { data } = await supabase
         .from('places')
         .select('id')
         .eq('name', placeData.name)
-        .eq('address', placeData.address || '')
-        .single();
+        .maybeSingle();
       existingPlace = data;
 
       let placeId;
@@ -321,7 +320,7 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
         const { data: newPlace, error: placeError } = await supabase
           .from('places')
           .insert({
-            google_place_id: googlePlaceId,
+            google_place_id: null,
             name: placeData.name,
             address: placeData.address || '',
             latitude: placeData.latitude || null,
@@ -338,8 +337,22 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
           .select()
           .single();
 
-        if (placeError) throw new Error(`Failed to create place: ${placeError.message}`);
-        placeId = newPlace.id;
+        if (placeError) {
+          // If duplicate name, try to find existing and use it
+          console.warn(`Insert place failed (${placeError.message}), looking up by name...`);
+          const { data: fallback } = await supabase
+            .from('places')
+            .select('id')
+            .eq('name', placeData.name)
+            .maybeSingle();
+          if (fallback) {
+            placeId = fallback.id;
+          } else {
+            throw new Error(`Failed to create place: ${placeError.message}`);
+          }
+        } else {
+          placeId = newPlace.id;
+        }
       }
 
       const { error: linkError } = await supabase

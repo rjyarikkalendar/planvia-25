@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.ai-trip-planner]
 verify_jwt = false
+
+[functions.enrich-places]
+verify_jwt = false

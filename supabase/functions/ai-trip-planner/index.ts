@@ -73,6 +73,7 @@ serve(async (req) => {
       success: true,
       content: parsedContent,
       tripPlanId: savedTripPlan.tripPlanId,
+      placeIds: savedTripPlan.placeIds,
       model: aiResponse.model,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -304,6 +305,7 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
 
   // Track seen place_ids to detect duplicates across days
   const seenPlaces = new Map<string, number[]>(); // placeId -> [day numbers]
+  const allPlaceIds = new Set<string>(); // collect unique place IDs for enrichment
 
   for (const dayData of tripPlanData.data || []) {
     for (let i = 0; i < dayData.places.length; i++) {
@@ -362,6 +364,7 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
           }
         } else {
           placeId = newPlace.id;
+          allPlaceIds.add(placeId);
         }
       }
 
@@ -392,5 +395,5 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
     }
   }
 
-  return { tripPlanId: tripPlan.id, success: true };
+  return { tripPlanId: tripPlan.id, success: true, placeIds: Array.from(allPlaceIds) };
 }

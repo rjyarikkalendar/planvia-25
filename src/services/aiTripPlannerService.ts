@@ -14,6 +14,7 @@ export interface TripPlanResponse {
   model?: string;
   error?: string;
   tripPlanId?: string;
+  placeIds?: string[];
 }
 
 export interface TripPlanPlace {

@@ -260,6 +260,12 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
     for (let i = 0; i < dayData.places.length; i++) {
       const placeData = dayData.places[i];
 
+      // Skip empty/placeholder google_place_id values
+      const googlePlaceId = placeData.google_place_id && 
+        !placeData.google_place_id.includes('место_id') && 
+        placeData.google_place_id.trim() !== '' 
+          ? placeData.google_place_id : null;
+
       let { data: existingPlace } = await supabase
         .from('places')
         .select('id')
@@ -275,7 +281,7 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
         const { data: newPlace, error: placeError } = await supabase
           .from('places')
           .insert({
-            google_place_id: placeData.google_place_id || null,
+            google_place_id: googlePlaceId,
             name: placeData.name,
             address: placeData.address || '',
             latitude: placeData.latitude || null,

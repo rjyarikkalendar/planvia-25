@@ -37,7 +37,37 @@ serve(async (req) => {
       });
     }
 
-    const savedTripPlan = await saveTripPlanToDatabase(aiResponse.content);
+    // Ensure content is parsed JSON, not a string
+    let parsedContent = aiResponse.content;
+    if (typeof parsedContent === "string") {
+      console.log("Content is a string, attempting to parse...");
+      try {
+        parsedContent = JSON.parse(parsedContent);
+      } catch (e) {
+        console.error("Failed to parse AI response string:", e);
+        return new Response(JSON.stringify({ 
+          success: false, 
+          error: "Failed to parse AI response as JSON" 
+        }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    // Validate plan is not empty
+    if (!parsedContent?.data || !Array.isArray(parsedContent.data) || parsedContent.data.length === 0) {
+      console.error("AI returned empty plan:", JSON.stringify(parsedContent).substring(0, 200));
+      return new Response(JSON.stringify({ 
+        success: false, 
+        error: "AI generated an empty trip plan. Please try again." 
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const savedTripPlan = await saveTripPlanToDatabase(parsedContent);
 
     return new Response(JSON.stringify({
       success: true,

@@ -71,7 +71,7 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({
       success: true,
-      content: aiResponse.content,
+      content: parsedContent,
       tripPlanId: savedTripPlan.tripPlanId,
       model: aiResponse.model,
     }), {

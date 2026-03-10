@@ -296,6 +296,15 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
   if (tripPlanError) throw new Error(`Failed to create trip plan: ${tripPlanError.message}`);
   console.log("Created trip plan:", tripPlan.id);
 
+  // Log all places per day for debugging duplicates
+  for (const dayData of tripPlanData.data || []) {
+    const placeNames = dayData.places.map((p: any) => p.name);
+    console.log(`Day ${dayData.day} places (${placeNames.length}):`, placeNames.join(" | "));
+  }
+
+  // Track seen place_ids to detect duplicates across days
+  const seenPlaces = new Map<string, number[]>(); // placeId -> [day numbers]
+
   for (const dayData of tripPlanData.data || []) {
     for (let i = 0; i < dayData.places.length; i++) {
       const placeData = dayData.places[i];

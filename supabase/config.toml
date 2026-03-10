@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.api-banners]
 verify_jwt = false
+
+[functions.ai-trip-planner]
+verify_jwt = false

@@ -299,18 +299,36 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
     for (let i = 0; i < dayData.places.length; i++) {
       const placeData = dayData.places[i];
 
-      // Skip empty/placeholder google_place_id values
+      // Skip empty/placeholder/fake google_place_id values
+      // AI often generates fake IDs that collide with real ones
       const googlePlaceId = placeData.google_place_id && 
         !placeData.google_place_id.includes('место_id') && 
-        placeData.google_place_id.trim() !== '' 
+        placeData.google_place_id.trim() !== '' &&
+        placeData.google_place_id.startsWith('ChIJ')
           ? placeData.google_place_id : null;
 
-      let { data: existingPlace } = await supabase
-        .from('places')
-        .select('id')
-        .eq('name', placeData.name)
-        .eq('address', placeData.address || '')
-        .single();
+      let existingPlace = null;
+
+      // First try to find by google_place_id if available
+      if (googlePlaceId) {
+        const { data } = await supabase
+          .from('places')
+          .select('id')
+          .eq('google_place_id', googlePlaceId)
+          .single();
+        existingPlace = data;
+      }
+
+      // Then try by name + address
+      if (!existingPlace) {
+        const { data } = await supabase
+          .from('places')
+          .select('id')
+          .eq('name', placeData.name)
+          .eq('address', placeData.address || '')
+          .single();
+        existingPlace = data;
+      }
 
       let placeId;
 

@@ -180,7 +180,7 @@ const RouteMap = ({
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
-        gestureHandling: isSheetVisible ? 'none' : 'greedy',
+        gestureHandling: 'greedy',
         minZoom: 3,
         maxZoom: 20,
       }}

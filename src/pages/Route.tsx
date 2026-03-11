@@ -54,7 +54,7 @@ const RouteView = () => {
   }, {} as Record<number, Array<{ lat: number; lng: number; title: string; address: string; multilingual?: any }>>) || {};
 
   const selectedDayPlaces = allPlacesByDay[selectedDay] || [];
-  const days = tripPlan ? [...new Set(tripPlan.places.map(p => p.day_number))].sort() : [];
+  const days = tripPlan ? [...new Set(tripPlan.places.map(p => p.day_number))].sort((a, b) => a - b) : [];
 
   const toggleSheetHeight = () => {
     setSheetHeightIndex((prev) => (prev === 0 ? 1 : 0));

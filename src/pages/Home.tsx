@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import BannerCarousel from "@/components/BannerCarousel";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, ArrowRight, Plane, Train, Hotel, ChevronRight, Star } from "lucide-react";
+import { Sparkles, ArrowRight, Plane, Train, Hotel, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import MainNav from "@/components/MainNav";
 import { useLanguage } from "@/i18n";

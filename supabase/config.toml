@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.cleanup-expired-plans]
 verify_jwt = false
+
+[functions.api-plans]
+verify_jwt = false

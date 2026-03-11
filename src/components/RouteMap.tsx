@@ -19,7 +19,6 @@ interface RouteMapProps {
   selectedDay: number;
   allLocations: Record<number, Location[]>;
   onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
-  isSheetVisible?: boolean; // New prop to control draggability
 }
 
 interface CachedRoute {
@@ -33,7 +32,6 @@ const RouteMap = ({
   selectedDay, 
   allLocations, 
   onRouteUpdate,
-  isSheetVisible = false // Default value
 }: RouteMapProps) => {
   const { isLoaded: isApiLoaded } = useJsApiLoader({
     id: 'google-map-script',
@@ -45,7 +43,7 @@ const RouteMap = ({
   const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
   const [routesLoaded, setRoutesLoaded] = useState(false);
 
-  // Map is always interactive regardless of sheet visibility
+  
 
   const centerMapOnLocations = useCallback(() => {
     if (map && locations.length > 0) {

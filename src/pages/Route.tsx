@@ -79,17 +79,17 @@ const RouteView = () => {
         />
       </div>
 
-      <div className="flex-1 relative">
+      <div className="flex-1 relative" style={{ touchAction: 'none' }}>
         <RouteMap
           locations={selectedDayPlaces}
           selectedDay={selectedDay}
           allLocations={allPlacesByDay}
           onRouteUpdate={setRouteInfo}
-          isSheetVisible={showSheet}
         />
 
         <div 
-          className="fixed left-1/2 transform -translate-x-1/2 bottom-4 z-[60]"
+          className="fixed left-1/2 transform -translate-x-1/2 z-[60]"
+          style={{ bottom: showSheet ? `calc(${SHEET_HEIGHTS[sheetHeightIndex]} + 12px)` : '16px' }}
         >
           <Button 
             className="bg-white text-black hover:bg-gray-100 shadow-lg rounded-lg px-6 py-2 flex items-center gap-2"

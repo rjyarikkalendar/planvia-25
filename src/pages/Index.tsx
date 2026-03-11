@@ -98,7 +98,10 @@ const Index = () => {
   };
 
   const eventsByDay = localizedTripPlan?.places.reduce((acc, place) => {
-    const localizedPlace = useLocalizedContent(place.place);
+    // Don't call hooks here - use localizeContent from useLanguage instead
+    const ml = place.place.multilingual;
+    const lang = (typeof window !== 'undefined' && localStorage.getItem('i18nextLng')) || 'en';
+    const translation = ml?.[lang] || ml?.['en'] || {};
     
     if (!acc[place.day_number]) {
       acc[place.day_number] = [];
@@ -106,9 +109,9 @@ const Index = () => {
     
     acc[place.day_number].push({
       id: place.id,
-      name: localizedPlace?.name || place.place.name,
-      description: localizedPlace?.description || place.place.description || '',
-      adress: localizedPlace?.address || place.place.address,
+      name: translation?.name || place.place.name,
+      description: translation?.description || place.place.description || '',
+      adress: translation?.address || place.place.address,
       images: place.place.photos || [],
       multilingual: place.place.multilingual
     });

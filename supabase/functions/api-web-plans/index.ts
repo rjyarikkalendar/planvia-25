@@ -83,7 +83,10 @@ serve(async (req)=>{
       photos,
       cover_photo: photos?.[0] ?? null,
       created_at: row.created_at ?? null,
-      updated_at: row.updated_at ?? null
+      updated_at: row.updated_at ?? null,
+      access: row.access ?? null,
+      expires_at: row.expires_at ?? null,
+      user_id: row.user_id ?? null
     };
   }
   // ---------- helpers to build days ----------

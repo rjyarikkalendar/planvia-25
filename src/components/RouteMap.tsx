@@ -45,14 +45,7 @@ const RouteMap = ({
   const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
   const [routesLoaded, setRoutesLoaded] = useState(false);
 
-  useEffect(() => {
-    if (map) {
-      map.setOptions({ 
-        draggable: !isSheetVisible,
-        gestureHandling: isSheetVisible ? 'none' : 'greedy' 
-      });
-    }
-  }, [map, isSheetVisible]);
+  // Map is always interactive regardless of sheet visibility
 
   const centerMapOnLocations = useCallback(() => {
     if (map && locations.length > 0) {
@@ -165,12 +158,7 @@ const RouteMap = ({
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
-    
-    map.setOptions({ 
-      draggable: !isSheetVisible,
-      gestureHandling: isSheetVisible ? 'none' : 'greedy'
-    });
-  }, [isSheetVisible]);
+  }, []);
 
   const onUnmount = useCallback(() => {
     setMap(null);
@@ -192,7 +180,7 @@ const RouteMap = ({
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
-        gestureHandling: isSheetVisible ? 'none' : 'greedy',
+        gestureHandling: 'greedy',
         minZoom: 3,
         maxZoom: 20,
       }}

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import BannerCarousel from "@/components/BannerCarousel";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, ArrowRight, Plane, Train, Hotel, ChevronRight, Star } from "lucide-react";
+import { Sparkles, ArrowRight, Plane, Train, Hotel, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import MainNav from "@/components/MainNav";
 import { useLanguage } from "@/i18n";
@@ -227,13 +227,9 @@ const Home = () => {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
                       <div className="absolute bottom-0 left-0 right-0 p-4">
-                        <p className="text-white font-semibold text-base leading-tight">
+                        <p className="text-white font-semibold text-lg leading-tight">
                           {localizedDestination?.name || destination.name}
                         </p>
-                        <div className="flex items-center gap-1 mt-1">
-                          <Star className="h-3 w-3 text-yellow-400 fill-yellow-400" />
-                          <span className="text-white/80 text-xs">4.8</span>
-                        </div>
                       </div>
                     </Link>
                   </motion.div>

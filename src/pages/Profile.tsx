@@ -102,9 +102,9 @@ const Profile = () => {
           </h2>
 
           {isLoading ? (
-            <div className="space-y-3">
-              {[...Array(3)].map((_, i) => (
-                <Skeleton key={i} className="h-24 rounded-xl" />
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {[...Array(4)].map((_, i) => (
+                <Skeleton key={i} className="aspect-[3/4] rounded-2xl" />
               ))}
             </div>
           ) : plans.length === 0 ? (
@@ -116,45 +116,47 @@ const Profile = () => {
               </Button>
             </div>
           ) : (
-            <div className="space-y-3">
-              {plans.map((plan, i) => (
-                <motion.div
-                  key={plan.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  onClick={() => navigate(`/plan/${plan.id}`)}
-                  className="flex items-center gap-4 p-4 bg-card rounded-xl border border-border hover:border-primary/50 cursor-pointer transition-colors"
-                >
-                  <div className="w-16 h-16 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-                    {plan.photos?.[0] ? (
-                      <img src={plan.photos[0]} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <MapPin className="h-6 w-6 text-muted-foreground" />
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {plans.map((plan, i) => {
+                const planImage = plan.photos?.[0]
+                  || "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=800&auto=format&fit=crop";
+
+                return (
+                  <motion.div
+                    key={plan.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: i * 0.05 }}
+                  >
+                    <div
+                      onClick={() => navigate(`/plan/${plan.id}`)}
+                      className="group block relative aspect-[3/4] rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer"
+                    >
+                      <img
+                        src={planImage}
+                        alt={plan.name}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                      <div className="absolute bottom-0 left-0 right-0 p-4">
+                        <p className="text-white font-semibold text-lg leading-tight">
+                          {plan.name}
+                        </p>
+                        {plan.access === "TEMPORARY" && plan.expires_at ? (
+                          <div className="flex items-center gap-1 mt-1.5">
+                            <AlertTriangle className="h-3 w-3 text-amber-400" />
+                            <span className="text-amber-300 text-xs">{getTimeRemaining(plan.expires_at)}</span>
+                          </div>
+                        ) : (
+                          <span className="text-white/60 text-xs mt-1 block">
+                            {new Date(plan.created_at).toLocaleDateString()}
+                          </span>
+                        )}
                       </div>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-foreground truncate">{plan.name}</h3>
-                    {plan.description && (
-                      <p className="text-sm text-muted-foreground truncate">{plan.description}</p>
-                    )}
-                    <div className="flex items-center gap-3 mt-1">
-                      <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {new Date(plan.created_at).toLocaleDateString()}
-                      </span>
-                      {plan.access === "TEMPORARY" && plan.expires_at && (
-                        <span className="text-xs text-amber-600 flex items-center gap-1">
-                          <AlertTriangle className="h-3 w-3" />
-                          {getTimeRemaining(plan.expires_at)}
-                        </span>
-                      )}
                     </div>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </div>
           )}
         </div>

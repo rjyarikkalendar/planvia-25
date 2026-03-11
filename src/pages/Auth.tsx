@@ -27,8 +27,10 @@ const Auth = () => {
     checkUser();
 
     // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session && event === 'SIGNED_IN') {
+        // Transfer temporary plans to the authenticated user
+        await claimTemporaryPlans(session.user.id);
         navigate("/");
       }
     });

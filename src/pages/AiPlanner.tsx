@@ -154,10 +154,10 @@ const AiPlanner = () => {
                 {day.places.map((place: any, i: number) => (
                   <div key={i} className="bg-secondary/30 rounded-xl p-4">
                     <h5 className="font-medium text-primary">
-                      {place.multilingual?.[lang]?.title || place.name}
+                      {place.name}
                     </h5>
                     <p className="text-sm text-muted-foreground mt-1">
-                      {place.multilingual?.[lang]?.description || place.description}
+                      {place.description}
                     </p>
                     {place.address && (
                       <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">

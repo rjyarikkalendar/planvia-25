@@ -101,7 +101,7 @@ const Index = () => {
     // Don't call hooks here - use localizeContent from useLanguage instead
     const ml = place.place.multilingual;
     const lang = (typeof window !== 'undefined' && localStorage.getItem('i18nextLng')) || 'en';
-    const translation = ml?.[lang] || ml?.['en'] || {};
+    const translation: any = ml?.[lang] || ml?.['en'] || {};
     
     if (!acc[place.day_number]) {
       acc[place.day_number] = [];

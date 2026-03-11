@@ -83,7 +83,10 @@ serve(async (req)=>{
       photos,
       cover_photo: photos?.[0] ?? null,
       created_at: row.created_at ?? null,
-      updated_at: row.updated_at ?? null
+      updated_at: row.updated_at ?? null,
+      access: row.access ?? null,
+      expires_at: row.expires_at ?? null,
+      user_id: row.user_id ?? null
     };
   }
   // ---------- helpers to build days ----------
@@ -121,7 +124,7 @@ serve(async (req)=>{
     if (req.method === "GET") {
       // ---------- single plan by id ----------
       if (planId) {
-        const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at").eq("id", planId).maybeSingle();
+        const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at,access,expires_at,user_id").eq("id", planId).maybeSingle();
         if (planErr) {
           return withCors(JSON.stringify({
             error: planErr.message
@@ -199,10 +202,10 @@ serve(async (req)=>{
       const size = Math.min(parseInt(sp.get("size") ?? "20", 10), 100);
       const from = (page - 1) * size;
       const to = from + size - 1;
-      // base query
+      // base query - only show public (ALL) plans on listing
       let query = supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at", {
         count: "exact"
-      });
+      }).eq("access", "ALL");
       if (q) {
         query = query.ilike("name", `%${q}%`);
       }

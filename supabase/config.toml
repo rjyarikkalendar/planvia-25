@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.enrich-places]
 verify_jwt = false
+
+[functions.cleanup-expired-plans]
+verify_jwt = false

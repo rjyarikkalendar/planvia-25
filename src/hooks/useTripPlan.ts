@@ -48,6 +48,9 @@ export interface TripPlan {
   multilingual?: MultilanguageData;
   photos?: string[];
   cover_photo?: string;
+  access?: string;
+  expires_at?: string;
+  user_id?: string;
 }
 
 export const useTripPlan = (tripPlanId: string) => {

@@ -11,6 +11,7 @@ import Verify from './pages/Verify';
 import AdminSync from './pages/AdminSync';
 import Booking from './pages/Booking';
 import Cashback from './pages/Cashback';
+import Profile from './pages/Profile';
 import { LanguageProvider } from './i18n';
 
 // Create QueryClient instance with better error handling
@@ -39,6 +40,7 @@ function App() {
             <Route path="/ai-planner" element={<AiPlanner />} />
             <Route path="/booking" element={<Booking />} />
             <Route path="/cashback" element={<Cashback />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/admin/sync" element={<AdminSync />} />
           </Routes>
         </Router>

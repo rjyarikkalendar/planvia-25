@@ -109,7 +109,7 @@ const AiPlanner = () => {
     try {
       setIsGenerating(true);
       setAiResponse(null);
-      const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "openai");
+      const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "openai", language);
       if (response.success && response.content) {
         // Validate plan has actual data
         const content = typeof response.content === 'string' ? JSON.parse(response.content) : response.content;
@@ -135,15 +135,14 @@ const AiPlanner = () => {
   const renderStructuredPlan = (planData: any) => {
     if (aiTripPlannerService.isStructuredTripPlan(planData)) {
       const plan = planData;
-      const lang = language as "ru" | "en" | "es";
       return (
         <div className="space-y-5">
           <div className="text-center mb-6">
             <h3 className="text-2xl font-bold text-foreground mb-2">
-              {plan.multilingual[lang]?.title || plan.multilingual.en.title}
+              {plan.title}
             </h3>
             <p className="text-muted-foreground">
-              {plan.multilingual[lang]?.description || plan.multilingual.en.description}
+              {plan.description}
             </p>
           </div>
           {plan.data.map((day: any) => (
@@ -155,10 +154,10 @@ const AiPlanner = () => {
                 {day.places.map((place: any, i: number) => (
                   <div key={i} className="bg-secondary/30 rounded-xl p-4">
                     <h5 className="font-medium text-primary">
-                      {place.multilingual?.[lang]?.title || place.name}
+                      {place.name}
                     </h5>
                     <p className="text-sm text-muted-foreground mt-1">
-                      {place.multilingual?.[lang]?.description || place.description}
+                      {place.description}
                     </p>
                     {place.address && (
                       <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">

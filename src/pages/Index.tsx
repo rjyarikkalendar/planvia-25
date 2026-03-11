@@ -1,6 +1,7 @@
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useParams, useNavigate } from "react-router-dom";
-import { Play, Plus } from "lucide-react";
+import { Play, Plus, AlertTriangle, Clock } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
@@ -22,7 +23,7 @@ const Index = () => {
   const currentTripId = tripId || DEMO_TRIP_ID;
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
   const queryClient = useQueryClient();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const localizedTripPlan = useLocalizedContent(tripPlan);
 
   const handleRouteClick = () => {
@@ -98,7 +99,10 @@ const Index = () => {
   };
 
   const eventsByDay = localizedTripPlan?.places.reduce((acc, place) => {
-    const localizedPlace = useLocalizedContent(place.place);
+    // Don't call hooks here - use localizeContent from useLanguage instead
+    const ml = place.place.multilingual;
+    const lang = (typeof window !== 'undefined' && localStorage.getItem('i18nextLng')) || 'en';
+    const translation: any = ml?.[lang] || ml?.['en'] || {};
     
     if (!acc[place.day_number]) {
       acc[place.day_number] = [];
@@ -106,9 +110,9 @@ const Index = () => {
     
     acc[place.day_number].push({
       id: place.id,
-      name: localizedPlace?.name || place.place.name,
-      description: localizedPlace?.description || place.place.description || '',
-      adress: localizedPlace?.address || place.place.address,
+      name: translation?.name || place.place.name,
+      description: translation?.description || place.place.description || '',
+      adress: translation?.address || place.place.address,
       images: place.place.photos || [],
       multilingual: place.place.multilingual
     });
@@ -141,6 +145,35 @@ const Index = () => {
       />
 
       <main className="container mx-auto px-4 py-6 space-y-6">
+        {/* Expiry warning for temporary plans */}
+        {tripPlan?.access === "TEMPORARY" && tripPlan?.expires_at && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-medium text-amber-800">
+                {language === "ru" ? "Временный план" : language === "es" ? "Plan temporal" : "Temporary Plan"}
+              </p>
+              <p className="text-sm text-amber-700 mt-0.5">
+                {(() => {
+                  const diff = new Date(tripPlan.expires_at!).getTime() - Date.now();
+                  const hours = Math.max(0, Math.floor(diff / (1000 * 60 * 60)));
+                  const mins = Math.max(0, Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)));
+                  if (language === "ru") return `Этот план будет удалён через ${hours}ч ${mins}мин. Авторизуйтесь, чтобы сохранить.`;
+                  if (language === "es") return `Este plan se eliminará en ${hours}h ${mins}min. Inicie sesión para guardarlo.`;
+                  return `This plan will be deleted in ${hours}h ${mins}m. Sign in to save it.`;
+                })()}
+              </p>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="mt-2 border-amber-400 text-amber-800 hover:bg-amber-100"
+                onClick={() => navigate("/auth")}
+              >
+                {language === "ru" ? "Войти" : language === "es" ? "Iniciar sesión" : "Sign In"}
+              </Button>
+            </div>
+          </div>
+        )}
         {isLoading ? (
           Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="space-y-3">

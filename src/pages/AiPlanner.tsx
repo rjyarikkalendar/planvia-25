@@ -109,7 +109,7 @@ const AiPlanner = () => {
     try {
       setIsGenerating(true);
       setAiResponse(null);
-      const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "openai");
+      const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "openai", language);
       if (response.success && response.content) {
         // Validate plan has actual data
         const content = typeof response.content === 'string' ? JSON.parse(response.content) : response.content;

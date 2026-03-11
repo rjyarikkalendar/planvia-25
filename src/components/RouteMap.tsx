@@ -158,12 +158,7 @@ const RouteMap = ({
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
-    
-    map.setOptions({ 
-      draggable: !isSheetVisible,
-      gestureHandling: isSheetVisible ? 'none' : 'greedy'
-    });
-  }, [isSheetVisible]);
+  }, []);
 
   const onUnmount = useCallback(() => {
     setMap(null);

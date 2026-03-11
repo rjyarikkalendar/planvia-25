@@ -19,16 +19,16 @@ serve(async (req) => {
   }
 
   try {
-    const { filters, aiModel = "openai" } = await req.json();
-    console.log("Received trip filters:", filters, "model:", aiModel);
+    const { filters, aiModel = "openai", language = "en", userId } = await req.json();
+    console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId);
 
-    const prompt = formatTripPlanningPrompt(filters);
+    const prompt = formatTripPlanningPrompt(filters, language);
     
     let aiResponse;
     if (aiModel === "dashscope" && DASHSCOPE_API_KEY) {
-      aiResponse = await callDashScope(prompt);
+      aiResponse = await callDashScope(prompt, language);
     } else {
-      aiResponse = await callOpenAI(prompt);
+      aiResponse = await callOpenAI(prompt, language);
     }
 
     if (!aiResponse.success) {
@@ -67,7 +67,7 @@ serve(async (req) => {
       });
     }
 
-    const savedTripPlan = await saveTripPlanToDatabase(parsedContent);
+    const savedTripPlan = await saveTripPlanToDatabase(parsedContent, userId, language);
 
     return new Response(JSON.stringify({
       success: true,
@@ -87,8 +87,18 @@ serve(async (req) => {
   }
 });
 
+// ── System prompt by language ────────────────────────────────
+function getSystemPrompt(language: string): string {
+  const prompts: Record<string, string> = {
+    ru: "Ты профессиональный планировщик путешествий. Отвечай ТОЛЬКО в валидном JSON формате, без дополнительного текста, без markdown блоков.",
+    en: "You are a professional travel planner. Respond ONLY in valid JSON format, no additional text, no markdown blocks.",
+    es: "Eres un planificador de viajes profesional. Responde SOLO en formato JSON válido, sin texto adicional, sin bloques markdown.",
+  };
+  return prompts[language] || prompts.en;
+}
+
 // ── OpenAI GPT ──────────────────────────────────────────────
-async function callOpenAI(prompt: string) {
+async function callOpenAI(prompt: string, language: string) {
   if (!OPENAI_API_KEY) {
     throw new Error("OPENAI_API_KEY is not configured");
   }
@@ -104,10 +114,7 @@ async function callOpenAI(prompt: string) {
     body: JSON.stringify({
       model: "gpt-4o-mini",
       messages: [
-        {
-          role: "system",
-          content: "Ты профессиональный планировщик путешествий. Отвечай ТОЛЬКО в валидном JSON формате, без дополнительного текста, без markdown блоков."
-        },
+        { role: "system", content: getSystemPrompt(language) },
         { role: "user", content: prompt }
       ],
       max_tokens: 16000,
@@ -146,7 +153,7 @@ async function callOpenAI(prompt: string) {
 }
 
 // ── DashScope Qwen ──────────────────────────────────────────
-async function callDashScope(prompt: string) {
+async function callDashScope(prompt: string, language: string) {
   const MODEL = "qwen2.5-max-plus";
   console.log("Calling DashScope API...");
 
@@ -161,7 +168,7 @@ async function callDashScope(prompt: string) {
       model: MODEL,
       input: {
         messages: [
-          { role: "system", content: "Ты профессиональный планировщик путешествий. Отвечай ТОЛЬКО в валидном JSON формате, без дополнительного текста." },
+          { role: "system", content: getSystemPrompt(language) },
           { role: "user", content: prompt }
         ]
       },
@@ -187,81 +194,61 @@ async function callDashScope(prompt: string) {
 }
 
 // ── Prompt ───────────────────────────────────────────────────
-function formatTripPlanningPrompt(filters: any) {
+function formatTripPlanningPrompt(filters: any, language: string) {
   const destinations = typeof filters.destinations === 'string'
     ? filters.destinations
-    : (filters.destinations?.join(", ") || "любое интересное место");
-  const activities = filters.activities?.join(", ") || "различные";
+    : (filters.destinations?.join(", ") || "any interesting place");
+  const activities = filters.activities?.join(", ") || "various";
   const duration = getDurationInDays(filters.duration?.[0] || "week");
-  const budget = filters.budget?.join(", ") || "средний";
+  const budget = filters.budget?.join(", ") || "medium";
+
+  const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
 
   return `
-Составь план поездки в "${destinations}". В план поездки нужно включить интересные достопримечательности и активности по темам: ${activities}. 
+Create a trip plan to "${destinations}". Include interesting attractions and activities on these themes: ${activities}.
 
-Требования:
-- По 2-3 активности в день (кратко, без длинных описаний)
-- Одну из активностей сделать рестораном или кафе
-- Всего дней в плане: ${duration}
-- Бюджет: ${budget}
-- Описания мест делай короткими (1-2 предложения)
+Requirements:
+- 3 to 5 places per day (mix of attractions, restaurants/cafes, and experiences)
+- Each day MUST have exactly 1 restaurant or cafe
+- The remaining 2-4 places should be: museums, landmarks, parks, markets, attractions, aquariums, zoos, viewpoints, neighborhoods, etc.
+- IMPORTANT: Unique attractions rule — museums, landmarks, parks, markets, attractions, aquariums, zoos and similar sightseeing places MUST NOT repeat across different days. Each such place should appear only once in the entire plan. Beaches and restaurants/cafes CAN repeat.
+- Total days in plan: ${duration}
+- Budget level: ${budget}
+- Keep descriptions short (1-2 sentences)
+- The plan title should clearly describe the trip (e.g. "7 days in Madrid: Culture & Food")
 
-ОБЯЗАТЕЛЬНО отвечай ТОЛЬКО в JSON формате, без дополнительного текста. Используй точно эту структуру:
+ALL text content (title, description, place names, place descriptions, addresses) MUST be in ${langName} language.
+
+Respond ONLY in JSON format using exactly this structure:
 
 {
-  "image": ["url1", "url2"],
+  "title": "Trip plan title in ${langName}",
+  "description": "Brief trip description in ${langName}",
+  "image": [],
   "type": "plan",
-  "multilingual": {
-    "ru": {
-      "title": "Название плана поездки",
-      "description": "Краткое описание поездки"
-    },
-    "en": {
-      "title": "Trip plan title",
-      "description": "Brief trip description"
-    },
-    "es": {
-      "title": "Título del plan de viaje",
-      "description": "Breve descripción del viaje"
-    }
-  },
   "data": [
     {
       "day": 1,
       "places": [
         {
-          "google_place_id": "место_id_если_известно",
-          "name": "Название места",
-          "address": "Адрес места",
-          "latitude": 0,
-          "longitude": 0,
-          "phone": "телефон",
-          "website": "сайт",
+          "name": "Place name in ${langName}",
+          "address": "Place address",
+          "latitude": 0.0,
+          "longitude": 0.0,
+          "phone": "",
+          "website": "",
           "rating": 4.5,
-          "types": ["tourist_attraction", "restaurant"],
-          "photos": ["фото_url"],
-          "description": "Описание места",
-          "place_details": {},
-          "multilingual": {
-            "ru": {
-              "title": "Название на русском",
-              "description": "Описание на русском"
-            },
-            "en": {
-              "title": "Name in English",
-              "description": "Description in English"
-            },
-            "es": {
-              "title": "Nombre en español",
-              "description": "Descripción en español"
-            }
-          }
+          "types": ["tourist_attraction"],
+          "photos": [],
+          "description": "Short description in ${langName}",
+          "place_details": {}
         }
       ]
     }
   ]
 }
 
-Убедись, что JSON валидный и содержит все необходимые поля. Для каждого дня создай отдельный объект с номером дня и списком мест.
+Make sure JSON is valid and contains all required fields. Create a separate object for each day with the day number and list of places.
 `;
 }
 
@@ -276,26 +263,46 @@ function getDurationInDays(duration: string): number {
 }
 
 // ── Database ─────────────────────────────────────────────────
-async function saveTripPlanToDatabase(tripPlanData: any) {
+async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, language: string) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error("Supabase configuration is missing");
   }
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
+  // Determine plan type based on user auth
+  const isAuthenticated = !!userId;
+  const access = isAuthenticated ? "PERSON" : "TEMPORARY";
+  const expiresAt = isAuthenticated ? null : new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+
+  const planName = tripPlanData.title || tripPlanData.multilingual?.en?.title || tripPlanData.multilingual?.ru?.title || 'AI Generated Trip Plan';
+  const planDescription = tripPlanData.description || tripPlanData.multilingual?.en?.description || tripPlanData.multilingual?.ru?.description || '';
+
+  // Build multilingual from flat title/description for backward compat
+  const multilingual = tripPlanData.multilingual || {};
+  if (!multilingual[language]) {
+    multilingual[language] = {
+      name: tripPlanData.title || planName,
+      description: tripPlanData.description || planDescription,
+    };
+  }
+
   const { data: tripPlan, error: tripPlanError } = await supabase
     .from('trip_plans')
     .insert({
-      name: tripPlanData.multilingual?.ru?.title || 'AI Generated Trip Plan',
-      description: tripPlanData.multilingual?.ru?.description || '',
-      multilingual: tripPlanData.multilingual,
-      photos: tripPlanData.image || []
+      name: planName,
+      description: planDescription,
+      multilingual,
+      photos: tripPlanData.image || [],
+      access,
+      user_id: userId || null,
+      expires_at: expiresAt,
     })
     .select()
     .single();
 
   if (tripPlanError) throw new Error(`Failed to create trip plan: ${tripPlanError.message}`);
-  console.log("Created trip plan:", tripPlan.id);
+  console.log("Created trip plan:", tripPlan.id, "access:", access, "user_id:", userId);
 
   // Log all places per day for debugging duplicates
   for (const dayData of tripPlanData.data || []) {
@@ -304,18 +311,14 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
   }
 
   // Track seen place_ids to detect duplicates across days
-  const seenPlaces = new Map<string, number[]>(); // placeId -> [day numbers]
-  const allPlaceIds = new Set<string>(); // collect unique place IDs for enrichment
+  const seenPlaces = new Map<string, number[]>();
+  const allPlaceIds = new Set<string>();
 
   for (const dayData of tripPlanData.data || []) {
     for (let i = 0; i < dayData.places.length; i++) {
       const placeData = dayData.places[i];
 
-      // AI-generated google_place_ids are always fake/unreliable — always set to null
-      // Real google_place_ids should be resolved via Google Places API separately
-      const googlePlaceId = null;
-
-      // Try to find existing place by name first (unique constraint on name)
+      // Try to find existing place by name first
       let existingPlace = null;
       const { data } = await supabase
         .from('places')
@@ -350,7 +353,6 @@ async function saveTripPlanToDatabase(tripPlanData: any) {
           .single();
 
         if (placeError) {
-          // If duplicate name, try to find existing and use it
           console.warn(`Insert place failed (${placeError.message}), looking up by name...`);
           const { data: fallback } = await supabase
             .from('places')

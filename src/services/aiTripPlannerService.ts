@@ -18,7 +18,6 @@ export interface TripPlanResponse {
 }
 
 export interface TripPlanPlace {
-  google_place_id?: string;
   name: string;
   address: string;
   latitude: number;
@@ -30,20 +29,6 @@ export interface TripPlanPlace {
   photos?: string[];
   description: string;
   place_details?: any;
-  multilingual: {
-    ru: {
-      title: string;
-      description: string;
-    };
-    en: {
-      title: string;
-      description: string;
-    };
-    es: {
-      title: string;
-      description: string;
-    };
-  };
 }
 
 export interface TripPlanDay {
@@ -54,31 +39,18 @@ export interface TripPlanDay {
 export interface TripPlanData {
   image: string[];
   type: "plan";
-  multilingual: {
-    ru: {
-      title: string;
-      description: string;
-    };
-    en: {
-      title: string;
-      description: string;
-    };
-    es: {
-      title: string;
-      description: string;
-    };
-  };
+  title: string;
+  description: string;
   data: TripPlanDay[];
 }
 
 // Helper function to format destinations for the prompt
 const formatDestinationsForPrompt = (destinations: string[]): string => {
   if (!destinations || destinations.length === 0) {
-    return "любое интересное место";
+    return "any interesting place";
   }
   
   return destinations.map(dest => {
-    // Check if it's a city,country format
     if (dest.includes(',')) {
       const [city, country] = dest.split(',').map(s => s.trim());
       return `${city} (${country})`;
@@ -90,10 +62,15 @@ const formatDestinationsForPrompt = (destinations: string[]): string => {
 export const aiTripPlannerService = {
   generateTripPlan: async (
     filters: TripFilters,
-    aiModel: 'openai' | 'dashscope' = 'openai'
+    aiModel: 'openai' | 'dashscope' = 'openai',
+    language: string = 'en'
   ): Promise<TripPlanResponse> => {
     try {
-      console.log("Calling AI Trip Planner with filters:", filters);
+      console.log("Calling AI Trip Planner with filters:", filters, "language:", language);
+      
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      const userId = user?.id || null;
       
       // Format destinations properly for the prompt
       const formattedFilters = {
@@ -102,7 +79,7 @@ export const aiTripPlannerService = {
       };
       
       const { data, error } = await supabase.functions.invoke("ai-trip-planner", {
-        body: { filters: formattedFilters, aiModel }
+        body: { filters: formattedFilters, aiModel, language, userId }
       });
 
       if (error) {
@@ -145,8 +122,7 @@ export const aiTripPlannerService = {
       typeof content === 'object' &&
       content.type === 'plan' &&
       content.data &&
-      Array.isArray(content.data) &&
-      content.multilingual
+      Array.isArray(content.data)
     );
   }
 };

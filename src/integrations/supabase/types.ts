@@ -367,31 +367,37 @@ export type Database = {
           access: Database["public"]["Enums"]["access"] | null
           created_at: string | null
           description: string | null
+          expires_at: string | null
           id: string
           multilingual: Json | null
           name: string
           photos: string[] | null
           updated_at: string | null
+          user_id: string | null
         }
         Insert: {
           access?: Database["public"]["Enums"]["access"] | null
           created_at?: string | null
           description?: string | null
+          expires_at?: string | null
           id?: string
           multilingual?: Json | null
           name: string
           photos?: string[] | null
           updated_at?: string | null
+          user_id?: string | null
         }
         Update: {
           access?: Database["public"]["Enums"]["access"] | null
           created_at?: string | null
           description?: string | null
+          expires_at?: string | null
           id?: string
           multilingual?: Json | null
           name?: string
           photos?: string[] | null
           updated_at?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -403,7 +409,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      access: "ALL" | "PERSON"
+      access: "ALL" | "PERSON" | "TEMPORARY"
       object_type: "plan" | "sellers" | "hotel" | "event"
     }
     CompositeTypes: {
@@ -532,7 +538,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      access: ["ALL", "PERSON"],
+      access: ["ALL", "PERSON", "TEMPORARY"],
       object_type: ["plan", "sellers", "hotel", "event"],
     },
   },

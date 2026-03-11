@@ -199,10 +199,10 @@ serve(async (req)=>{
       const size = Math.min(parseInt(sp.get("size") ?? "20", 10), 100);
       const from = (page - 1) * size;
       const to = from + size - 1;
-      // base query
+      // base query - only show public (ALL) plans on listing
       let query = supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at", {
         count: "exact"
-      });
+      }).eq("access", "ALL");
       if (q) {
         query = query.ilike("name", `%${q}%`);
       }

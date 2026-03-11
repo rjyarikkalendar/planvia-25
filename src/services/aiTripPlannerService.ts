@@ -29,7 +29,6 @@ export interface TripPlanDay {
 }
 
 export interface TripPlanData {
-  image: string[];
   type: "plan";
   title: string;
   description: string;

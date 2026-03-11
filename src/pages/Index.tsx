@@ -145,6 +145,35 @@ const Index = () => {
       />
 
       <main className="container mx-auto px-4 py-6 space-y-6">
+        {/* Expiry warning for temporary plans */}
+        {tripPlan?.access === "TEMPORARY" && tripPlan?.expires_at && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-medium text-amber-800">
+                {language === "ru" ? "Временный план" : language === "es" ? "Plan temporal" : "Temporary Plan"}
+              </p>
+              <p className="text-sm text-amber-700 mt-0.5">
+                {(() => {
+                  const diff = new Date(tripPlan.expires_at!).getTime() - Date.now();
+                  const hours = Math.max(0, Math.floor(diff / (1000 * 60 * 60)));
+                  const mins = Math.max(0, Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)));
+                  if (language === "ru") return `Этот план будет удалён через ${hours}ч ${mins}мин. Авторизуйтесь, чтобы сохранить.`;
+                  if (language === "es") return `Este plan se eliminará en ${hours}h ${mins}min. Inicie sesión para guardarlo.`;
+                  return `This plan will be deleted in ${hours}h ${mins}m. Sign in to save it.`;
+                })()}
+              </p>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="mt-2 border-amber-400 text-amber-800 hover:bg-amber-100"
+                onClick={() => navigate("/auth")}
+              >
+                {language === "ru" ? "Войти" : language === "es" ? "Iniciar sesión" : "Sign In"}
+              </Button>
+            </div>
+          </div>
+        )}
         {isLoading ? (
           Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="space-y-3">

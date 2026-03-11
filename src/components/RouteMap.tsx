@@ -19,7 +19,6 @@ interface RouteMapProps {
   selectedDay: number;
   allLocations: Record<number, Location[]>;
   onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
-  isSheetVisible?: boolean; // New prop to control draggability
 }
 
 interface CachedRoute {

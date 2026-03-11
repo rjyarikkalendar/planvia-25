@@ -40,6 +40,7 @@ function App() {
             <Route path="/ai-planner" element={<AiPlanner />} />
             <Route path="/booking" element={<Booking />} />
             <Route path="/cashback" element={<Cashback />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/admin/sync" element={<AdminSync />} />
           </Routes>
         </Router>

@@ -17,6 +17,7 @@ interface UserPlan {
   expires_at: string | null;
   created_at: string;
   photos: string[];
+  cover_photo: string | null;
 }
 
 const Profile = () => {

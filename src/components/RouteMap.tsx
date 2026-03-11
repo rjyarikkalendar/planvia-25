@@ -32,7 +32,6 @@ const RouteMap = ({
   selectedDay, 
   allLocations, 
   onRouteUpdate,
-  isSheetVisible = false // Default value
 }: RouteMapProps) => {
   const { isLoaded: isApiLoaded } = useJsApiLoader({
     id: 'google-map-script',

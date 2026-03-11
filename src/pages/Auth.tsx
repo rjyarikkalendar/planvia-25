@@ -38,10 +38,34 @@ const Auth = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
+  // Claim temporary plans stored in localStorage
+  const claimTemporaryPlans = async (userId: string) => {
+    try {
+      const tempPlanIds: string[] = JSON.parse(localStorage.getItem('temp_plan_ids') || '[]');
+      if (tempPlanIds.length === 0) return;
+
+      console.log(`Claiming ${tempPlanIds.length} temporary plans for user ${userId}`);
+      
+      const { error } = await supabase
+        .from('trip_plans')
+        .update({ user_id: userId, access: 'PERSON' as any, expires_at: null })
+        .in('id', tempPlanIds)
+        .eq('access', 'TEMPORARY' as any);
+
+      if (error) {
+        console.error('Error claiming temporary plans:', error);
+      } else {
+        localStorage.removeItem('temp_plan_ids');
+        console.log('Temporary plans successfully claimed');
+        toast.success(t('plansSaved') || 'Your plans have been saved to your account!');
+      }
+    } catch (err) {
+      console.error('Error claiming plans:', err);
+    }
+  };
+
   // Get the base URL for redirects
   const getBaseUrl = () => {
-    // In production, this will be the deployed URL
-    // In development, we can use the current origin
     return window.location.origin;
   };
 

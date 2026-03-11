@@ -120,6 +120,12 @@ const AiPlanner = () => {
         setAiResponse(content);
         toast.success(isRu ? "План создан!" : "Plan generated!");
         if (response.tripPlanId) {
+          // Store temp plan ID for later binding on login
+          const tempPlanIds = JSON.parse(localStorage.getItem('temp_plan_ids') || '[]');
+          if (!tempPlanIds.includes(response.tripPlanId)) {
+            tempPlanIds.push(response.tripPlanId);
+            localStorage.setItem('temp_plan_ids', JSON.stringify(tempPlanIds));
+          }
           setTimeout(() => navigate(`/plan/${response.tripPlanId}`), 1500);
         }
       } else {

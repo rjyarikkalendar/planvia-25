@@ -216,39 +216,31 @@ Requirements:
 - Budget level: ${budget}
 - Keep descriptions short (1-2 sentences)
 - The plan title should clearly describe the trip (e.g. "7 days in Madrid: Culture & Food")
+- Use REAL, existing place names that can be found on Google Maps
 
-ALL text content (title, description, place names, place descriptions, addresses) MUST be in ${langName} language.
+ALL text content (title, description, place names, place descriptions) MUST be in ${langName} language.
 
 Respond ONLY in JSON format using exactly this structure:
 
 {
   "title": "Trip plan title in ${langName}",
   "description": "Brief trip description in ${langName}",
-  "image": [],
   "type": "plan",
   "data": [
     {
       "day": 1,
       "places": [
         {
-          "name": "Place name in ${langName}",
-          "address": "Place address",
-          "latitude": 0.0,
-          "longitude": 0.0,
-          "phone": "",
-          "website": "",
-          "rating": 4.5,
+          "name": "Exact real place name in ${langName}",
           "types": ["tourist_attraction"],
-          "photos": [],
-          "description": "Short description in ${langName}",
-          "place_details": {}
+          "description": "Short description in ${langName}"
         }
       ]
     }
   ]
 }
 
-Make sure JSON is valid and contains all required fields. Create a separate object for each day with the day number and list of places.
+Make sure JSON is valid. Create a separate object for each day with the day number and list of places. Use only real place names.
 `;
 }
 
@@ -293,7 +285,7 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
       name: planName,
       description: planDescription,
       multilingual,
-      photos: tripPlanData.image || [],
+      photos: [],
       access,
       user_id: userId || null,
       expires_at: expiresAt,
@@ -337,17 +329,8 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
           .insert({
             google_place_id: null,
             name: placeData.name,
-            address: placeData.address || '',
-            latitude: placeData.latitude || null,
-            longitude: placeData.longitude || null,
-            phone: placeData.phone || null,
-            website: placeData.website || null,
-            rating: placeData.rating || null,
             types: placeData.types || [],
-            photos: placeData.photos || [],
             description: placeData.description || '',
-            place_details: placeData.place_details || {},
-            multilingual: placeData.multilingual || null
           })
           .select()
           .single();

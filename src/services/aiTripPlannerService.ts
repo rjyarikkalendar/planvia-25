@@ -19,16 +19,8 @@ export interface TripPlanResponse {
 
 export interface TripPlanPlace {
   name: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  phone?: string;
-  website?: string;
-  rating?: number;
   types: string[];
-  photos?: string[];
   description: string;
-  place_details?: any;
 }
 
 export interface TripPlanDay {
@@ -37,7 +29,6 @@ export interface TripPlanDay {
 }
 
 export interface TripPlanData {
-  image: string[];
   type: "plan";
   title: string;
   description: string;
@@ -93,7 +84,7 @@ export const aiTripPlannerService = {
       if (response.success && response.placeIds && response.placeIds.length > 0) {
         console.log(`Starting background enrichment for ${response.placeIds.length} places`);
         supabase.functions.invoke("enrich-places", {
-          body: { placeIds: response.placeIds }
+          body: { placeIds: response.placeIds, tripPlanId: response.tripPlanId }
         }).then(({ data: enrichData, error: enrichError }) => {
           if (enrichError) {
             console.warn("Enrichment failed:", enrichError);

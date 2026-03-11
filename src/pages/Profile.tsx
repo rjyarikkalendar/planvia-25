@@ -17,6 +17,7 @@ interface UserPlan {
   expires_at: string | null;
   created_at: string;
   photos: string[];
+  cover_photo: string | null;
 }
 
 const Profile = () => {
@@ -38,23 +39,35 @@ const Profile = () => {
       }
       setUser(user);
 
-      const { data, error } = await supabase
-        .from("trip_plans")
-        .select("id, name, description, access, expires_at, created_at, photos")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          navigate("/auth");
+          return;
+        }
 
-      if (error) {
-        console.error("Error fetching user plans:", error);
+        const response = await fetch(
+          `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-plans/my?lang=${language}`,
+          {
+            headers: {
+              'Authorization': `Bearer ${session.access_token}`,
+              'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
+            },
+          }
+        );
+
+        if (!response.ok) throw new Error('Failed to fetch plans');
+        const result = await response.json();
+        setPlans(result.items || []);
+      } catch (err) {
+        console.error("Error fetching user plans:", err);
         toast.error(isRu ? "Ошибка загрузки планов" : "Error loading plans");
-      } else {
-        setPlans(data || []);
       }
       setIsLoading(false);
     };
 
     fetchUserAndPlans();
-  }, [navigate, isRu]);
+  }, [navigate, isRu, language]);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();

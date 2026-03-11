@@ -329,17 +329,8 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
           .insert({
             google_place_id: null,
             name: placeData.name,
-            address: placeData.address || '',
-            latitude: placeData.latitude || null,
-            longitude: placeData.longitude || null,
-            phone: placeData.phone || null,
-            website: placeData.website || null,
-            rating: placeData.rating || null,
             types: placeData.types || [],
-            photos: placeData.photos || [],
             description: placeData.description || '',
-            place_details: placeData.place_details || {},
-            multilingual: placeData.multilingual || null
           })
           .select()
           .single();

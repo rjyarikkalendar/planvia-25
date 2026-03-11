@@ -216,39 +216,31 @@ Requirements:
 - Budget level: ${budget}
 - Keep descriptions short (1-2 sentences)
 - The plan title should clearly describe the trip (e.g. "7 days in Madrid: Culture & Food")
+- Use REAL, existing place names that can be found on Google Maps
 
-ALL text content (title, description, place names, place descriptions, addresses) MUST be in ${langName} language.
+ALL text content (title, description, place names, place descriptions) MUST be in ${langName} language.
 
 Respond ONLY in JSON format using exactly this structure:
 
 {
   "title": "Trip plan title in ${langName}",
   "description": "Brief trip description in ${langName}",
-  "image": [],
   "type": "plan",
   "data": [
     {
       "day": 1,
       "places": [
         {
-          "name": "Place name in ${langName}",
-          "address": "Place address",
-          "latitude": 0.0,
-          "longitude": 0.0,
-          "phone": "",
-          "website": "",
-          "rating": 4.5,
+          "name": "Exact real place name in ${langName}",
           "types": ["tourist_attraction"],
-          "photos": [],
-          "description": "Short description in ${langName}",
-          "place_details": {}
+          "description": "Short description in ${langName}"
         }
       ]
     }
   ]
 }
 
-Make sure JSON is valid and contains all required fields. Create a separate object for each day with the day number and list of places.
+Make sure JSON is valid. Create a separate object for each day with the day number and list of places. Use only real place names.
 `;
 }
 

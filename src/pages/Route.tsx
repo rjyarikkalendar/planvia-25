@@ -79,13 +79,12 @@ const RouteView = () => {
         />
       </div>
 
-      <div className="flex-1 relative">
+      <div className="flex-1 relative" style={{ touchAction: 'none' }}>
         <RouteMap
           locations={selectedDayPlaces}
           selectedDay={selectedDay}
           allLocations={allPlacesByDay}
           onRouteUpdate={setRouteInfo}
-          isSheetVisible={showSheet}
         />
 
         <div 

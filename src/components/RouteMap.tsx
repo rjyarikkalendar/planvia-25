@@ -43,7 +43,7 @@ const RouteMap = ({
   const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
   const [routesLoaded, setRoutesLoaded] = useState(false);
 
-  // Map is always interactive regardless of sheet visibility
+  
 
   const centerMapOnLocations = useCallback(() => {
     if (map && locations.length > 0) {

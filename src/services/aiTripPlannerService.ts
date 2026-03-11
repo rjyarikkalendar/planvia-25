@@ -93,7 +93,7 @@ export const aiTripPlannerService = {
       if (response.success && response.placeIds && response.placeIds.length > 0) {
         console.log(`Starting background enrichment for ${response.placeIds.length} places`);
         supabase.functions.invoke("enrich-places", {
-          body: { placeIds: response.placeIds }
+          body: { placeIds: response.placeIds, tripPlanId: response.tripPlanId }
         }).then(({ data: enrichData, error: enrichError }) => {
           if (enrichError) {
             console.warn("Enrichment failed:", enrichError);

@@ -45,14 +45,7 @@ const RouteMap = ({
   const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
   const [routesLoaded, setRoutesLoaded] = useState(false);
 
-  useEffect(() => {
-    if (map) {
-      map.setOptions({ 
-        draggable: !isSheetVisible,
-        gestureHandling: isSheetVisible ? 'none' : 'greedy' 
-      });
-    }
-  }, [map, isSheetVisible]);
+  // Map is always interactive regardless of sheet visibility
 
   const centerMapOnLocations = useCallback(() => {
     if (map && locations.length > 0) {

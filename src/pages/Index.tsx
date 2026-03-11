@@ -23,7 +23,7 @@ const Index = () => {
   const currentTripId = tripId || DEMO_TRIP_ID;
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
   const queryClient = useQueryClient();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const localizedTripPlan = useLocalizedContent(tripPlan);
 
   const handleRouteClick = () => {

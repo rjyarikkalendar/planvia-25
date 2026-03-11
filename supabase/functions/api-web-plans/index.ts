@@ -124,7 +124,7 @@ serve(async (req)=>{
     if (req.method === "GET") {
       // ---------- single plan by id ----------
       if (planId) {
-        const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at").eq("id", planId).maybeSingle();
+        const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at,access,expires_at,user_id").eq("id", planId).maybeSingle();
         if (planErr) {
           return withCors(JSON.stringify({
             error: planErr.message

@@ -19,16 +19,8 @@ export interface TripPlanResponse {
 
 export interface TripPlanPlace {
   name: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  phone?: string;
-  website?: string;
-  rating?: number;
   types: string[];
-  photos?: string[];
   description: string;
-  place_details?: any;
 }
 
 export interface TripPlanDay {

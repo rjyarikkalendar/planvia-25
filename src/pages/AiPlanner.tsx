@@ -135,15 +135,14 @@ const AiPlanner = () => {
   const renderStructuredPlan = (planData: any) => {
     if (aiTripPlannerService.isStructuredTripPlan(planData)) {
       const plan = planData;
-      const lang = language as "ru" | "en" | "es";
       return (
         <div className="space-y-5">
           <div className="text-center mb-6">
             <h3 className="text-2xl font-bold text-foreground mb-2">
-              {plan.multilingual[lang]?.title || plan.multilingual.en.title}
+              {plan.title}
             </h3>
             <p className="text-muted-foreground">
-              {plan.multilingual[lang]?.description || plan.multilingual.en.description}
+              {plan.description}
             </p>
           </div>
           {plan.data.map((day: any) => (

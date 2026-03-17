@@ -6,6 +6,19 @@ const containerStyle = {
   height: '100%'
 };
 
+const mapOptions: google.maps.MapOptions = {
+  zoomControl: true,
+  mapTypeControl: false,
+  streetViewControl: false,
+  fullscreenControl: false,
+  gestureHandling: 'greedy',
+  draggable: true,
+  scrollwheel: true,
+  disableDoubleClickZoom: false,
+  minZoom: 3,
+  maxZoom: 20,
+};
+
 const libraries: Libraries = ['places'];
 
 interface Location {

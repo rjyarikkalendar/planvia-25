@@ -5,8 +5,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const DASHSCOPE_API_KEY = Deno.env.get("DASHSCOPE_API_KEY");
+const GOOGLE_PLACES_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+const MAX_PLACES_PER_DAY = 5;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,10 +40,9 @@ serve(async (req) => {
       });
     }
 
-    // Ensure content is parsed JSON, not a string
+    // Ensure content is parsed JSON
     let parsedContent = aiResponse.content;
     if (typeof parsedContent === "string") {
-      console.log("Content is a string, attempting to parse...");
       try {
         parsedContent = JSON.parse(parsedContent);
       } catch (e) {
@@ -65,6 +67,17 @@ serve(async (req) => {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // ── Proximity optimization ──────────────────────────────
+    if (GOOGLE_PLACES_API_KEY) {
+      try {
+        parsedContent = await optimizePlanByProximity(parsedContent);
+      } catch (err) {
+        console.warn("Proximity optimization failed, using original plan:", err.message);
+      }
+    } else {
+      console.warn("GOOGLE_PLACES_API_KEY not set, skipping proximity optimization");
     }
 
     const savedTripPlan = await saveTripPlanToDatabase(parsedContent, userId, language);
@@ -212,11 +225,13 @@ Requirements:
 - Each day MUST have exactly 1 restaurant or cafe
 - The remaining 2-4 places should be: museums, landmarks, parks, markets, attractions, aquariums, zoos, viewpoints, neighborhoods, etc.
 - IMPORTANT: Unique attractions rule — museums, landmarks, parks, markets, attractions, aquariums, zoos and similar sightseeing places MUST NOT repeat across different days. Each such place should appear only once in the entire plan. Beaches and restaurants/cafes CAN repeat.
+- IMPORTANT: Geographic proximity rule — within each day, all places MUST be located close to each other geographically. Group places by neighborhood or district so that a traveler can walk or take a short ride between them. Do NOT mix places from opposite sides of the city in the same day. Think of it as planning a walking route for each day.
 - Total days in plan: ${duration}
 - Budget level: ${budget}
 - Keep descriptions short (1-2 sentences)
 - The plan title should clearly describe the trip (e.g. "7 days in Madrid: Culture & Food")
 - Use REAL, existing place names that can be found on Google Maps
+- Order places within each day in a logical walking/visiting sequence (morning to evening)
 
 ALL text content (title, description, place names, place descriptions) MUST be in ${langName} language.
 
@@ -254,6 +269,199 @@ function getDurationInDays(duration: string): number {
   }
 }
 
+// ── Proximity optimization ──────────────────────────────────
+interface PlaceWithCoords {
+  name: string;
+  types: string[];
+  description: string;
+  lat: number;
+  lng: number;
+}
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+async function geocodePlace(placeName: string, destination: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const query = encodeURIComponent(`${placeName}, ${destination}`);
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${query}&key=${GOOGLE_PLACES_API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.status === "OK" && data.results?.[0]) {
+      const loc = data.results[0].geometry.location;
+      return { lat: loc.lat, lng: loc.lng };
+    }
+    console.warn(`Geocode failed for "${placeName}": ${data.status}`);
+    return null;
+  } catch (err) {
+    console.warn(`Geocode error for "${placeName}":`, err.message);
+    return null;
+  }
+}
+
+async function optimizePlanByProximity(plan: any): Promise<any> {
+  const destination = plan.title || "";
+  console.log("Starting proximity optimization for plan:", destination);
+
+  // Collect all places with their original day assignment
+  const allPlaces: { place: any; dayIndex: number; coords: { lat: number; lng: number } | null }[] = [];
+
+  // Geocode all places in parallel (batched)
+  const geocodePromises: Promise<void>[] = [];
+
+  for (let di = 0; di < plan.data.length; di++) {
+    const day = plan.data[di];
+    for (const place of day.places) {
+      const entry = { place, dayIndex: di, coords: null as { lat: number; lng: number } | null };
+      allPlaces.push(entry);
+      geocodePromises.push(
+        geocodePlace(place.name, destination).then(coords => {
+          entry.coords = coords;
+        })
+      );
+    }
+  }
+
+  await Promise.all(geocodePromises);
+
+  const geocoded = allPlaces.filter(p => p.coords !== null);
+  const notGeocoded = allPlaces.filter(p => p.coords === null);
+
+  console.log(`Geocoded ${geocoded.length}/${allPlaces.length} places`);
+
+  if (geocoded.length < 3) {
+    console.log("Too few geocoded places, skipping optimization");
+    return plan;
+  }
+
+  // K-means-like clustering: assign places to days by proximity
+  const numDays = plan.data.length;
+
+  // Calculate centroid per day from geocoded places
+  const dayCentroids: { lat: number; lng: number }[] = [];
+  for (let d = 0; d < numDays; d++) {
+    const dayPlaces = geocoded.filter(p => p.dayIndex === d);
+    if (dayPlaces.length > 0) {
+      const avgLat = dayPlaces.reduce((s, p) => s + p.coords!.lat, 0) / dayPlaces.length;
+      const avgLng = dayPlaces.reduce((s, p) => s + p.coords!.lng, 0) / dayPlaces.length;
+      dayCentroids.push({ lat: avgLat, lng: avgLng });
+    } else {
+      // Fallback: use overall centroid
+      const avgLat = geocoded.reduce((s, p) => s + p.coords!.lat, 0) / geocoded.length;
+      const avgLng = geocoded.reduce((s, p) => s + p.coords!.lng, 0) / geocoded.length;
+      dayCentroids.push({ lat: avgLat, lng: avgLng });
+    }
+  }
+
+  // Reassign each geocoded place to the nearest centroid day
+  // But respect MAX_PLACES_PER_DAY limit
+  const dayBuckets: typeof geocoded[] = Array.from({ length: numDays }, () => []);
+
+  // Sort places by distance to their nearest centroid (most "obvious" assignments first)
+  const placesWithBestDay = geocoded.map(p => {
+    let bestDay = 0;
+    let bestDist = Infinity;
+    for (let d = 0; d < numDays; d++) {
+      const dist = haversineKm(p.coords!.lat, p.coords!.lng, dayCentroids[d].lat, dayCentroids[d].lng);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestDay = d;
+      }
+    }
+    return { ...p, bestDay, bestDist };
+  }).sort((a, b) => a.bestDist - b.bestDist);
+
+  // Greedy assignment
+  for (const p of placesWithBestDay) {
+    if (dayBuckets[p.bestDay].length < MAX_PLACES_PER_DAY) {
+      dayBuckets[p.bestDay].push(p);
+    } else {
+      // Find next closest day with space
+      const distances = dayCentroids
+        .map((c, d) => ({ d, dist: haversineKm(p.coords!.lat, p.coords!.lng, c.lat, c.lng) }))
+        .sort((a, b) => a.dist - b.dist);
+      let assigned = false;
+      for (const { d } of distances) {
+        if (dayBuckets[d].length < MAX_PLACES_PER_DAY) {
+          dayBuckets[d].push(p);
+          assigned = true;
+          break;
+        }
+      }
+      if (!assigned) {
+        // All full, add to original day anyway
+        dayBuckets[p.dayIndex].push(p);
+      }
+    }
+  }
+
+  // Distribute non-geocoded places to days that have room
+  for (const p of notGeocoded) {
+    if (dayBuckets[p.dayIndex].length < MAX_PLACES_PER_DAY) {
+      dayBuckets[p.dayIndex].push(p);
+    } else {
+      for (let d = 0; d < numDays; d++) {
+        if (dayBuckets[d].length < MAX_PLACES_PER_DAY) {
+          dayBuckets[d].push(p);
+          break;
+        }
+      }
+    }
+  }
+
+  // Within each day, sort by nearest-neighbor for walking order
+  for (let d = 0; d < numDays; d++) {
+    const bucket = dayBuckets[d];
+    const withCoords = bucket.filter(p => p.coords);
+    if (withCoords.length < 2) continue;
+
+    const ordered: typeof withCoords = [withCoords[0]];
+    const remaining = withCoords.slice(1);
+
+    while (remaining.length > 0) {
+      const last = ordered[ordered.length - 1];
+      let nearestIdx = 0;
+      let nearestDist = Infinity;
+      for (let i = 0; i < remaining.length; i++) {
+        const dist = haversineKm(last.coords!.lat, last.coords!.lng, remaining[i].coords!.lat, remaining[i].coords!.lng);
+        if (dist < nearestDist) {
+          nearestDist = dist;
+          nearestIdx = i;
+        }
+      }
+      ordered.push(remaining.splice(nearestIdx, 1)[0]);
+    }
+
+    // Add back non-geocoded ones at the end
+    const withoutCoords = bucket.filter(p => !p.coords);
+    dayBuckets[d] = [...ordered, ...withoutCoords];
+  }
+
+  // Rebuild plan data
+  const optimizedData = plan.data.map((day: any, d: number) => ({
+    day: day.day,
+    places: (dayBuckets[d] || []).map(p => ({
+      name: p.place.name,
+      types: p.place.types,
+      description: p.place.description,
+    })),
+  }));
+
+  // Log optimization results
+  for (const day of optimizedData) {
+    console.log(`Optimized Day ${day.day}: ${day.places.map((p: any) => p.name).join(" → ")}`);
+  }
+
+  return { ...plan, data: optimizedData };
+}
+
 // ── Database ─────────────────────────────────────────────────
 async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, language: string) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
@@ -262,7 +470,6 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-  // Determine plan type based on user auth
   const isAuthenticated = !!userId;
   const access = isAuthenticated ? "PERSON" : "TEMPORARY";
   const expiresAt = isAuthenticated ? null : new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
@@ -270,7 +477,6 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
   const planName = tripPlanData.title || tripPlanData.multilingual?.en?.title || tripPlanData.multilingual?.ru?.title || 'AI Generated Trip Plan';
   const planDescription = tripPlanData.description || tripPlanData.multilingual?.en?.description || tripPlanData.multilingual?.ru?.description || '';
 
-  // Build multilingual from flat title/description for backward compat
   const multilingual = tripPlanData.multilingual || {};
   if (!multilingual[language]) {
     multilingual[language] = {
@@ -296,13 +502,6 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
   if (tripPlanError) throw new Error(`Failed to create trip plan: ${tripPlanError.message}`);
   console.log("Created trip plan:", tripPlan.id, "access:", access, "user_id:", userId);
 
-  // Log all places per day for debugging duplicates
-  for (const dayData of tripPlanData.data || []) {
-    const placeNames = dayData.places.map((p: any) => p.name);
-    console.log(`Day ${dayData.day} places (${placeNames.length}):`, placeNames.join(" | "));
-  }
-
-  // Track seen place_ids to detect duplicates across days
   const seenPlaces = new Map<string, number[]>();
   const allPlaceIds = new Set<string>();
 
@@ -310,7 +509,6 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
     for (let i = 0; i < dayData.places.length; i++) {
       const placeData = dayData.places[i];
 
-      // Try to find existing place by name first
       let existingPlace = null;
       const { data } = await supabase
         .from('places')
@@ -353,7 +551,6 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
         }
       }
 
-      // Track duplicates
       const prevDays = seenPlaces.get(placeId);
       if (prevDays) {
         console.warn(`⚠️ Duplicate place "${placeData.name}" (id: ${placeId}) — already in days [${prevDays.join(",")}], now day ${dayData.day}`);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import RouteMap from "@/components/RouteMap";
@@ -26,23 +26,34 @@ const RouteView = () => {
   const isMobile = useIsMobile();
   const { t, localizeContent } = useLanguage();
 
-  const localizedTripPlan = localizeContent(tripPlan);
+  const localizedTripPlan = useMemo(() => localizeContent(tripPlan), [tripPlan, localizeContent]);
 
-  const allPlacesByDay = localizedTripPlan?.places.reduce((acc, place) => {
-    const localizedPlace = localizeContent(place.place);
-    if (!acc[place.day_number]) acc[place.day_number] = [];
-    acc[place.day_number].push({
-      lat: place.place.latitude,
-      lng: place.place.longitude,
-      title: localizedPlace?.name || place.place.name,
-      address: localizedPlace?.address || place.place.address,
-      multilingual: place.place.multilingual
-    });
-    return acc;
-  }, {} as Record<number, Array<{ lat: number; lng: number; title: string; address: string; multilingual?: any }>>) || {};
+  const allPlacesByDay = useMemo(() => {
+    return localizedTripPlan?.places.reduce((acc, place) => {
+      const localizedPlace = localizeContent(place.place);
+      if (!acc[place.day_number]) acc[place.day_number] = [];
+      acc[place.day_number].push({
+        lat: place.place.latitude,
+        lng: place.place.longitude,
+        title: localizedPlace?.name || place.place.name,
+        address: localizedPlace?.address || place.place.address,
+        multilingual: place.place.multilingual
+      });
+      return acc;
+    }, {} as Record<number, Array<{ lat: number; lng: number; title: string; address: string; multilingual?: any }>>) || {};
+  }, [localizedTripPlan, localizeContent]);
 
-  const selectedDayPlaces = allPlacesByDay[selectedDay] || [];
-  const days = tripPlan ? [...new Set(tripPlan.places.map(p => p.day_number))].sort((a, b) => a - b) : [];
+  const selectedDayPlaces = useMemo(() => allPlacesByDay[selectedDay] || [], [allPlacesByDay, selectedDay]);
+  const days = useMemo(
+    () => (tripPlan ? [...new Set(tripPlan.places.map(p => p.day_number))].sort((a, b) => a - b) : []),
+    [tripPlan]
+  );
+
+  useEffect(() => {
+    if (days.length > 0 && !days.includes(selectedDay)) {
+      setSelectedDay(days[0]);
+    }
+  }, [days, selectedDay]);
 
   // Desktop layout: side panel + map
   if (!isMobile) {

@@ -186,15 +186,7 @@ const RouteMap = ({
       zoom={15}
       onLoad={onLoad}
       onUnmount={onUnmount}
-      options={{
-        zoomControl: true,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: false,
-        gestureHandling: 'greedy',
-        minZoom: 3,
-        maxZoom: 20,
-      }}
+      options={mapOptions}
     >
       {routesLoaded && Object.entries(cachedRoutesRef.current).map(([day, routes]) => (
         routes.map((route, routeIndex) => (

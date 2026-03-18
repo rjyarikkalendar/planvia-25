@@ -38,6 +38,7 @@ interface CachedRoute {
   path: google.maps.LatLngLiteral[];
   distance: string;
   duration: string;
+  segmentIndex: number; // which segment (0 = between place 0 and 1, etc.)
 }
 
 const RouteMap = ({ 

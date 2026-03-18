@@ -38,6 +38,7 @@ interface CachedRoute {
   path: google.maps.LatLngLiteral[];
   distance: string;
   duration: string;
+  segmentIndex: number; // which segment (0 = between place 0 and 1, etc.)
 }
 
 const RouteMap = ({ 
@@ -81,7 +82,7 @@ const RouteMap = ({
     if (dayLocations.length < 2 || !isApiLoaded) return;
     
     if (cachedRoutesRef.current[dayNumber]) {
-      return;
+      return cachedRoutesRef.current[dayNumber];
     }
 
     const directionsService = new google.maps.DirectionsService();
@@ -104,42 +105,52 @@ const RouteMap = ({
         routesForDay.push({
           path,
           distance: result.routes[0].legs[0].distance?.text || '',
-          duration: result.routes[0].legs[0].duration?.text || ''
+          duration: result.routes[0].legs[0].duration?.text || '',
+          segmentIndex: i
         });
       } catch (error) {
-        console.error(`Error loading route for day ${dayNumber}:`, error);
+        console.error(`Error loading route segment ${i} for day ${dayNumber}:`, error);
+        // Push a placeholder so index alignment is preserved
+        routesForDay.push({
+          path: [
+            { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
+            { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng }
+          ],
+          distance: '',
+          duration: '',
+          segmentIndex: i
+        });
       }
     }
 
-    if (routesForDay.length > 0) {
-      cachedRoutesRef.current[dayNumber] = routesForDay;
-      return routesForDay;
-    }
+    cachedRoutesRef.current[dayNumber] = routesForDay;
+    return routesForDay;
   }, [isApiLoaded]);
 
+  // Load selected day first, then remaining days in background
   useEffect(() => {
     if (!isApiLoaded || !allLocations || routesLoaded) return;
 
-    const loadAllRoutes = async () => {
-      const days = Object.keys(allLocations).map(Number);
-      
-      for (const day of days) {
+    const loadRoutes = async () => {
+      // 1. Load selected day first
+      if (allLocations[selectedDay]) {
+        const routes = await loadRouteForDay(selectedDay, allLocations[selectedDay]);
+        if (routes && onRouteUpdate) {
+          onRouteUpdate(routes.map(r => ({ distance: r.distance, duration: r.duration })));
+        }
+        centerMapOnLocations();
+      }
+
+      // 2. Load remaining days in background
+      const otherDays = Object.keys(allLocations).map(Number).filter(d => d !== selectedDay).sort((a, b) => a - b);
+      for (const day of otherDays) {
         await loadRouteForDay(day, allLocations[day]);
       }
 
       setRoutesLoaded(true);
-
-      if (onRouteUpdate && cachedRoutesRef.current[selectedDay]) {
-        onRouteUpdate(cachedRoutesRef.current[selectedDay].map(route => ({
-          distance: route.distance,
-          duration: route.duration
-        })));
-      }
-
-      centerMapOnLocations();
     };
 
-    loadAllRoutes();
+    loadRoutes();
   }, [isApiLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations, routesLoaded, loadRouteForDay]);
 
   useEffect(() => {

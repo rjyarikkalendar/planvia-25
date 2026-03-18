@@ -84,13 +84,13 @@ const RouteDetailsPanel = ({
                   </div>
                 </div>
               </Card>
-              {index < routeInfo.length && (
+              {index < routeInfo.length && (routeInfo[index].distance || routeInfo[index].duration) && (
                 <div className="py-2 px-4 flex items-center ml-3">
                   <div className="w-0.5 h-10 bg-primary/20 rounded-full relative mr-3">
                     <div className="absolute top-0 left-0 w-full bg-primary rounded-full h-[70%]" />
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    {routeInfo[index].distance} • {routeInfo[index].duration}
+                    {[routeInfo[index].distance, routeInfo[index].duration].filter(Boolean).join(' • ')}
                   </p>
                 </div>
               )}

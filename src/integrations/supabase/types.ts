@@ -250,6 +250,7 @@ export type Database = {
           longitude: number | null
           multilingual: Json | null
           name: string
+          needs_geocoding: boolean
           phone: string | null
           photos: string[] | null
           place_details: Json | null
@@ -268,6 +269,7 @@ export type Database = {
           longitude?: number | null
           multilingual?: Json | null
           name: string
+          needs_geocoding?: boolean
           phone?: string | null
           photos?: string[] | null
           place_details?: Json | null
@@ -286,6 +288,7 @@ export type Database = {
           longitude?: number | null
           multilingual?: Json | null
           name?: string
+          needs_geocoding?: boolean
           phone?: string | null
           photos?: string[] | null
           place_details?: Json | null

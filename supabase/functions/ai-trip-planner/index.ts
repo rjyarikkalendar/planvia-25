@@ -522,6 +522,23 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
       if (existingPlace) {
         placeId = existingPlace.id;
       } else {
+        // Try to geocode the place before inserting
+        let lat: number | null = null;
+        let lng: number | null = null;
+        let needsGeocoding = true;
+        const destination = tripPlanData.title || '';
+
+        if (GOOGLE_PLACES_API_KEY) {
+          const coords = await geocodePlace(placeData.name, destination);
+          if (coords) {
+            lat = coords.lat;
+            lng = coords.lng;
+            needsGeocoding = false;
+          } else {
+            console.warn(`Geocoding failed for "${placeData.name}", marking needs_geocoding=true`);
+          }
+        }
+
         const { data: newPlace, error: placeError } = await supabase
           .from('places')
           .insert({
@@ -529,6 +546,9 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
             name: placeData.name,
             types: placeData.types || [],
             description: placeData.description || '',
+            latitude: lat,
+            longitude: lng,
+            needs_geocoding: needsGeocoding,
           })
           .select()
           .single();

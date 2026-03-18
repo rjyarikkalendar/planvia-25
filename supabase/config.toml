@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.api-plans]
 verify_jwt = false
+
+[functions.retry-geocode]
+verify_jwt = false

@@ -30,6 +30,7 @@ const RouteView = () => {
 
   const allPlacesByDay = useMemo(() => {
     return localizedTripPlan?.places.reduce((acc, place) => {
+      if (place.place.latitude == null || place.place.longitude == null) return acc;
       const localizedPlace = localizeContent(place.place);
       if (!acc[place.day_number]) acc[place.day_number] = [];
       acc[place.day_number].push({

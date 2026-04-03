@@ -15,37 +15,7 @@ serve(async (req) => {
   try {
     console.log('[api-plans] Request received');
 
-    // Get user from auth token
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      console.log('[api-plans] No auth header');
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const token = authHeader.replace('Bearer ', '');
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-
-    // Create client with user's token
-    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    const { data: { user }, error: userError } = await userClient.auth.getUser(token);
-    if (userError || !user) {
-      console.error('[api-plans] Auth error:', userError);
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    console.log('[api-plans] User authenticated:', user.id);
-
-    // Use service role to query plans by user_id
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const adminClient = createClient(supabaseUrl, serviceKey);
 
@@ -55,10 +25,35 @@ serve(async (req) => {
     const size = parseInt(url.searchParams.get('size') || '20');
     const offset = (page - 1) * size;
 
-    const { data: plans, error, count } = await adminClient
+    // Check if request is authenticated — scope to user's plans
+    let userFilter: string | null = null;
+    const authHeader = req.headers.get('authorization');
+    if (authHeader) {
+      const token = authHeader.replace('Bearer ', '');
+      const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const { data: { user } } = await userClient.auth.getUser(token);
+      if (user) {
+        userFilter = user.id;
+        console.log('[api-plans] Authenticated user:', user.id);
+      }
+    }
+
+    let query = adminClient
       .from('trip_plans')
-      .select('id, name, description, photos, access, expires_at, created_at, updated_at, multilingual', { count: 'exact' })
-      .eq('user_id', user.id)
+      .select('id, name, description, photos, access, expires_at, created_at, updated_at, multilingual', { count: 'exact' });
+
+    if (userFilter) {
+      // Authenticated: return user's plans
+      query = query.eq('user_id', userFilter);
+    } else {
+      // Public: return only ALL-access plans
+      query = query.eq('access', 'ALL');
+    }
+
+    const { data: plans, error, count } = await query
       .order('created_at', { ascending: false })
       .range(offset, offset + size - 1);
 
@@ -67,9 +62,8 @@ serve(async (req) => {
       throw error;
     }
 
-    console.log(`[api-plans] Found ${plans?.length || 0} plans for user ${user.id}`);
+    console.log(`[api-plans] Found ${plans?.length || 0} plans`);
 
-    // Apply language from multilingual if available
     const items = (plans || []).map((plan: any) => {
       let name = plan.name;
       let description = plan.description;

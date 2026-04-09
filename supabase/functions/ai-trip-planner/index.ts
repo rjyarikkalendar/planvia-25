@@ -82,6 +82,17 @@ serve(async (req) => {
 
     const savedTripPlan = await saveTripPlanToDatabase(parsedContent, userId, language);
 
+    // Enrich places inline (parallel, with concurrency limit)
+    if (savedTripPlan.placeIds.length > 0) {
+      console.log(`Starting inline enrichment for ${savedTripPlan.placeIds.length} places...`);
+      try {
+        await enrichPlacesInline(savedTripPlan.placeIds, savedTripPlan.tripPlanId);
+        console.log("Enrichment completed successfully");
+      } catch (enrichErr) {
+        console.warn("Enrichment failed (non-blocking):", enrichErr.message);
+      }
+    }
+
     return new Response(JSON.stringify({
       success: true,
       content: parsedContent,

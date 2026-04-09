@@ -82,6 +82,17 @@ serve(async (req) => {
 
     const savedTripPlan = await saveTripPlanToDatabase(parsedContent, userId, language);
 
+    // Enrich places inline (parallel, with concurrency limit)
+    if (savedTripPlan.placeIds.length > 0) {
+      console.log(`Starting inline enrichment for ${savedTripPlan.placeIds.length} places...`);
+      try {
+        await enrichPlacesInline(savedTripPlan.placeIds, savedTripPlan.tripPlanId);
+        console.log("Enrichment completed successfully");
+      } catch (enrichErr) {
+        console.warn("Enrichment failed (non-blocking):", enrichErr.message);
+      }
+    }
+
     return new Response(JSON.stringify({
       success: true,
       content: parsedContent,
@@ -598,4 +609,174 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
   }
 
   return { tripPlanId: tripPlan.id, success: true, placeIds: Array.from(allPlaceIds) };
+}
+
+// ── Inline enrichment ────────────────────────────────────────
+async function enrichPlacesInline(placeIds: string[], tripPlanId: string) {
+  const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+  const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
+  const CONCURRENCY = 3;
+
+  // Process places in batches of CONCURRENCY
+  for (let i = 0; i < placeIds.length; i += CONCURRENCY) {
+    const batch = placeIds.slice(i, i + CONCURRENCY);
+    await Promise.all(batch.map(pid => enrichSinglePlace(supabase, pid, storageBaseUrl)));
+  }
+
+  // Set trip plan cover photo
+  await setTripPlanCover(supabase, tripPlanId, storageBaseUrl);
+}
+
+async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl: string) {
+  try {
+    const { data: place } = await supabase
+      .from("places")
+      .select("*")
+      .eq("id", placeId)
+      .single();
+
+    if (!place || place.google_place_id) {
+      console.log(`[enrich] Skipping "${place?.name || placeId}" (already enriched or missing)`);
+      return;
+    }
+
+    // Find on Google Places
+    const searchQuery = `${place.name} ${place.address || ""}`.trim();
+    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(searchQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+    const findRes = await fetch(findUrl);
+    const findData = await findRes.json();
+
+    if (!findData.candidates?.[0]?.place_id) {
+      console.warn(`[enrich] No Google result for "${searchQuery}"`);
+      return;
+    }
+
+    const googlePlaceId = findData.candidates[0].place_id;
+
+    // Fetch details in all languages in parallel
+    const languages = ["en", "ru", "es"];
+    const detailsPromises = languages.map(async (lang) => {
+      const fields = lang === "en"
+        ? "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary"
+        : "name,formatted_address,editorial_summary";
+      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
+      const res = await fetch(url);
+      return { lang, data: await res.json() };
+    });
+
+    const detailsResults = await Promise.all(detailsPromises);
+    const multilingual: any = place.multilingual || {};
+    let mainDetails: any = null;
+
+    for (const { lang, data } of detailsResults) {
+      if (data.status !== "OK" || !data.result) continue;
+      const r = data.result;
+      multilingual[lang] = {
+        name: r.name || place.name,
+        address: r.formatted_address || "",
+        description: r.editorial_summary?.overview || multilingual[lang]?.description || "",
+      };
+      if (lang === "en") mainDetails = r;
+    }
+
+    if (!mainDetails) {
+      console.warn(`[enrich] Details failed for "${place.name}"`);
+      return;
+    }
+
+    // Download photos to storage (max 3, parallel)
+    const photoRefs = (mainDetails.photos || []).slice(0, 3);
+    const photoUrls = await Promise.all(
+      photoRefs.map(async (photo: any, idx: number) => {
+        try {
+          const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`;
+          const photoRes = await fetch(photoUrl);
+          if (!photoRes.ok) return null;
+          const ct = photoRes.headers.get("content-type") || "image/jpeg";
+          const ext = ct.includes("png") ? "png" : "jpg";
+          const blob = await photoRes.blob();
+          const buffer = new Uint8Array(await blob.arrayBuffer());
+          const fileName = `places/${placeId}/${idx + 1}.${ext}`;
+          await supabase.storage.from("images").upload(fileName, buffer, { contentType: ct, upsert: true });
+          return `${storageBaseUrl}/${fileName}`;
+        } catch { return null; }
+      })
+    );
+    const validPhotos = photoUrls.filter(Boolean) as string[];
+
+    const updateData: any = {
+      google_place_id: googlePlaceId,
+      latitude: mainDetails.geometry?.location?.lat || place.latitude,
+      longitude: mainDetails.geometry?.location?.lng || place.longitude,
+      phone: mainDetails.formatted_phone_number || place.phone,
+      website: mainDetails.website || place.website,
+      rating: mainDetails.rating || place.rating,
+      types: mainDetails.types || place.types,
+      multilingual,
+      address: mainDetails.formatted_address || place.address,
+      name: mainDetails.name || place.name,
+      needs_geocoding: false,
+    };
+    if (validPhotos.length > 0) updateData.photos = validPhotos;
+
+    await supabase.from("places").update(updateData).eq("id", placeId);
+    console.log(`[enrich] ✅ "${place.name}" enriched with ${validPhotos.length} photos`);
+  } catch (err) {
+    console.warn(`[enrich] Error for ${placeId}:`, err.message);
+  }
+}
+
+async function setTripPlanCover(supabase: any, tripPlanId: string, storageBaseUrl: string) {
+  try {
+    const { data: firstLink } = await supabase
+      .from("trip_plan_places")
+      .select("place_id, places(address)")
+      .eq("trip_plan_id", tripPlanId)
+      .order("day_number")
+      .order("order_number")
+      .limit(1)
+      .single();
+
+    if (!firstLink?.places) return;
+
+    const cityQuery = (firstLink.places as any).address
+      ? (firstLink.places as any).address.split(",").slice(-2).join(",").trim()
+      : null;
+    if (!cityQuery) return;
+
+    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(cityQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+    const findRes = await fetch(findUrl);
+    const findData = await findRes.json();
+    if (!findData.candidates?.[0]?.place_id) return;
+
+    const detUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${findData.candidates[0].place_id}&fields=photos&key=${GOOGLE_PLACES_API_KEY}`;
+    const detRes = await fetch(detUrl);
+    const detData = await detRes.json();
+    const photos = detData.result?.photos?.slice(0, 3) || [];
+    if (photos.length === 0) return;
+
+    const photoUrls = await Promise.all(
+      photos.map(async (photo: any, idx: number) => {
+        try {
+          const url = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=1200&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`;
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          const ct = res.headers.get("content-type") || "image/jpeg";
+          const blob = await res.blob();
+          const buffer = new Uint8Array(await blob.arrayBuffer());
+          const fileName = `trip_plans/${tripPlanId}/${idx + 1}.jpg`;
+          await supabase.storage.from("images").upload(fileName, buffer, { contentType: ct, upsert: true });
+          return `${storageBaseUrl}/${fileName}`;
+        } catch { return null; }
+      })
+    );
+
+    const valid = photoUrls.filter(Boolean);
+    if (valid.length > 0) {
+      await supabase.from("trip_plans").update({ photos: valid }).eq("id", tripPlanId);
+      console.log(`[enrich] ✅ Trip plan cover set with ${valid.length} photos`);
+    }
+  } catch (err) {
+    console.warn("[enrich] Cover photo error:", err.message);
+  }
 }

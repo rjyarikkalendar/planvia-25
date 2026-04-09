@@ -37,8 +37,6 @@ const Index = () => {
       const nextDayNumber = days.length > 0 ? Math.max(...days) + 1 : 1;
       
       toast.loading(t("Добавление нового дня..."));
-      
-      await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
       await refetch();
       
       toast.success(t("День {day} ��спешно добавлен").replace("{day}", nextDayNumber.toString()));

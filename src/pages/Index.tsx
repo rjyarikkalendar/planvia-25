@@ -1,16 +1,13 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useParams, useNavigate } from "react-router-dom";
-import { Play, Plus, AlertTriangle, Clock } from "lucide-react";
+import { Plus, AlertTriangle, Clock } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
 import { useTripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
-import { UpdatePlacesButton } from "@/components/InitializePlaces";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 import { useLanguage } from "@/i18n";
 import { useLocalizedContent } from "@/hooks/useLocalizedContent";
@@ -22,58 +19,11 @@ const Index = () => {
   const navigate = useNavigate();
   const currentTripId = tripId || DEMO_TRIP_ID;
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
-  const queryClient = useQueryClient();
   const { t, language } = useLanguage();
   const localizedTripPlan = useLocalizedContent(tripPlan);
 
   const handleRouteClick = () => {
     navigate(`/route/${currentTripId}`, { state: { tripId: currentTripId } });
-  };
-
-  const handleRunProcessPlace = async () => {
-    try {
-      if (!tripPlan || !tripPlan.places || tripPlan.places.length === 0) {
-        toast.error(t("Нет мест для обработки в текущем плане"));
-        return;
-      }
-      
-      const toastId = toast.loading(t("Начинаем обработку мест..."));
-      
-      const place_ids = tripPlan.places.map(place => place.place.id);
-      
-      toast.loading(t("Обработка {count} мест...").replace("{count}", place_ids.length.toString()), { id: toastId });
-      
-      const { data, error } = await supabase.functions.invoke('search-places', {
-        body: { 
-          place_ids,
-          languages: ['ru', 'en', 'es'] // Add supported languages array
-        }
-      });
-      
-      if (error) {
-        toast.dismiss(toastId);
-        toast.error(t("Ошибка: {message}").replace("{message}", error.message));
-        console.error("Ошибка при вызове функции:", error);
-        return;
-      }
-      
-      console.log("Результат выполнения функции:", data);
-      
-      await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
-      const result = await refetch();
-      
-      toast.dismiss(toastId);
-      
-      if (result.data) {
-        toast.success(t("Места успешно обновлены! Обновлено: {count} мест").replace("{count}", data.places?.length || 0));
-      } else {
-        toast.error(t("Не удалось обновить данные"));
-      }
-      
-    } catch (e) {
-      toast.error(t("Ошибка: {message}").replace("{message}", e.message));
-      console.error("Ошибка при вызове функции:", e);
-    }
   };
 
   const handleAddDay = async () => {
@@ -126,20 +76,6 @@ const Index = () => {
     <div className="min-h-screen bg-[#D3E4FD1A]">
       <Header 
         title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}
-        rightContent={
-          <>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={handleRunProcessPlace}
-              className="text-[#FF7F51] border-[#FF7F51] hover:bg-[#FF7F51]/10"
-            >
-              <Play className="h-4 w-4" />
-              <span>{t('run')}</span>
-            </Button>
-            <UpdatePlacesButton />
-          </>
-        }
         tripId={currentTripId}
         onRouteClick={handleRouteClick}
       />

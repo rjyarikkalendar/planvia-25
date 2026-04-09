@@ -39,22 +39,6 @@ const features = [
     defaultDesc: "Generate a personalized itinerary in seconds with AI",
     to: "/ai-planner",
   },
-  {
-    icon: Plane,
-    titleKey: "bookTrip",
-    descKey: "bookTripDesc",
-    defaultTitle: "Book Flights & Trains",
-    defaultDesc: "Find and book the best routes for your journey",
-    to: "/booking",
-  },
-  {
-    icon: Hotel,
-    titleKey: "cashback",
-    descKey: "cashbackDesc",
-    defaultTitle: "Cashback & Rewards",
-    defaultDesc: "Earn rewards on every booking you make",
-    to: "/cashback",
-  },
 ];
 
 const Home = () => {
@@ -162,14 +146,6 @@ const Home = () => {
             >
               <Sparkles className="h-5 w-5" />
               Create Plan with AI
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => navigate("/booking")}
-              className="rounded-full bg-white text-foreground hover:bg-white/90 border-white px-8"
-            >
-              Book Flights &amp; Hotels
             </Button>
           </div>
         </motion.div>

@@ -80,21 +80,7 @@ export const aiTripPlannerService = {
 
       const response = data as TripPlanResponse;
 
-      // Fire enrichment in background (don't await)
-      if (response.success && response.placeIds && response.placeIds.length > 0) {
-        console.log(`Starting background enrichment for ${response.placeIds.length} places`);
-        supabase.functions.invoke("enrich-places", {
-          body: { placeIds: response.placeIds, tripPlanId: response.tripPlanId }
-        }).then(({ data: enrichData, error: enrichError }) => {
-          if (enrichError) {
-            console.warn("Enrichment failed:", enrichError);
-          } else {
-            console.log("Enrichment complete:", enrichData);
-          }
-        }).catch((err) => {
-          console.warn("Enrichment error:", err);
-        });
-      }
+      // Enrichment now happens automatically inside the edge function
 
       return response;
     } catch (error) {

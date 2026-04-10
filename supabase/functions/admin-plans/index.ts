@@ -77,6 +77,108 @@ serve(async (req) => {
     console.error("[admin-plans] Error:", error);
     return new Response(JSON.stringify({ error: error.message }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+});
+
+async function fixAllExternalImages(supabase: any, limit: number) {
+  const GOOGLE_PLACES_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
+  if (!GOOGLE_PLACES_API_KEY) {
+    return new Response(JSON.stringify({ error: "GOOGLE_PLACES_API_KEY not configured" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
+  }
+
+  const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
+
+  // Get places with photos that are NOT in our storage
+  const { data: places, error } = await supabase
+    .from("places")
+    .select("id, name, photos, google_place_id")
+    .not("photos", "is", null)
+    .limit(500);
+
+  if (error) throw error;
+
+  // Filter to only places with external photos
+  const placesWithExternalPhotos = (places || []).filter((p: any) =>
+    p.photos?.some((url: string) => !url.includes("supabase.co/storage"))
+  );
+
+  console.log(`[fix-images] Found ${placesWithExternalPhotos.length} places with external photos, processing ${limit}`);
+
+  const toProcess = placesWithExternalPhotos.slice(0, limit);
+  const results: any[] = [];
+
+  for (const place of toProcess) {
+    try {
+      if (!place.google_place_id) {
+        results.push({ id: place.id, name: place.name, status: "no_google_id" });
+        continue;
+      }
+
+      // Get fresh photos from Google Places API
+      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place.google_place_id}&fields=photos&key=${GOOGLE_PLACES_API_KEY}`;
+      const detailsRes = await fetch(detailsUrl);
+      const detailsData = await detailsRes.json();
+
+      if (detailsData.status !== "OK" || !detailsData.result?.photos?.length) {
+        results.push({ id: place.id, name: place.name, status: "no_google_photos" });
+        continue;
+      }
+
+      const googlePhotos = detailsData.result.photos.slice(0, 3);
+      const photoUrls: string[] = [];
+
+      for (let i = 0; i < googlePhotos.length; i++) {
+        const photoRef = googlePhotos[i].photo_reference;
+        if (!photoRef) continue;
+
+        const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photoRef}&key=${GOOGLE_PLACES_API_KEY}`;
+        const photoRes = await fetch(photoUrl);
+        if (!photoRes.ok) continue;
+
+        const contentType = photoRes.headers.get("content-type") || "image/jpeg";
+        const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
+        const blob = await photoRes.blob();
+        const buffer = new Uint8Array(await blob.arrayBuffer());
+
+        const fileName = `places/${place.id}/${i + 1}.${ext}`;
+        const { error: uploadError } = await supabase.storage
+          .from("images")
+          .upload(fileName, buffer, { contentType, upsert: true });
+
+        if (uploadError) {
+          console.warn(`[fix-images] Upload failed for ${fileName}:`, uploadError.message);
+          continue;
+        }
+
+        photoUrls.push(`${storageBaseUrl}/${fileName}`);
+      }
+
+      if (photoUrls.length > 0) {
+        await supabase.from("places").update({ photos: photoUrls }).eq("id", place.id);
+        results.push({ id: place.id, name: place.name, status: "fixed", photos: photoUrls.length });
+        console.log(`[fix-images] ✅ Fixed "${place.name}" with ${photoUrls.length} photos`);
+      } else {
+        results.push({ id: place.id, name: place.name, status: "no_photos_downloaded" });
+      }
+    } catch (err) {
+      console.error(`[fix-images] Error for ${place.id}:`, err);
+      results.push({ id: place.id, name: place.name, status: "error", error: String(err) });
+    }
+  }
+
+  const fixed = results.filter(r => r.status === "fixed").length;
+  console.log(`[fix-images] Done. ${fixed}/${toProcess.length} fixed. Total remaining: ${placesWithExternalPhotos.length - fixed}`);
+
+  return new Response(JSON.stringify({
+    success: true,
+    totalWithExternalPhotos: placesWithExternalPhotos.length,
+    processed: toProcess.length,
+    fixed,
+    results,
+  }), {
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
   }
 });

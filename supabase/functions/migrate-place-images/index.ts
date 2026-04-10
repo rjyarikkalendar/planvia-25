@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.192.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
 
+const GOOGLE_PLACES_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -32,12 +34,10 @@ serve(async (req) => {
       auth: { persistSession: false }
     });
 
-    // Get optional parameters from URL or body
     const url = new URL(req.url);
     const limit = parseInt(url.searchParams.get('limit') || '100');
     const placeId = url.searchParams.get('placeId');
     
-    // Support POST body with placeIds array
     let placeIds: string[] = [];
     if (req.method === 'POST') {
       try {
@@ -46,16 +46,15 @@ serve(async (req) => {
           placeIds = body.placeIds;
         }
       } catch {
-        // No body or invalid JSON, continue with query params
+        // No body or invalid JSON
       }
     }
 
     console.log(`[migrate-place-images] Starting migration with limit: ${limit}, placeId: ${placeId || 'all'}, placeIds: ${placeIds.length || 0}`);
 
-    // Get places with external photo URLs (not already migrated to storage)
     let query = supabase
       .from('places')
-      .select('id, name, photos')
+      .select('id, name, photos, google_place_id')
       .not('photos', 'is', null);
 
     if (placeIds.length > 0) {
@@ -67,7 +66,6 @@ serve(async (req) => {
     const { data: places, error: placesError } = await query.limit(limit);
 
     if (placesError) {
-      console.error('[migrate-place-images] Error fetching places:', placesError);
       throw new Error(`Failed to fetch places: ${placesError.message}`);
     }
 
@@ -77,98 +75,120 @@ serve(async (req) => {
     const storageBaseUrl = `${supabaseUrl}/storage/v1/object/public/images`;
 
     for (const place of places || []) {
-      if (!place.photos || place.photos.length === 0) {
+      if (!place.photos || place.photos.length === 0) continue;
+
+      // Check if all photos are already in storage
+      const allInStorage = place.photos.every((u: string) =>
+        u.includes(supabaseUrl) || u.includes('supabase.co/storage')
+      );
+      if (allInStorage) {
+        results.push({ placeId: place.id, placeName: place.name, status: 'already_migrated' });
         continue;
       }
 
-      const newPhotoUrls: string[] = [];
-      let migratedCount = 0;
+      // External photos detected — fetch fresh ones from Google Places API
+      console.log(`[migrate-place-images] Place "${place.name}" has external photos, fetching fresh from Google`);
 
-      for (let i = 0; i < place.photos.length; i++) {
-        const photoUrl = place.photos[i];
+      let googlePlaceId = place.google_place_id;
 
-        // Skip if already in Supabase storage
-        if (photoUrl.includes(supabaseUrl) || photoUrl.includes('supabase.co/storage')) {
-          newPhotoUrls.push(photoUrl);
+      // If no google_place_id, search for it
+      if (!googlePlaceId) {
+        if (!GOOGLE_PLACES_API_KEY) {
+          console.warn(`[migrate-place-images] No GOOGLE_PLACES_API_KEY, skipping "${place.name}"`);
+          results.push({ placeId: place.id, placeName: place.name, status: 'no_api_key' });
           continue;
         }
+        const searchUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(place.name)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+        const searchRes = await fetch(searchUrl);
+        const searchData = await searchRes.json();
+        if (!searchData.candidates?.[0]?.place_id) {
+          console.warn(`[migrate-place-images] Google search found nothing for "${place.name}"`);
+          results.push({ placeId: place.id, placeName: place.name, status: 'not_found' });
+          continue;
+        }
+        googlePlaceId = searchData.candidates[0].place_id;
+        // Save google_place_id for future
+        await supabase.from('places').update({ google_place_id: googlePlaceId }).eq('id', place.id);
+      }
 
+      if (!GOOGLE_PLACES_API_KEY) {
+        results.push({ placeId: place.id, placeName: place.name, status: 'no_api_key' });
+        continue;
+      }
+
+      // Get fresh photos from Google Place Details
+      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=photos&key=${GOOGLE_PLACES_API_KEY}`;
+      const detailsRes = await fetch(detailsUrl);
+      const detailsData = await detailsRes.json();
+
+      const googlePhotos = detailsData.result?.photos?.slice(0, 3) || [];
+      if (googlePhotos.length === 0) {
+        console.warn(`[migrate-place-images] No photos from Google for "${place.name}"`);
+        results.push({ placeId: place.id, placeName: place.name, status: 'no_google_photos' });
+        continue;
+      }
+
+      // Download fresh Google photos to storage
+      const newPhotoUrls: string[] = [];
+      for (let i = 0; i < googlePhotos.length; i++) {
         try {
-          console.log(`[migrate-place-images] Downloading: ${photoUrl}`);
-          
-          // Download the image
-          const response = await fetch(photoUrl);
-          if (!response.ok) {
-            console.warn(`[migrate-place-images] Failed to download: ${photoUrl}`);
-            newPhotoUrls.push(photoUrl); // Keep original URL
-            continue;
-          }
+          const photoRef = googlePhotos[i].photo_reference;
+          if (!photoRef) continue;
 
-          const contentType = response.headers.get('content-type') || 'image/jpeg';
-          const extension = contentType.includes('png') ? 'png' : 
-                           contentType.includes('webp') ? 'webp' : 'jpg';
-          
-          const imageBlob = await response.blob();
-          const arrayBuffer = await imageBlob.arrayBuffer();
-          const uint8Array = new Uint8Array(arrayBuffer);
+          const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photoRef}&key=${GOOGLE_PLACES_API_KEY}`;
+          const photoRes = await fetch(photoUrl);
+          if (!photoRes.ok) continue;
 
-          // Upload to Supabase Storage
-          const fileName = `places/${place.id}/${i + 1}.${extension}`;
-          
-          const { data: uploadData, error: uploadError } = await supabase.storage
+          const contentType = photoRes.headers.get('content-type') || 'image/jpeg';
+          const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
+          const blob = await photoRes.blob();
+          const buffer = new Uint8Array(await blob.arrayBuffer());
+
+          const fileName = `places/${place.id}/${i + 1}.${ext}`;
+          const { error: uploadError } = await supabase.storage
             .from('images')
-            .upload(fileName, uint8Array, {
-              contentType,
-              upsert: true
-            });
+            .upload(fileName, buffer, { contentType, upsert: true });
 
           if (uploadError) {
-            console.error(`[migrate-place-images] Upload error:`, uploadError);
-            newPhotoUrls.push(photoUrl); // Keep original URL
+            console.warn(`[migrate-place-images] Upload failed: ${fileName}`, uploadError.message);
             continue;
           }
 
-          // Get public URL
-          const newUrl = `${storageBaseUrl}/${fileName}`;
-          newPhotoUrls.push(newUrl);
-          migratedCount++;
-          
+          newPhotoUrls.push(`${storageBaseUrl}/${fileName}`);
           console.log(`[migrate-place-images] Uploaded: ${fileName}`);
-        } catch (err) {
-          console.error(`[migrate-place-images] Error processing image:`, err);
-          newPhotoUrls.push(photoUrl); // Keep original URL on error
+        } catch (photoErr) {
+          console.warn(`[migrate-place-images] Photo download error:`, photoErr);
         }
       }
 
-      // Update place with new photo URLs
-      if (migratedCount > 0) {
+      if (newPhotoUrls.length > 0) {
         const { error: updateError } = await supabase
           .from('places')
           .update({ photos: newPhotoUrls })
           .eq('id', place.id);
 
         if (updateError) {
-          console.error(`[migrate-place-images] Failed to update place ${place.id}:`, updateError);
+          console.error(`[migrate-place-images] Update failed for ${place.id}:`, updateError);
         } else {
-          console.log(`[migrate-place-images] Updated place ${place.id} with ${migratedCount} new URLs`);
+          console.log(`[migrate-place-images] ✅ Updated "${place.name}" with ${newPhotoUrls.length} fresh Google photos`);
         }
       }
 
       results.push({
         placeId: place.id,
         placeName: place.name,
-        originalCount: place.photos.length,
-        migratedCount,
+        status: 'migrated',
+        migratedCount: newPhotoUrls.length,
         newPhotoUrls
       });
     }
 
-    const totalMigrated = results.reduce((sum, r) => sum + r.migratedCount, 0);
-    console.log(`[migrate-place-images] Migration complete. Total images migrated: ${totalMigrated}`);
+    const totalMigrated = results.filter(r => r.status === 'migrated').length;
+    console.log(`[migrate-place-images] Done. ${totalMigrated} places migrated.`);
 
     return withCors(JSON.stringify({
       success: true,
-      message: `Migration complete. ${totalMigrated} images migrated.`,
+      message: `Migration complete. ${totalMigrated} places migrated.`,
       results
     }), {
       headers: { 'Content-Type': 'application/json' }

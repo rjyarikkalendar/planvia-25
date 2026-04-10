@@ -52,13 +52,15 @@ const AdminPlans = () => {
   const fetchPlans = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("get-trip-plans", {
-        body: null,
-        method: "GET",
+      const supabaseUrl = "https://nuhiqahpbaqblcraazwn.supabase.co";
+      const anonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA";
+      const res = await fetch(`${supabaseUrl}/functions/v1/get-trip-plans?limit=50&orderBy=created_at&orderDirection=desc`, {
+        headers: {
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
+        },
       });
-
-      if (error) throw error;
-
+      const data = await res.json();
       if (data?.success) {
         setPlans(data.data || []);
       } else {

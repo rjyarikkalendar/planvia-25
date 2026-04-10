@@ -299,6 +299,22 @@ const AdminPlans = () => {
     }
   };
 
+  const fixAllBrokenImages = async () => {
+    setFixingImages(true);
+    try {
+      const res = await adminAction({ action: "fix_all_images", limit: 20 });
+      const { totalWithExternalPhotos, fixed, processed } = res;
+      toast.success(`Исправлено ${fixed}/${processed} мест. Всего с внешними фото: ${totalWithExternalPhotos}`);
+      // Refresh data
+      await fetchPlans();
+      setPlanPlaces({});
+    } catch (err: any) {
+      toast.error("Ошибка: " + err.message);
+    } finally {
+      setFixingImages(false);
+    }
+  };
+
   const filteredPlans = plans.filter(p =>
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     p.id.includes(searchQuery)

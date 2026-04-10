@@ -469,6 +469,19 @@ const AdminPlans = () => {
                 )}
                 Fix фото
               </Button>
+              <Button
+                variant="outline"
+                onClick={translateAllPlans}
+                disabled={translatingAll}
+                title="Перевести все планы на en/es/ru"
+              >
+                {translatingAll ? (
+                  <RefreshCw className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Languages className="h-4 w-4 mr-1" />
+                )}
+                Перевести все
+              </Button>
             </div>
 
             {loading ? (

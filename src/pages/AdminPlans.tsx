@@ -385,8 +385,8 @@ const AdminPlans = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex gap-2">
-              <div className="relative flex-1">
+            <div className="flex gap-2 flex-wrap">
+              <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Поиск по названию или ID..."
@@ -397,6 +397,19 @@ const AdminPlans = () => {
               </div>
               <Button variant="outline" onClick={fetchPlans}>
                 <RefreshCw className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                onClick={fixAllBrokenImages}
+                disabled={fixingImages}
+                title="Пакетно исправить внешние ссылки на фото (по 20 мест)"
+              >
+                {fixingImages ? (
+                  <RefreshCw className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <ImageOff className="h-4 w-4 mr-1" />
+                )}
+                Fix фото
               </Button>
             </div>
 

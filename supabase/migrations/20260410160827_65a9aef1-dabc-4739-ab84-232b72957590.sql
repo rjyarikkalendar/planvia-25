@@ -1,0 +1,1 @@
+ALTER TABLE public.trip_plans ADD COLUMN location jsonb DEFAULT NULL;

@@ -307,13 +307,69 @@ const AdminPlans = () => {
       const res = await adminAction({ action: "fix_all_images", limit: 20 });
       const { totalWithExternalPhotos, fixed, processed } = res;
       toast.success(`Исправлено ${fixed}/${processed} мест. Всего с внешними фото: ${totalWithExternalPhotos}`);
-      // Refresh data
       await fetchPlans();
       setPlanPlaces({});
     } catch (err: any) {
       toast.error("Ошибка: " + err.message);
     } finally {
       setFixingImages(false);
+    }
+  };
+
+  const translatePlan = async (planId: string) => {
+    setTranslatingPlan(planId);
+    try {
+      const supabaseUrl = "https://nuhiqahpbaqblcraazwn.supabase.co";
+      const anonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA";
+      const res = await fetch(`${supabaseUrl}/functions/v1/translate-plan`, {
+        method: "POST",
+        headers: {
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ planId }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      const result = data.results?.[0];
+      if (result?.status === "translated") {
+        toast.success(`✅ Переведён на: ${result.langs.join(", ")}`);
+      } else if (result?.status === "skipped") {
+        toast.info("Все переводы уже есть");
+      } else {
+        toast.error(`Ошибка: ${result?.error || "unknown"}`);
+      }
+    } catch (err: any) {
+      toast.error("Ошибка перевода: " + err.message);
+    } finally {
+      setTranslatingPlan(null);
+    }
+  };
+
+  const translateAllPlans = async () => {
+    setTranslatingAll(true);
+    try {
+      // Get all plan IDs that might need translation
+      const planIds = plans.map(p => p.id);
+      const supabaseUrl = "https://nuhiqahpbaqblcraazwn.supabase.co";
+      const anonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA";
+      const res = await fetch(`${supabaseUrl}/functions/v1/translate-plan`, {
+        method: "POST",
+        headers: {
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ planIds }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      toast.success(`Переведено: ${data.translated}, пропущено: ${data.skipped} из ${data.total}`);
+    } catch (err: any) {
+      toast.error("Ошибка: " + err.message);
+    } finally {
+      setTranslatingAll(false);
     }
   };
 

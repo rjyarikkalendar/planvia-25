@@ -98,13 +98,14 @@ serve(async (req)=>{
       const p = placesById[r.place_id];
       if (p) arr.push({
         order: r.order_number,
+        tppId: r.id,
         place: formatPlace(p, lang)
       });
       map.set(r.day_number, arr);
     }
     const days = Array.from(map.entries()).sort((a, b)=>a[0] - b[0]).map(([day, arr])=>({
         day,
-        places: arr.sort((x, y)=>x.order - y.order).map((x)=>x.place)
+        places: arr.sort((x, y)=>x.order - y.order).map((x)=>({ ...x.place, tpp_id: x.tppId }))
       }));
     return days;
   }
@@ -146,7 +147,7 @@ serve(async (req)=>{
           });
         }
         // fetch mapping
-        const { data: tpl, error: tplErr } = await supabase.from("trip_plan_places").select("place_id,day_number,order_number").eq("trip_plan_id", planId).order("day_number", {
+        const { data: tpl, error: tplErr } = await supabase.from("trip_plan_places").select("id,place_id,day_number,order_number").eq("trip_plan_id", planId).order("day_number", {
           ascending: true
         }).order("order_number", {
           ascending: true

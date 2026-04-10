@@ -62,12 +62,16 @@ serve(async (req) => {
 // ── Detect city from trip plan name or existing places ────────
 async function detectCityContext(supabase: any, tripPlanId: string): Promise<string> {
   try {
-    // 1. Try trip plan name (often contains city like "3 дня в Мадриде")
+    // 1. Try location field first (most reliable source)
     const { data: plan } = await supabase
       .from("trip_plans")
-      .select("name")
+      .select("name, location")
       .eq("id", tripPlanId)
       .single();
+
+    if (plan?.location?.city) {
+      return plan.location.city;
+    }
 
     // 2. Try addresses of already enriched places in this plan
     const { data: links } = await supabase

@@ -372,6 +372,7 @@ export type Database = {
           description: string | null
           expires_at: string | null
           id: string
+          location: Json | null
           multilingual: Json | null
           name: string
           photos: string[] | null
@@ -384,6 +385,7 @@ export type Database = {
           description?: string | null
           expires_at?: string | null
           id?: string
+          location?: Json | null
           multilingual?: Json | null
           name: string
           photos?: string[] | null
@@ -396,6 +398,7 @@ export type Database = {
           description?: string | null
           expires_at?: string | null
           id?: string
+          location?: Json | null
           multilingual?: Json | null
           name?: string
           photos?: string[] | null

@@ -7,17 +7,24 @@ import { destinations, Continent, Country, City } from "@/data/destinations";
 import { Badge } from "@/components/ui/badge";
 import { X } from "lucide-react";
 
+export interface DestinationLocation {
+  city?: string;
+  country?: string;
+  continent?: string;
+}
+
 interface SelectedDestination {
   type: 'continent' | 'country' | 'city';
   continentId?: string;
   countryId?: string;
   cityId?: string;
   displayName: string;
+  location: DestinationLocation;
 }
 
 interface DestinationSelectorProps {
   selectedDestinations: string[];
-  onDestinationChange: (destinations: string[]) => void;
+  onDestinationChange: (destinations: string[], location?: DestinationLocation) => void;
 }
 
 export const DestinationSelector = ({ selectedDestinations, onDestinationChange }: DestinationSelectorProps) => {
@@ -51,7 +58,12 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           continentId: selectedContinent,
           countryId: selectedCountry,
           cityId: selectedCity,
-          displayName: `${city.name[language]}, ${country.name[language]}`
+          displayName: `${city.name[language]}, ${country.name[language]}`,
+          location: {
+            city: city.name.en,
+            country: country.name.en,
+            continent: continent.name.en,
+          }
         };
       }
     } else if (selectedCountry && selectedContinent) {
@@ -63,7 +75,11 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           type: 'country',
           continentId: selectedContinent,
           countryId: selectedCountry,
-          displayName: country.name[language]
+          displayName: country.name[language],
+          location: {
+            country: country.name.en,
+            continent: continent.name.en,
+          }
         };
       }
     } else if (selectedContinent) {
@@ -73,7 +89,10 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
         newDestination = {
           type: 'continent',
           continentId: selectedContinent,
-          displayName: continent.name[language]
+          displayName: continent.name[language],
+          location: {
+            continent: continent.name.en,
+          }
         };
       }
     }
@@ -98,7 +117,9 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           return dest.continentId || '';
         });
         
-        onDestinationChange(destinationStrings);
+        // Pass the most specific location from the last added destination
+        const lastLocation = updatedDestinations[updatedDestinations.length - 1].location;
+        onDestinationChange(destinationStrings, lastLocation);
       }
 
       // Reset selections
@@ -118,7 +139,10 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
       return dest.continentId || '';
     });
     
-    onDestinationChange(destinationStrings);
+    const lastLocation = updatedDestinations.length > 0 
+      ? updatedDestinations[updatedDestinations.length - 1].location 
+      : undefined;
+    onDestinationChange(destinationStrings, lastLocation);
   };
 
   const handleContinentChange = (continentId: string) => {

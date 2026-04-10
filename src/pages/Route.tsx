@@ -17,6 +17,7 @@ const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 180px)'];
 const RouteView = () => {
   const { tripId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const stateId = location.state?.tripId;
   const currentTripId = tripId || stateId || DEMO_TRIP_ID;
 

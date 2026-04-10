@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, Languages, MapPin, Trash2, ToggleLeft } from "lucide-react";
+import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, Languages, MapPin, Trash2, ToggleLeft, ImageOff, AlertTriangle } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import MainNav from "@/components/MainNav";
 

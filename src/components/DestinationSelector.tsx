@@ -117,7 +117,9 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           return dest.continentId || '';
         });
         
-        onDestinationChange(destinationStrings);
+        // Pass the most specific location from the last added destination
+        const lastLocation = updatedDestinations[updatedDestinations.length - 1].location;
+        onDestinationChange(destinationStrings, lastLocation);
       }
 
       // Reset selections

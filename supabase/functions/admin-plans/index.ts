@@ -182,5 +182,4 @@ async function fixAllExternalImages(supabase: any, limit: number) {
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 }
-  }
-});
+

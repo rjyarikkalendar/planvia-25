@@ -532,6 +532,15 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
 
       if (existingPlace) {
         placeId = existingPlace.id;
+        // Add existing places without google_place_id or photos to enrichment queue
+        const { data: placeDetails } = await supabase
+          .from('places')
+          .select('google_place_id, photos')
+          .eq('id', placeId)
+          .single();
+        if (placeDetails && (!placeDetails.google_place_id || !placeDetails.photos || placeDetails.photos.length === 0)) {
+          allPlaceIds.add(placeId);
+        }
       } else {
         // Try to geocode the place before inserting
         let lat: number | null = null;

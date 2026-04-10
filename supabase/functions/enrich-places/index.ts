@@ -29,7 +29,14 @@ serve(async (req) => {
 
     console.log(`[enrich-places] Enriching ${placeIds.length} places, tripPlanId: ${tripPlanId || "none"}`);
 
-    const results = await enrichPlaces(supabase, placeIds, storageBaseUrl);
+    // Try to detect city context from trip plan for better Google search
+    let cityContext = "";
+    if (tripPlanId) {
+      cityContext = await detectCityContext(supabase, tripPlanId);
+      if (cityContext) console.log(`[enrich-places] City context: "${cityContext}"`);
+    }
+
+    const results = await enrichPlaces(supabase, placeIds, storageBaseUrl, cityContext);
 
     // After enriching places, set trip plan cover photo from first place's city
     if (tripPlanId) {

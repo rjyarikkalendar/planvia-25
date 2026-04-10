@@ -59,8 +59,45 @@ serve(async (req) => {
   }
 });
 
+// ── Detect city from trip plan name or existing places ────────
+async function detectCityContext(supabase: any, tripPlanId: string): Promise<string> {
+  try {
+    // 1. Try trip plan name (often contains city like "3 дня в Мадриде")
+    const { data: plan } = await supabase
+      .from("trip_plans")
+      .select("name")
+      .eq("id", tripPlanId)
+      .single();
+
+    // 2. Try addresses of already enriched places in this plan
+    const { data: links } = await supabase
+      .from("trip_plan_places")
+      .select("place_id, places(address, google_place_id)")
+      .eq("trip_plan_id", tripPlanId)
+      .limit(5);
+
+    // Find a place with google_place_id (already enriched) and extract city from address
+    const enrichedPlace = (links || []).find((l: any) => l.places?.google_place_id && l.places?.address);
+    if (enrichedPlace?.places?.address) {
+      // Address is usually like "Street, City, Country" — take second-to-last part
+      const parts = enrichedPlace.places.address.split(",").map((s: string) => s.trim());
+      if (parts.length >= 2) {
+        return parts[parts.length - 2]; // City is usually second from end
+      }
+    }
+
+    // Fallback: use plan name as context
+    if (plan?.name) {
+      return plan.name;
+    }
+  } catch (e) {
+    console.warn("[enrich-places] Could not detect city context:", e);
+  }
+  return "";
+}
+
 // ── Enrich individual places ──────────────────────────────────
-async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: string) {
+async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: string, cityContext: string) {
   const results: any[] = [];
 
   for (const placeId of placeIds) {
@@ -99,8 +136,13 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       // If we already have google_place_id, skip the search step
       if (!googlePlaceId) {
-        // Search Google Places by name
-        const searchQuery = `${place.name} ${place.address || ""}`.trim();
+        // Build search query: name + city context (or address as fallback)
+        let searchQuery = place.name;
+        if (cityContext) {
+          searchQuery = `${place.name}, ${cityContext}`;
+        } else if (place.address) {
+          searchQuery = `${place.name} ${place.address}`;
+        }
         console.log(`[enrich-places] Searching Google Places for: "${searchQuery}"`);
 
         const findPlaceUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(searchQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;

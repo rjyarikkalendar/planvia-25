@@ -72,7 +72,18 @@ const translations = {
     createPlanWithAI: "Create Plan with AI",
     popularDestinations: "Popular Destinations",
     tryAgain: "Try Again",
-    errorLoadingDestinations: "Error loading destinations"
+    errorLoadingDestinations: "Error loading destinations",
+    addAttractions: "Add Attractions",
+    addingAttractions: "Adding...",
+    attractionsAdded: "New attractions added!",
+    attractionsError: "Error adding attractions",
+    deletePlace: "Delete place",
+    deleteDay: "Delete day",
+    deleteDayConfirmTitle: "Delete day?",
+    deleteDayConfirmMessage: "Are you sure you want to delete this day with all its attractions?",
+    dayDeleted: "Day deleted",
+    placeDeleted: "Place deleted",
+    deleteError: "Error deleting"
   },
   es: {
     home: "Inicio",
@@ -142,7 +153,18 @@ const translations = {
     createPlanWithAI: "Crear Plan con IA",
     popularDestinations: "Destinos Populares",
     tryAgain: "Intentar de Nuevo",
-    errorLoadingDestinations: "Error al cargar destinos"
+    errorLoadingDestinations: "Error al cargar destinos",
+    addAttractions: "Añadir atracciones",
+    addingAttractions: "Añadiendo...",
+    attractionsAdded: "¡Nuevas atracciones añadidas!",
+    attractionsError: "Error al añadir atracciones",
+    deletePlace: "Eliminar lugar",
+    deleteDay: "Eliminar día",
+    deleteDayConfirmTitle: "¿Eliminar día?",
+    deleteDayConfirmMessage: "¿Estás seguro de que quieres eliminar este día con todas sus atracciones?",
+    dayDeleted: "Día eliminado",
+    placeDeleted: "Lugar eliminado",
+    deleteError: "Error al eliminar"
   },
   ru: {
     home: "Главная",
@@ -212,7 +234,18 @@ const translations = {
     createPlanWithAI: "Создать План с ИИ",
     popularDestinations: "Популярные Направления",
     tryAgain: "Попробовать Снова",
-    errorLoadingDestinations: "Ошибка при загрузке направлений"
+    errorLoadingDestinations: "Ошибка при загрузке направлений",
+    addAttractions: "Добавить достопримечательностей",
+    addingAttractions: "Добавляем...",
+    attractionsAdded: "Новые достопримечательности добавлены!",
+    attractionsError: "Ошибка при добавлении достопримечательностей",
+    deletePlace: "Удалить место",
+    deleteDay: "Удалить день",
+    deleteDayConfirmTitle: "Удалить день?",
+    deleteDayConfirmMessage: "Вы точно хотите удалить день со всеми его достопримечательностями?",
+    dayDeleted: "День удалён",
+    placeDeleted: "Место удалено",
+    deleteError: "Ошибка при удалении"
   }
 };
 

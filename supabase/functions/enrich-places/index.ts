@@ -88,21 +88,30 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         console.log(`[enrich-places] Place "${place.name}" has external photo URLs, will re-fetch from Google`);
       }
 
-      // Search Google Places by name
-      const searchQuery = `${place.name} ${place.address || ""}`.trim();
-      console.log(`[enrich-places] Searching Google Places for: "${searchQuery}"`);
+      let googlePlaceId = place.google_place_id;
 
-      const findPlaceUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(searchQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
-      const searchRes = await fetch(findPlaceUrl);
-      const searchData = await searchRes.json();
+      // If we already have google_place_id, skip the search step
+      if (!googlePlaceId) {
+        // Search Google Places by name
+        const searchQuery = `${place.name} ${place.address || ""}`.trim();
+        console.log(`[enrich-places] Searching Google Places for: "${searchQuery}"`);
 
-      if (!searchData.candidates?.[0]?.place_id) {
-        console.warn(`[enrich-places] No Google result for "${searchQuery}"`);
-        results.push({ placeId, name: place.name, status: "not_found" });
-        continue;
+        const findPlaceUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(searchQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+        const searchRes = await fetch(findPlaceUrl);
+        const searchData = await searchRes.json();
+
+        if (!searchData.candidates?.[0]?.place_id) {
+          console.warn(`[enrich-places] No Google result for "${searchQuery}"`);
+          results.push({ placeId, name: place.name, status: "not_found" });
+          continue;
+        }
+
+        googlePlaceId = searchData.candidates[0].place_id;
+      } else {
+        console.log(`[enrich-places] Using existing google_place_id: ${googlePlaceId} for "${place.name}"`);
       }
 
-      const googlePlaceId = searchData.candidates[0].place_id;
+      const googlePlaceIdFinal = googlePlaceId!;
       // Check if another place already has this google_place_id (duplicate detection)
       const { data: existingWithGpid } = await supabase
         .from("places")

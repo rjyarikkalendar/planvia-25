@@ -153,9 +153,9 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
         access: data.access,
         expires_at: data.expires_at,
         user_id: data.user_id,
-        places: (data.days || []).flatMap((day: any, dayIndex: number) => 
+        places: (data.days || []).flatMap((day: any) => 
           (day.places || []).map((place: any, placeIndex: number) => ({
-            id: `${data.id}-${dayIndex}-${placeIndex}`,
+            id: place.tpp_id || `${data.id}-${day.day}-${placeIndex}`,
             day_number: day.day,
             order_number: placeIndex + 1,
             place: {
@@ -186,6 +186,32 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
         success: false, 
         error: error.message || `Failed to get full trip plan with id ${tripPlanId}`
       };
+    }
+  }
+
+  // Reorder places - sends full day structure via PUT
+  async reorderPlaces(tripPlanId: string, days: Array<{ day: number; places: Array<{ place_id: string; order: number }> }>): Promise<ApiResponse<any>> {
+    try {
+      const url = `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-web-plans?id=${tripPlanId}`;
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
+          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ days })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      return { success: true, data: result };
+    } catch (error) {
+      console.error('Error reordering places:', error);
+      return { success: false, error: error.message || 'Failed to reorder places' };
     }
   }
 

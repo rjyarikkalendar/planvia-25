@@ -644,8 +644,14 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
       .eq("id", placeId)
       .single();
 
-    if (!place || place.google_place_id) {
-      console.log(`[enrich] Skipping "${place?.name || placeId}" (already enriched or missing)`);
+    if (!place) {
+      console.log(`[enrich] Place ${placeId} not found, skipping`);
+      return;
+    }
+
+    // Skip if already fully enriched (has google_place_id AND photos)
+    if (place.google_place_id && place.photos && place.photos.length > 0) {
+      console.log(`[enrich] Skipping "${place.name}" (already fully enriched)`);
       return;
     }
 
@@ -661,6 +667,27 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
     }
 
     const googlePlaceId = findData.candidates[0].place_id;
+
+    // Check if another place already has this google_place_id
+    const { data: existingWithGpid } = await supabase
+      .from("places")
+      .select("id, name, photos")
+      .eq("google_place_id", googlePlaceId)
+      .neq("id", placeId)
+      .maybeSingle();
+
+    if (existingWithGpid) {
+      console.log(`[enrich] google_place_id ${googlePlaceId} already belongs to "${existingWithGpid.name}" (${existingWithGpid.id}). Repointing trip_plan_places...`);
+      // Repoint all trip_plan_places from duplicate to existing place
+      await supabase
+        .from("trip_plan_places")
+        .update({ place_id: existingWithGpid.id })
+        .eq("place_id", placeId);
+      // Delete the duplicate place
+      await supabase.from("places").delete().eq("id", placeId);
+      console.log(`[enrich] ✅ Merged duplicate "${place.name}" -> "${existingWithGpid.name}"`);
+      return;
+    }
 
     // Fetch details in all languages in parallel
     const languages = ["en", "ru", "es"];

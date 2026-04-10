@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { RefreshCw, Search, Image, Globe, Merge, ChevronDown, ChevronUp, Play } from "lucide-react";
+import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, Languages, MapPin } from "lucide-react";
 import MainNav from "@/components/MainNav";
 
 interface PlaceRow {
@@ -15,7 +15,7 @@ interface PlaceRow {
   name: string;
   google_place_id: string | null;
   photos: string[] | null;
-  multilingual: any;
+  multilingual: Record<string, any> | null;
   address: string | null;
 }
 
@@ -44,6 +44,7 @@ const AdminPlans = () => {
   const [loadingPlaces, setLoadingPlaces] = useState<string | null>(null);
   const [enrichingPlan, setEnrichingPlan] = useState<string | null>(null);
   const [enrichingPlace, setEnrichingPlace] = useState<string | null>(null);
+  const [settingCover, setSettingCover] = useState<string | null>(null);
 
   useEffect(() => {
     fetchPlans();
@@ -92,10 +93,31 @@ const AdminPlans = () => {
       const data = await res.json();
       if (data?.error) throw new Error(data.error);
 
-      // Transform days[].places[] into flat TripPlanPlaceRow[]
+      // Collect place IDs from the API response
+      const placeIds: string[] = [];
+      (data.days || []).forEach((day: any) => {
+        (day.places || []).forEach((place: any) => {
+          if (place.id) placeIds.push(place.id);
+        });
+      });
+
+      // Fetch raw place data from places table to get multilingual, google_place_id etc.
+      let rawPlacesById: Record<string, any> = {};
+      if (placeIds.length > 0) {
+        const { data: rawPlaces } = await supabase
+          .from("places")
+          .select("id, name, google_place_id, photos, multilingual, address")
+          .in("id", placeIds);
+        if (rawPlaces) {
+          rawPlacesById = Object.fromEntries(rawPlaces.map(p => [p.id, p]));
+        }
+      }
+
+      // Transform days[].places[] into flat TripPlanPlaceRow[] with raw data
       const mapped: TripPlanPlaceRow[] = [];
       (data.days || []).forEach((day: any) => {
         (day.places || []).forEach((place: any, idx: number) => {
+          const raw = rawPlacesById[place.id];
           mapped.push({
             id: `${planId}-${day.day}-${idx}`,
             day_number: day.day,
@@ -103,11 +125,11 @@ const AdminPlans = () => {
             place_id: place.id,
             place: {
               id: place.id,
-              name: place.name || "Unknown",
-              google_place_id: place.google_place_id || null,
-              photos: place.photos || [],
-              multilingual: null,
-              address: place.address || null,
+              name: raw?.name || place.name || "Unknown",
+              google_place_id: raw?.google_place_id || null,
+              photos: raw?.photos || place.photos || [],
+              multilingual: raw?.multilingual || null,
+              address: raw?.address || place.address || null,
             },
           });
         });
@@ -136,9 +158,26 @@ const AdminPlans = () => {
 
       if (error) throw error;
 
-      toast.success(`Обогащение завершено: ${data?.enrichedCount || 0} мест обработано`);
+      const results = data?.results || [];
+      const enriched = results.filter((r: any) => r.status === "enriched").length;
+      const skipped = results.filter((r: any) => r.status === "skipped").length;
+      const merged = results.filter((r: any) => r.status === "merged").length;
+      const failed = results.filter((r: any) => ["not_found", "details_failed", "update_failed", "error"].includes(r.status)).length;
+
+      const parts: string[] = [];
+      if (enriched) parts.push(`✅ ${enriched} обогащено`);
+      if (skipped) parts.push(`⏭ ${skipped} пропущено`);
+      if (merged) parts.push(`🔗 ${merged} объединено`);
+      if (failed) parts.push(`❌ ${failed} ошибок`);
+
+      toast.success(parts.join(" • ") || "Обработка завершена");
+
       // Refresh places
-      setPlanPlaces(prev => ({ ...prev, [planId]: undefined as any }));
+      setPlanPlaces(prev => {
+        const copy = { ...prev };
+        delete copy[planId];
+        return copy;
+      });
       await fetchPlanPlaces(planId);
     } catch (err: any) {
       toast.error("Ошибка обогащения: " + err.message);
@@ -155,14 +194,61 @@ const AdminPlans = () => {
       });
 
       if (error) throw error;
-      toast.success(`Место обогащено: ${data?.results?.[0]?.status || "done"}`);
+
+      const result = data?.results?.[0];
+      const statusText = {
+        enriched: "✅ Обогащено",
+        skipped: "⏭ Пропущено (уже полные данные)",
+        merged: "🔗 Объединено с дубликатом",
+        not_found: "❌ Не найдено в Google Maps",
+        details_failed: "❌ Ошибка получения данных",
+        update_failed: "❌ Ошибка обновления",
+        error: "❌ Ошибка",
+      }[result?.status] || result?.status || "done";
+
+      if (result?.status === "enriched" || result?.status === "skipped" || result?.status === "merged") {
+        toast.success(statusText);
+      } else {
+        toast.error(statusText);
+      }
+
       // Refresh
-      setPlanPlaces(prev => ({ ...prev, [planId]: undefined as any }));
+      setPlanPlaces(prev => {
+        const copy = { ...prev };
+        delete copy[planId];
+        return copy;
+      });
       await fetchPlanPlaces(planId);
     } catch (err: any) {
       toast.error("Ошибка: " + err.message);
     } finally {
       setEnrichingPlace(null);
+    }
+  };
+
+  const setCoverFromPlace = async (planId: string, placePhotos: string[]) => {
+    if (!placePhotos || placePhotos.length === 0) {
+      toast.error("У этого места нет фото");
+      return;
+    }
+    setSettingCover(planId);
+    try {
+      const { error } = await supabase
+        .from("trip_plans")
+        .update({ photos: placePhotos })
+        .eq("id", planId);
+
+      if (error) throw error;
+
+      toast.success("Обложка плана обновлена");
+      // Update local plan data
+      setPlans(prev => prev.map(p =>
+        p.id === planId ? { ...p, photos: placePhotos } : p
+      ));
+    } catch (err: any) {
+      toast.error("Ошибка: " + err.message);
+    } finally {
+      setSettingCover(null);
     }
   };
 
@@ -174,18 +260,32 @@ const AdminPlans = () => {
   const getPlaceStatus = (place: PlaceRow) => {
     const hasGoogleId = !!place.google_place_id;
     const hasPhotos = place.photos && place.photos.length > 0;
-    const hasMultilingual = place.multilingual && Object.keys(place.multilingual).length >= 2;
+    const langs = place.multilingual ? Object.keys(place.multilingual) : [];
+    const hasMultilingual = langs.length >= 2;
 
     if (hasGoogleId && hasPhotos && hasMultilingual) return "complete";
     if (hasGoogleId) return "partial";
     return "missing";
   };
 
+  const getStatusDetails = (place: PlaceRow) => {
+    const details: string[] = [];
+    if (!place.google_place_id) details.push("нет Google ID");
+    if (!place.photos || place.photos.length === 0) details.push("нет фото");
+    else details.push(`${place.photos.length} фото`);
+
+    const langs = place.multilingual ? Object.keys(place.multilingual) : [];
+    if (langs.length === 0) details.push("нет переводов");
+    else details.push(`🌐 ${langs.join(", ")}`);
+
+    return details.join(" • ");
+  };
+
   const statusBadge = (status: string) => {
     switch (status) {
-      case "complete": return <Badge className="bg-green-100 text-green-800">✓ Полный</Badge>;
-      case "partial": return <Badge className="bg-yellow-100 text-yellow-800">⚠ Частичный</Badge>;
-      default: return <Badge className="bg-red-100 text-red-800">✗ Не обогащён</Badge>;
+      case "complete": return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">✓ Полный</Badge>;
+      case "partial": return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">⚠ Частичный</Badge>;
+      default: return <Badge className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400">✗ Не обогащён</Badge>;
     }
   };
 
@@ -200,7 +300,7 @@ const AdminPlans = () => {
               Управление планами и местами
             </CardTitle>
             <CardDescription>
-              Просмотр планов, запуск обогащения данных из Google Maps, управление дубликатами
+              Просмотр планов, запуск обогащения данных из Google Maps, управление обложками
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -232,15 +332,19 @@ const AdminPlans = () => {
                       onClick={() => fetchPlanPlaces(plan.id)}
                     >
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-medium truncate">{plan.name}</span>
                           <Badge variant="outline" className="text-xs shrink-0">
                             {plan.access || "ALL"}
                           </Badge>
-                          {plan.photos && plan.photos.length > 0 && (
+                          {plan.photos && plan.photos.length > 0 ? (
                             <Badge variant="secondary" className="text-xs shrink-0">
                               <Image className="h-3 w-3 mr-1" />
                               {plan.photos.length}
+                            </Badge>
+                          ) : (
+                            <Badge variant="destructive" className="text-xs shrink-0">
+                              нет обложки
                             </Badge>
                           )}
                         </div>
@@ -263,6 +367,20 @@ const AdminPlans = () => {
                           </div>
                         ) : (
                           <>
+                            {/* Plan cover preview */}
+                            {plan.photos && plan.photos.length > 0 && (
+                              <div className="mb-3 flex gap-2 overflow-x-auto">
+                                {plan.photos.map((photo, i) => (
+                                  <img
+                                    key={i}
+                                    src={photo}
+                                    alt={`Cover ${i + 1}`}
+                                    className="h-16 w-24 object-cover rounded border"
+                                  />
+                                ))}
+                              </div>
+                            )}
+
                             <div className="flex gap-2 mb-3">
                               <Button
                                 size="sm"
@@ -281,6 +399,8 @@ const AdminPlans = () => {
                             <div className="space-y-1">
                               {(planPlaces[plan.id] || []).map(pp => {
                                 const status = getPlaceStatus(pp.place);
+                                const details = getStatusDetails(pp.place);
+                                const hasPhotos = pp.place.photos && pp.place.photos.length > 0;
                                 return (
                                   <div
                                     key={pp.id}
@@ -289,18 +409,46 @@ const AdminPlans = () => {
                                     <span className="text-muted-foreground w-12 shrink-0">
                                       Д{pp.day_number}.{pp.order_number}
                                     </span>
-                                    <span className="flex-1 truncate font-medium">{pp.place.name}</span>
-                                    {pp.place.photos && pp.place.photos.length > 0 && (
-                                      <span className="text-xs text-muted-foreground">
-                                        <Image className="h-3 w-3 inline mr-0.5" />
-                                        {pp.place.photos.length}
-                                      </span>
+
+                                    {/* Place photo thumbnail */}
+                                    {hasPhotos ? (
+                                      <img
+                                        src={pp.place.photos![0]}
+                                        alt=""
+                                        className="h-8 w-8 rounded object-cover shrink-0"
+                                      />
+                                    ) : (
+                                      <div className="h-8 w-8 rounded bg-muted flex items-center justify-center shrink-0">
+                                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                                      </div>
                                     )}
+
+                                    <div className="flex-1 min-w-0">
+                                      <span className="font-medium truncate block">{pp.place.name}</span>
+                                      <span className="text-xs text-muted-foreground truncate block">{details}</span>
+                                    </div>
+
                                     {statusBadge(status)}
+
+                                    {/* Set as cover button */}
+                                    {hasPhotos && (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-7 px-2"
+                                        title="Установить фото как обложку плана"
+                                        disabled={settingCover === plan.id}
+                                        onClick={() => setCoverFromPlace(plan.id, pp.place.photos!)}
+                                      >
+                                        <Star className="h-3 w-3" />
+                                      </Button>
+                                    )}
+
                                     <Button
                                       size="sm"
                                       variant="ghost"
                                       className="h-7 px-2"
+                                      title="Обогатить место"
                                       disabled={enrichingPlace === pp.place.id}
                                       onClick={() => enrichSinglePlace(pp.place.id, plan.id)}
                                     >

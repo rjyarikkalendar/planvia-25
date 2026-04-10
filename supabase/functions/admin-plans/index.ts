@@ -16,7 +16,12 @@ serve(async (req) => {
 
   try {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-    const { action, planId, photos, access, expires_at } = await req.json();
+    const { action, planId, photos, access, expires_at, limit } = await req.json();
+
+    // Actions that don't require planId
+    if (action === "fix_all_images") {
+      return await fixAllExternalImages(supabase, limit || 20);
+    }
 
     if (!planId) {
       return new Response(JSON.stringify({ error: "planId required" }), {

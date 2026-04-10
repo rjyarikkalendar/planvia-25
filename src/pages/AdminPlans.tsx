@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, Languages, MapPin, Trash2, ToggleLeft, ImageOff, AlertTriangle } from "lucide-react";
+import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, Languages, MapPin, Trash2, ToggleLeft, ImageOff, AlertTriangle, Languages as TranslateIcon } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import MainNav from "@/components/MainNav";
 
@@ -49,6 +49,8 @@ const AdminPlans = () => {
   const [deletingPlan, setDeletingPlan] = useState<string | null>(null);
   const [togglingAccess, setTogglingAccess] = useState<string | null>(null);
   const [fixingImages, setFixingImages] = useState(false);
+  const [translatingAll, setTranslatingAll] = useState(false);
+  const [translatingPlan, setTranslatingPlan] = useState<string | null>(null);
 
   useEffect(() => {
     fetchPlans();
@@ -305,13 +307,69 @@ const AdminPlans = () => {
       const res = await adminAction({ action: "fix_all_images", limit: 20 });
       const { totalWithExternalPhotos, fixed, processed } = res;
       toast.success(`Исправлено ${fixed}/${processed} мест. Всего с внешними фото: ${totalWithExternalPhotos}`);
-      // Refresh data
       await fetchPlans();
       setPlanPlaces({});
     } catch (err: any) {
       toast.error("Ошибка: " + err.message);
     } finally {
       setFixingImages(false);
+    }
+  };
+
+  const translatePlan = async (planId: string) => {
+    setTranslatingPlan(planId);
+    try {
+      const supabaseUrl = "https://nuhiqahpbaqblcraazwn.supabase.co";
+      const anonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA";
+      const res = await fetch(`${supabaseUrl}/functions/v1/translate-plan`, {
+        method: "POST",
+        headers: {
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ planId }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      const result = data.results?.[0];
+      if (result?.status === "translated") {
+        toast.success(`✅ Переведён на: ${result.langs.join(", ")}`);
+      } else if (result?.status === "skipped") {
+        toast.info("Все переводы уже есть");
+      } else {
+        toast.error(`Ошибка: ${result?.error || "unknown"}`);
+      }
+    } catch (err: any) {
+      toast.error("Ошибка перевода: " + err.message);
+    } finally {
+      setTranslatingPlan(null);
+    }
+  };
+
+  const translateAllPlans = async () => {
+    setTranslatingAll(true);
+    try {
+      // Get all plan IDs that might need translation
+      const planIds = plans.map(p => p.id);
+      const supabaseUrl = "https://nuhiqahpbaqblcraazwn.supabase.co";
+      const anonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA";
+      const res = await fetch(`${supabaseUrl}/functions/v1/translate-plan`, {
+        method: "POST",
+        headers: {
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ planIds }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      toast.success(`Переведено: ${data.translated}, пропущено: ${data.skipped} из ${data.total}`);
+    } catch (err: any) {
+      toast.error("Ошибка: " + err.message);
+    } finally {
+      setTranslatingAll(false);
     }
   };
 
@@ -411,6 +469,19 @@ const AdminPlans = () => {
                 )}
                 Fix фото
               </Button>
+              <Button
+                variant="outline"
+                onClick={translateAllPlans}
+                disabled={translatingAll}
+                title="Перевести все планы на en/es/ru"
+              >
+                {translatingAll ? (
+                  <RefreshCw className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Languages className="h-4 w-4 mr-1" />
+                )}
+                Перевести все
+              </Button>
             </div>
 
             {loading ? (
@@ -455,6 +526,20 @@ const AdminPlans = () => {
                       </button>
 
                       <div className="flex items-center gap-1 ml-2 shrink-0">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 px-2"
+                          title="Перевести план"
+                          disabled={translatingPlan === plan.id}
+                          onClick={(e) => { e.stopPropagation(); translatePlan(plan.id); }}
+                        >
+                          {translatingPlan === plan.id ? (
+                            <RefreshCw className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Languages className="h-4 w-4" />
+                          )}
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"

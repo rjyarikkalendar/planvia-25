@@ -93,6 +93,24 @@ serve(async (req) => {
       }
     }
 
+    // Translate plan to all supported languages (non-blocking)
+    try {
+      console.log(`Starting translation for plan ${savedTripPlan.tripPlanId}...`);
+      const translateUrl = `${SUPABASE_URL}/functions/v1/translate-plan`;
+      const translateRes = await fetch(translateUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        },
+        body: JSON.stringify({ planId: savedTripPlan.tripPlanId }),
+      });
+      const translateData = await translateRes.json();
+      console.log("Translation result:", JSON.stringify(translateData));
+    } catch (translateErr) {
+      console.warn("Translation failed (non-blocking):", translateErr.message);
+    }
+
     return new Response(JSON.stringify({
       success: true,
       content: parsedContent,

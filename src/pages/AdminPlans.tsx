@@ -303,13 +303,21 @@ const AdminPlans = () => {
     p.id.includes(searchQuery)
   );
 
+  const STORAGE_HOST = "nuhiqahpbaqblcraazwn.supabase.co/storage";
+
+  const isStorageUrl = (url: string) =>
+    url.includes(STORAGE_HOST) || url.includes("supabase.co/storage");
+
   const getPlaceStatus = (place: PlaceRow) => {
     const hasGoogleId = !!place.google_place_id;
     const hasPhotos = place.photos && place.photos.length > 0;
+    const allPhotosInStorage = hasPhotos && place.photos!.every(isStorageUrl);
+    const hasExternalPhotos = hasPhotos && !allPhotosInStorage;
     const langs = place.multilingual ? Object.keys(place.multilingual) : [];
     const hasMultilingual = langs.length >= 2;
 
-    if (hasGoogleId && hasPhotos && hasMultilingual) return "complete";
+    if (hasGoogleId && allPhotosInStorage && hasMultilingual) return "complete";
+    if (hasExternalPhotos) return "broken_images";
     if (hasGoogleId) return "partial";
     return "missing";
   };
@@ -317,8 +325,17 @@ const AdminPlans = () => {
   const getStatusDetails = (place: PlaceRow) => {
     const details: string[] = [];
     if (!place.google_place_id) details.push("нет Google ID");
-    if (!place.photos || place.photos.length === 0) details.push("нет фото");
-    else details.push(`${place.photos.length} фото`);
+
+    if (!place.photos || place.photos.length === 0) {
+      details.push("нет фото");
+    } else {
+      const externalCount = place.photos.filter(u => !isStorageUrl(u)).length;
+      if (externalCount > 0) {
+        details.push(`⚠️ ${externalCount} внешн. фото`);
+      } else {
+        details.push(`${place.photos.length} фото`);
+      }
+    }
 
     const langs = place.multilingual ? Object.keys(place.multilingual) : [];
     if (langs.length === 0) details.push("нет переводов");

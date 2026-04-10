@@ -1,6 +1,12 @@
 
 import { supabase } from "@/integrations/supabase/client";
 
+export interface TripLocation {
+  city?: string;
+  country?: string;
+  continent?: string;
+}
+
 export interface TripFilters {
   destinations?: string[];
   activities?: string[];
@@ -54,7 +60,8 @@ export const aiTripPlannerService = {
   generateTripPlan: async (
     filters: TripFilters,
     aiModel: 'openai' | 'dashscope' = 'openai',
-    language: string = 'en'
+    language: string = 'en',
+    location?: TripLocation
   ): Promise<TripPlanResponse> => {
     try {
       console.log("Calling AI Trip Planner with filters:", filters, "language:", language);
@@ -70,7 +77,7 @@ export const aiTripPlannerService = {
       };
       
       const { data, error } = await supabase.functions.invoke("ai-trip-planner", {
-        body: { filters: formattedFilters, aiModel, language, userId }
+        body: { filters: formattedFilters, aiModel, language, userId, location }
       });
 
       if (error) {

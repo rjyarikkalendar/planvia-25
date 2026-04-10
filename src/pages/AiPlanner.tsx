@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DestinationLocation } from "@/components/DestinationSelector";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import MainNav from "@/components/MainNav";
@@ -75,6 +76,7 @@ const AiPlanner = () => {
   });
   const [isGenerating, setIsGenerating] = useState(false);
   const [aiResponse, setAiResponse] = useState<any>(null);
+  const [selectedLocation, setSelectedLocation] = useState<DestinationLocation | undefined>();
 
   const isRu = language === "ru";
   const currentStep = STEPS[stepIndex];
@@ -109,7 +111,7 @@ const AiPlanner = () => {
     try {
       setIsGenerating(true);
       setAiResponse(null);
-      const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "openai", language);
+      const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "openai", language, selectedLocation);
       if (response.success && response.content) {
         // Validate plan has actual data
         const content = typeof response.content === 'string' ? JSON.parse(response.content) : response.content;
@@ -315,10 +317,12 @@ const AiPlanner = () => {
                 {stepIndex === 0 && (
                   <DestinationSelector
                     selectedDestinations={selectedFilters.destinations || []}
-                    onDestinationChange={(destinations) =>
-                      setSelectedFilters((p) => ({ ...p, destinations }))
-                    }
+                    onDestinationChange={(destinations, location) => {
+                      setSelectedFilters((p) => ({ ...p, destinations }));
+                      if (location) setSelectedLocation(location);
+                    }}
                   />
+                )}
                 )}
 
                 {stepIndex === 1 && (

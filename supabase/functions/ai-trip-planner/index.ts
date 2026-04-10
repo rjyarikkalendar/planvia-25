@@ -22,8 +22,8 @@ serve(async (req) => {
   }
 
   try {
-    const { filters, aiModel = "openai", language = "en", userId } = await req.json();
-    console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId);
+    const { filters, aiModel = "openai", language = "en", userId, location } = await req.json();
+    console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location);
 
     const prompt = formatTripPlanningPrompt(filters, language);
     
@@ -80,7 +80,7 @@ serve(async (req) => {
       console.warn("GOOGLE_PLACES_API_KEY not set, skipping proximity optimization");
     }
 
-    const savedTripPlan = await saveTripPlanToDatabase(parsedContent, userId, language);
+    const savedTripPlan = await saveTripPlanToDatabase(parsedContent, userId, language, location);
 
     // Enrich places inline (parallel, with concurrency limit)
     if (savedTripPlan.placeIds.length > 0) {
@@ -492,7 +492,7 @@ async function optimizePlanByProximity(plan: any): Promise<any> {
 }
 
 // ── Database ─────────────────────────────────────────────────
-async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, language: string) {
+async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, language: string, location?: any) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error("Supabase configuration is missing");
   }
@@ -514,17 +514,23 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
     };
   }
 
+  const insertData: any = {
+    name: planName,
+    description: planDescription,
+    multilingual,
+    photos: [],
+    access,
+    user_id: userId || null,
+    expires_at: expiresAt,
+  };
+
+  if (location) {
+    insertData.location = location;
+  }
+
   const { data: tripPlan, error: tripPlanError } = await supabase
     .from('trip_plans')
-    .insert({
-      name: planName,
-      description: planDescription,
-      multilingual,
-      photos: [],
-      access,
-      user_id: userId || null,
-      expires_at: expiresAt,
-    })
+    .insert(insertData)
     .select()
     .single();
 

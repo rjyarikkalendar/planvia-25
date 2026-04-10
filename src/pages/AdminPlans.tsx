@@ -530,6 +530,20 @@ const AdminPlans = () => {
                           size="sm"
                           variant="ghost"
                           className="h-8 px-2"
+                          title="Перевести план"
+                          disabled={translatingPlan === plan.id}
+                          onClick={(e) => { e.stopPropagation(); translatePlan(plan.id); }}
+                        >
+                          {translatingPlan === plan.id ? (
+                            <RefreshCw className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Languages className="h-4 w-4" />
+                          )}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 px-2"
                           title={plan.access === "TEMPORARY" ? "Сделать ALL" : "Сделать TEMPORARY"}
                           disabled={togglingAccess === plan.id}
                           onClick={(e) => { e.stopPropagation(); toggleAccess(plan.id, plan.access); }}

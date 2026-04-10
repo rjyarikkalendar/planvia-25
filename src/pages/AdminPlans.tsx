@@ -51,16 +51,21 @@ const AdminPlans = () => {
 
   const fetchPlans = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("trip_plans")
-      .select("id, name, created_at, access, photos")
-      .order("created_at", { ascending: false })
-      .limit(50);
+    try {
+      const { data, error } = await supabase.functions.invoke("get-trip-plans", {
+        body: null,
+        method: "GET",
+      });
 
-    if (error) {
-      toast.error("Ошибка загрузки планов: " + error.message);
-    } else {
-      setPlans(data || []);
+      if (error) throw error;
+
+      if (data?.success) {
+        setPlans(data.data || []);
+      } else {
+        throw new Error(data?.error || "Unknown error");
+      }
+    } catch (err: any) {
+      toast.error("Ошибка загрузки планов: " + err.message);
     }
     setLoading(false);
   };

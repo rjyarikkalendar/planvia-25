@@ -69,11 +69,23 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         continue;
       }
 
-      // Skip if already fully enriched (has google_place_id AND photos)
-      if (place.google_place_id && place.photos && place.photos.length > 0) {
+      // Check if photos are from our storage
+      const storageHost = SUPABASE_URL!;
+      const hasStoragePhotos = place.photos && place.photos.length > 0 &&
+        place.photos.every((url: string) => url.includes(storageHost) || url.includes("supabase.co/storage"));
+      const hasMultilingual = place.multilingual && Object.keys(place.multilingual).length >= 2;
+
+      // Skip only if fully enriched with storage photos
+      if (place.google_place_id && hasStoragePhotos && hasMultilingual) {
         console.log(`[enrich-places] Place "${place.name}" already fully enriched, skipping`);
         results.push({ placeId, name: place.name, status: "skipped" });
         continue;
+      }
+
+      // If we have google_place_id but photos are external, skip search and go straight to details
+      const needsPhotoFix = place.photos && place.photos.length > 0 && !hasStoragePhotos;
+      if (needsPhotoFix) {
+        console.log(`[enrich-places] Place "${place.name}" has external photo URLs, will re-fetch from Google`);
       }
 
       // Search Google Places by name

@@ -80,21 +80,41 @@ const AdminPlans = () => {
     setLoadingPlaces(planId);
     setExpandedPlan(planId);
 
-    const { data, error } = await supabase
-      .from("trip_plan_places")
-      .select("id, day_number, order_number, place_id, places:place_id(id, name, google_place_id, photos, multilingual, address)")
-      .eq("trip_plan_id", planId)
-      .order("day_number")
-      .order("order_number");
+    try {
+      const supabaseUrl = "https://nuhiqahpbaqblcraazwn.supabase.co";
+      const anonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA";
+      const res = await fetch(`${supabaseUrl}/functions/v1/api-web-plans/${planId}`, {
+        headers: {
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
+        },
+      });
+      const data = await res.json();
+      if (data?.error) throw new Error(data.error);
 
-    if (error) {
-      toast.error("Ошибка загрузки мест: " + error.message);
-    } else {
-      const mapped = (data || []).map((row: any) => ({
-        ...row,
-        place: row.places,
-      }));
+      // Transform days[].places[] into flat TripPlanPlaceRow[]
+      const mapped: TripPlanPlaceRow[] = [];
+      (data.days || []).forEach((day: any) => {
+        (day.places || []).forEach((place: any, idx: number) => {
+          mapped.push({
+            id: `${planId}-${day.day}-${idx}`,
+            day_number: day.day,
+            order_number: idx + 1,
+            place_id: place.id,
+            place: {
+              id: place.id,
+              name: place.name || "Unknown",
+              google_place_id: place.google_place_id || null,
+              photos: place.photos || [],
+              multilingual: null,
+              address: place.address || null,
+            },
+          });
+        });
+      });
       setPlanPlaces(prev => ({ ...prev, [planId]: mapped }));
+    } catch (err: any) {
+      toast.error("Ошибка загрузки мест: " + err.message);
     }
     setLoadingPlaces(null);
   };

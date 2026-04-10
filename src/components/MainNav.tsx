@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Sparkles, Luggage, Gift, User, LogIn, Menu, X } from "lucide-react";
+import { Sparkles, User, LogIn, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n";
 import { cn } from "@/lib/utils";
+import LanguageSelector from "@/components/LanguageSelector";
 
 const MainNav = () => {
   const location = useLocation();
@@ -35,8 +36,6 @@ const MainNav = () => {
   const navLinks = [
     { to: "/", label: t("home") || "Home", icon: null, exact: true },
     { to: "/ai-planner", label: t("aiPlanner") || "AI Planner", icon: Sparkles },
-    { to: "/booking", label: t("bookTrip") || "Book Trip", icon: Luggage },
-    { to: "/cashback", label: t("cashback") || "Cashback", icon: Gift },
   ];
 
   const isActive = (to: string, exact = false) => {
@@ -78,6 +77,7 @@ const MainNav = () => {
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
+          <LanguageSelector />
           {/* Desktop Auth Buttons */}
           <div className="hidden md:flex items-center gap-2">
             {user ? (

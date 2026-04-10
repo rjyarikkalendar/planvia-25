@@ -48,6 +48,7 @@ const AdminPlans = () => {
   const [settingCover, setSettingCover] = useState<string | null>(null);
   const [deletingPlan, setDeletingPlan] = useState<string | null>(null);
   const [togglingAccess, setTogglingAccess] = useState<string | null>(null);
+  const [fixingImages, setFixingImages] = useState(false);
 
   useEffect(() => {
     fetchPlans();

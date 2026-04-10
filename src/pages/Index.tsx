@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useParams, useNavigate } from "react-router-dom";
-import { Plus, AlertTriangle } from "lucide-react";
+import { Plus, AlertTriangle, Sparkles, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
@@ -13,6 +13,15 @@ import { useLanguage } from "@/i18n";
 import { useLocalizedContent } from "@/hooks/useLocalizedContent";
 import { DragDropContext, DropResult } from "@hello-pangea/dnd";
 import { api } from "@/api";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -23,6 +32,9 @@ const Index = () => {
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
   const { t, language } = useLanguage();
   const localizedTripPlan = useLocalizedContent(tripPlan);
+  const [addingAttractions, setAddingAttractions] = useState(false);
+  const [deleteDayDialogOpen, setDeleteDayDialogOpen] = useState(false);
+  const [dayToDelete, setDayToDelete] = useState<number | null>(null);
 
   const handleRouteClick = () => {
     navigate(`/route/${currentTripId}`, { state: { tripId: currentTripId } });
@@ -53,6 +65,19 @@ const Index = () => {
 
   const days = Object.keys(eventsByDay).map(Number).sort((a, b) => a - b);
 
+  // Build days payload helper
+  const buildDaysPayload = (evtByDay: Record<number, any[]>) => {
+    return Object.entries(evtByDay)
+      .filter(([_, places]) => places.length > 0)
+      .map(([dayNum, places]) => ({
+        day: Number(dayNum),
+        places: places.map((p: any, idx: number) => ({
+          place_id: p.placeId,
+          order: idx + 1
+        }))
+      }));
+  };
+
   // Handle drag end
   const handleDragEnd = useCallback(async (result: DropResult) => {
     const { source, destination } = result;
@@ -63,33 +88,16 @@ const Index = () => {
     const sourceDayNum = parseInt(source.droppableId.replace('day-', ''));
     const destDayNum = parseInt(destination.droppableId.replace('day-', ''));
 
-    // Clone eventsByDay for manipulation
     const newEventsByDay = { ...eventsByDay };
     for (const key of Object.keys(newEventsByDay)) {
       newEventsByDay[Number(key)] = [...newEventsByDay[Number(key)]];
     }
 
-    // Remove from source
     const [movedItem] = newEventsByDay[sourceDayNum].splice(source.index, 1);
-    
-    // Ensure destination day exists
-    if (!newEventsByDay[destDayNum]) {
-      newEventsByDay[destDayNum] = [];
-    }
-    
-    // Insert at destination
+    if (!newEventsByDay[destDayNum]) newEventsByDay[destDayNum] = [];
     newEventsByDay[destDayNum].splice(destination.index, 0, movedItem);
 
-    // Build days array for API
-    const daysPayload = Object.entries(newEventsByDay)
-      .filter(([_, places]) => places.length > 0)
-      .map(([dayNum, places]) => ({
-        day: Number(dayNum),
-        places: places.map((p: any, idx: number) => ({
-          place_id: p.placeId,
-          order: idx + 1
-        }))
-      }));
+    const daysPayload = buildDaysPayload(newEventsByDay);
 
     try {
       const response = await api.tripPlans.reorderPlaces(currentTripId, daysPayload);
@@ -98,7 +106,68 @@ const Index = () => {
       toast.success(t('Порядок обновлён'));
     } catch (e: any) {
       toast.error(t('Ошибка при перемещении'));
-      console.error('Reorder error:', e);
+      await refetch();
+    }
+  }, [tripPlan, eventsByDay, currentTripId, refetch, t]);
+
+  // Delete place
+  const handleDeletePlace = useCallback(async (tppId: string, dayNumber: number) => {
+    if (!tripPlan) return;
+
+    const newEventsByDay = { ...eventsByDay };
+    for (const key of Object.keys(newEventsByDay)) {
+      newEventsByDay[Number(key)] = [...newEventsByDay[Number(key)]];
+    }
+
+    newEventsByDay[dayNumber] = newEventsByDay[dayNumber].filter((e: any) => e.id !== tppId);
+    if (newEventsByDay[dayNumber].length === 0) {
+      delete newEventsByDay[dayNumber];
+    }
+
+    const daysPayload = buildDaysPayload(newEventsByDay);
+
+    try {
+      const response = await api.tripPlans.reorderPlaces(currentTripId, daysPayload);
+      if (!response.success) throw new Error(response.error);
+      await refetch();
+      toast.success(t('placeDeleted'));
+    } catch (e: any) {
+      toast.error(t('deleteError'));
+      await refetch();
+    }
+  }, [tripPlan, eventsByDay, currentTripId, refetch, t]);
+
+  // Delete day
+  const handleDeleteDayRequest = useCallback((dayNumber: number) => {
+    const hasPlaces = eventsByDay[dayNumber]?.length > 0;
+    if (hasPlaces) {
+      setDayToDelete(dayNumber);
+      setDeleteDayDialogOpen(true);
+    } else {
+      performDeleteDay(dayNumber);
+    }
+  }, [eventsByDay]);
+
+  const performDeleteDay = useCallback(async (dayNumber: number) => {
+    if (!tripPlan) return;
+    setDeleteDayDialogOpen(false);
+    setDayToDelete(null);
+
+    const newEventsByDay = { ...eventsByDay };
+    delete newEventsByDay[dayNumber];
+
+    // Also remove extra days
+    setExtraDays(prev => prev.filter(d => d !== dayNumber));
+
+    const daysPayload = buildDaysPayload(newEventsByDay);
+
+    try {
+      const response = await api.tripPlans.reorderPlaces(currentTripId, daysPayload);
+      if (!response.success) throw new Error(response.error);
+      await refetch();
+      toast.success(t('dayDeleted'));
+    } catch (e: any) {
+      toast.error(t('deleteError'));
       await refetch();
     }
   }, [tripPlan, eventsByDay, currentTripId, refetch, t]);
@@ -106,35 +175,93 @@ const Index = () => {
   // Add day
   const handleAddDay = useCallback(async () => {
     if (!tripPlan) return;
-    
     const maxDay = days.length > 0 ? Math.max(...days) : 0;
     const nextDay = maxDay + 1;
-
-    // Build current days + empty new day
-    const daysPayload = Object.entries(eventsByDay)
-      .map(([dayNum, places]) => ({
-        day: Number(dayNum),
-        places: (places as any[]).map((p: any, idx: number) => ({
-          place_id: p.placeId,
-          order: idx + 1
-        }))
-      }));
-
-    // We don't send an empty day - just refetch after toast
-    // The empty day will appear when a place is dragged into it
-    // For now just show the next day number
     toast.success(t("День {day} добавлен").replace("{day}", nextDay.toString()));
-    
-    // Actually we need to trigger a visual empty day - let's use local state
     setExtraDays(prev => [...prev, nextDay]);
-  }, [tripPlan, days, eventsByDay, t]);
+  }, [tripPlan, days, t]);
+
+  // Add attractions via AI
+  const handleAddAttractions = useCallback(async () => {
+    if (!tripPlan) return;
+    setAddingAttractions(true);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const userId = user?.id || null;
+
+      // Get destination from plan name
+      const destination = tripPlan.name || 'interesting place';
+      const maxDay = days.length > 0 ? Math.max(...days) : 0;
+
+      const { data, error } = await supabase.functions.invoke("ai-trip-planner", {
+        body: {
+          filters: {
+            destinations: destination,
+            activities: ['sightseeing', 'culture', 'food'],
+            duration: ['weekend'], // 2 days
+            budget: ['medium']
+          },
+          aiModel: 'openai',
+          language,
+          userId,
+          existingTripPlanId: currentTripId,
+          startDay: maxDay + 1
+        }
+      });
+
+      if (error) throw new Error(error.message);
+      if (!data?.success) throw new Error(data?.error || 'Failed');
+
+      // The AI planner creates a new plan. We need to merge the new places into existing plan.
+      // Get the new plan's places and add them to the current plan
+      if (data.tripPlanId) {
+        // Fetch new plan's days
+        const newPlanResponse = await api.tripPlans.getFullTripPlan(data.tripPlanId, language);
+        if (newPlanResponse.success && newPlanResponse.data) {
+          const newPlaces = newPlanResponse.data.places;
+          
+          // Build merged days payload
+          const currentDaysPayload = buildDaysPayload(eventsByDay);
+          
+          // Add new places with adjusted day numbers (only first 2 days)
+          const newDaysByNum: Record<number, any[]> = {};
+          for (const p of newPlaces) {
+            if (!newDaysByNum[p.day_number]) newDaysByNum[p.day_number] = [];
+            newDaysByNum[p.day_number].push(p);
+          }
+          
+          const newDayNums = Object.keys(newDaysByNum).map(Number).sort((a, b) => a - b).slice(0, 2);
+          const additionalDays = newDayNums.map((origDay, idx) => ({
+            day: maxDay + 1 + idx,
+            places: newDaysByNum[origDay].map((p: any, pidx: number) => ({
+              place_id: p.place.id,
+              order: pidx + 1
+            }))
+          }));
+
+          const mergedDays = [...currentDaysPayload, ...additionalDays];
+          
+          // Update current plan with merged days
+          await api.tripPlans.reorderPlaces(currentTripId, mergedDays);
+          
+          // Delete the temporary new plan
+          await api.tripPlans.delete(data.tripPlanId);
+        }
+      }
+
+      await refetch();
+      toast.success(t('attractionsAdded'));
+    } catch (e: any) {
+      console.error('Add attractions error:', e);
+      toast.error(t('attractionsError'));
+    } finally {
+      setAddingAttractions(false);
+    }
+  }, [tripPlan, days, eventsByDay, currentTripId, language, refetch, t]);
 
   const [extraDays, setExtraDays] = useState<number[]>([]);
-
-  // Merge real days with extra empty days
   const allDays = [...new Set([...days, ...extraDays])].sort((a, b) => a - b);
-
-  // Clean extra days that now have content
   const displayDays = allDays.filter(d => eventsByDay[d]?.length > 0 || extraDays.includes(d));
 
   return (
@@ -209,26 +336,67 @@ const Index = () => {
                 day={{
                   dayNumber: day,
                   events: eventsByDay[day] || []
-                }} 
+                }}
+                onDeletePlace={handleDeletePlace}
+                onDeleteDay={handleDeleteDayRequest}
               />
             ))}
           </DragDropContext>
         )}
         
         {!isLoading && !error && (
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="w-full"
-            onClick={handleAddDay}
-          >
-            <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-[#FF7F51] transition-colors bg-white shadow-sm">
-              <Plus className="h-5 w-5" />
-              <span className="font-medium">{t('addDay')}</span>
-            </Card>
-          </motion.button>
+          <div className="space-y-3">
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="w-full"
+              onClick={handleAddDay}
+            >
+              <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-[#FF7F51] transition-colors bg-white shadow-sm">
+                <Plus className="h-5 w-5" />
+                <span className="font-medium">{t('addDay')}</span>
+              </Card>
+            </motion.button>
+
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="w-full"
+              onClick={handleAddAttractions}
+              disabled={addingAttractions}
+            >
+              <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-primary transition-colors bg-white shadow-sm">
+                {addingAttractions ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-5 w-5" />
+                )}
+                <span className="font-medium">
+                  {addingAttractions ? t('addingAttractions') : t('addAttractions')}
+                </span>
+              </Card>
+            </motion.button>
+          </div>
         )}
       </main>
+
+      {/* Delete day confirmation dialog */}
+      <Dialog open={deleteDayDialogOpen} onOpenChange={setDeleteDayDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('deleteDayConfirmTitle')}</DialogTitle>
+            <DialogDescription>{t('deleteDayConfirmMessage')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDayDialogOpen(false)}>
+              {t('cancel')}
+            </Button>
+            <Button variant="destructive" onClick={() => dayToDelete && performDeleteDay(dayToDelete)}>
+              {t('delete')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

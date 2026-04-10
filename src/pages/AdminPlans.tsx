@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, Languages, MapPin } from "lucide-react";
+import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, Languages, MapPin, Trash2, ToggleLeft } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import MainNav from "@/components/MainNav";
 
 interface PlaceRow {
@@ -45,6 +46,8 @@ const AdminPlans = () => {
   const [enrichingPlan, setEnrichingPlan] = useState<string | null>(null);
   const [enrichingPlace, setEnrichingPlace] = useState<string | null>(null);
   const [settingCover, setSettingCover] = useState<string | null>(null);
+  const [deletingPlan, setDeletingPlan] = useState<string | null>(null);
+  const [togglingAccess, setTogglingAccess] = useState<string | null>(null);
 
   useEffect(() => {
     fetchPlans();
@@ -252,6 +255,60 @@ const AdminPlans = () => {
     }
   };
 
+  const deletePlan = async (planId: string) => {
+    setDeletingPlan(planId);
+    try {
+      // Delete trip_plan_places first
+      const { error: placesError } = await supabase
+        .from("trip_plan_places")
+        .delete()
+        .eq("trip_plan_id", planId);
+      if (placesError) throw placesError;
+
+      // Delete the plan
+      const { error: planError } = await supabase
+        .from("trip_plans")
+        .delete()
+        .eq("id", planId);
+      if (planError) throw planError;
+
+      toast.success("План удалён");
+      setPlans(prev => prev.filter(p => p.id !== planId));
+      if (expandedPlan === planId) setExpandedPlan(null);
+    } catch (err: any) {
+      toast.error("Ошибка удаления: " + err.message);
+    } finally {
+      setDeletingPlan(null);
+    }
+  };
+
+  const toggleAccess = async (planId: string, currentAccess: string | null) => {
+    const newAccess = currentAccess === "TEMPORARY" ? "ALL" : "TEMPORARY";
+    setTogglingAccess(planId);
+    try {
+      const updateData: any = { access: newAccess };
+      if (newAccess === "TEMPORARY") {
+        updateData.expires_at = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      } else {
+        updateData.expires_at = null;
+      }
+      const { error } = await supabase
+        .from("trip_plans")
+        .update(updateData)
+        .eq("id", planId);
+      if (error) throw error;
+
+      toast.success(`Доступ изменён на ${newAccess}`);
+      setPlans(prev => prev.map(p =>
+        p.id === planId ? { ...p, access: newAccess } : p
+      ));
+    } catch (err: any) {
+      toast.error("Ошибка: " + err.message);
+    } finally {
+      setTogglingAccess(null);
+    }
+  };
+
   const filteredPlans = plans.filter(p =>
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     p.id.includes(searchQuery)
@@ -327,37 +384,88 @@ const AdminPlans = () => {
               <div className="space-y-2">
                 {filteredPlans.map(plan => (
                   <div key={plan.id} className="border rounded-lg overflow-hidden">
-                    <button
-                      className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors text-left"
-                      onClick={() => fetchPlanPlaces(plan.id)}
-                    >
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-medium truncate">{plan.name}</span>
-                          <Badge variant="outline" className="text-xs shrink-0">
-                            {plan.access || "ALL"}
-                          </Badge>
-                          {plan.photos && plan.photos.length > 0 ? (
-                            <Badge variant="secondary" className="text-xs shrink-0">
-                              <Image className="h-3 w-3 mr-1" />
-                              {plan.photos.length}
+                    <div className="flex items-center justify-between p-4">
+                      <button
+                        className="flex-1 flex items-center gap-2 hover:bg-muted/50 transition-colors text-left min-w-0"
+                        onClick={() => fetchPlanPlaces(plan.id)}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-medium truncate">{plan.name}</span>
+                            <Badge variant="outline" className="text-xs shrink-0">
+                              {plan.access || "ALL"}
                             </Badge>
-                          ) : (
-                            <Badge variant="destructive" className="text-xs shrink-0">
-                              нет обложки
-                            </Badge>
-                          )}
+                            {plan.photos && plan.photos.length > 0 ? (
+                              <Badge variant="secondary" className="text-xs shrink-0">
+                                <Image className="h-3 w-3 mr-1" />
+                                {plan.photos.length}
+                              </Badge>
+                            ) : (
+                              <Badge variant="destructive" className="text-xs shrink-0">
+                                нет обложки
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {plan.id} • {new Date(plan.created_at).toLocaleDateString()}
+                          </p>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {plan.id} • {new Date(plan.created_at).toLocaleDateString()}
-                        </p>
+                        {expandedPlan === plan.id ? (
+                          <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                        )}
+                      </button>
+
+                      <div className="flex items-center gap-1 ml-2 shrink-0">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 px-2"
+                          title={plan.access === "TEMPORARY" ? "Сделать ALL" : "Сделать TEMPORARY"}
+                          disabled={togglingAccess === plan.id}
+                          onClick={(e) => { e.stopPropagation(); toggleAccess(plan.id, plan.access); }}
+                        >
+                          {togglingAccess === plan.id ? (
+                            <RefreshCw className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <ToggleLeft className="h-4 w-4" />
+                          )}
+                        </Button>
+
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 px-2 text-destructive hover:text-destructive"
+                              title="Удалить план"
+                              disabled={deletingPlan === plan.id}
+                            >
+                              {deletingPlan === plan.id ? (
+                                <RefreshCw className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Удалить план?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                План «{plan.name}» и все связи с местами будут удалены. Сами места останутся в базе.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Отмена</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => deletePlan(plan.id)}>
+                                Удалить
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
-                      {expandedPlan === plan.id ? (
-                        <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                      )}
-                    </button>
+                    </div>
 
                     {expandedPlan === plan.id && (
                       <div className="border-t px-4 pb-4 pt-3 bg-muted/20">

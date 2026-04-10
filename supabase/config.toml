@@ -19,4 +19,6 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.retry-geocode]
+
+[functions.get-trip-plans]
 verify_jwt = false

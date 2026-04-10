@@ -51,16 +51,23 @@ const AdminPlans = () => {
 
   const fetchPlans = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("trip_plans")
-      .select("id, name, created_at, access, photos")
-      .order("created_at", { ascending: false })
-      .limit(50);
-
-    if (error) {
-      toast.error("Ошибка загрузки планов: " + error.message);
-    } else {
-      setPlans(data || []);
+    try {
+      const supabaseUrl = "https://nuhiqahpbaqblcraazwn.supabase.co";
+      const anonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA";
+      const res = await fetch(`${supabaseUrl}/functions/v1/get-trip-plans?limit=50&orderBy=created_at&orderDirection=desc`, {
+        headers: {
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
+        },
+      });
+      const data = await res.json();
+      if (data?.success) {
+        setPlans(data.data || []);
+      } else {
+        throw new Error(data?.error || "Unknown error");
+      }
+    } catch (err: any) {
+      toast.error("Ошибка загрузки планов: " + err.message);
     }
     setLoading(false);
   };

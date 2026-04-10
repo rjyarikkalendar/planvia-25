@@ -22,3 +22,6 @@ verify_jwt = false
 
 [functions.get-trip-plans]
 verify_jwt = false
+
+[functions.admin-plans]
+verify_jwt = false

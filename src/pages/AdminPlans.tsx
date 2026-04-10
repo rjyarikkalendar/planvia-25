@@ -229,6 +229,23 @@ const AdminPlans = () => {
     }
   };
 
+  const adminAction = async (body: Record<string, any>) => {
+    const supabaseUrl = "https://nuhiqahpbaqblcraazwn.supabase.co";
+    const anonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA";
+    const res = await fetch(`${supabaseUrl}/functions/v1/admin-plans`, {
+      method: "POST",
+      headers: {
+        'apikey': anonKey,
+        'Authorization': `Bearer ${anonKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || "Unknown error");
+    return data;
+  };
+
   const setCoverFromPlace = async (planId: string, placePhotos: string[]) => {
     if (!placePhotos || placePhotos.length === 0) {
       toast.error("У этого места нет фото");
@@ -236,15 +253,8 @@ const AdminPlans = () => {
     }
     setSettingCover(planId);
     try {
-      const { error } = await supabase
-        .from("trip_plans")
-        .update({ photos: placePhotos })
-        .eq("id", planId);
-
-      if (error) throw error;
-
+      await adminAction({ action: "set_cover", planId, photos: placePhotos });
       toast.success("Обложка плана обновлена");
-      // Update local plan data
       setPlans(prev => prev.map(p =>
         p.id === planId ? { ...p, photos: placePhotos } : p
       ));
@@ -258,20 +268,7 @@ const AdminPlans = () => {
   const deletePlan = async (planId: string) => {
     setDeletingPlan(planId);
     try {
-      // Delete trip_plan_places first
-      const { error: placesError } = await supabase
-        .from("trip_plan_places")
-        .delete()
-        .eq("trip_plan_id", planId);
-      if (placesError) throw placesError;
-
-      // Delete the plan
-      const { error: planError } = await supabase
-        .from("trip_plans")
-        .delete()
-        .eq("id", planId);
-      if (planError) throw planError;
-
+      await adminAction({ action: "delete", planId });
       toast.success("План удалён");
       setPlans(prev => prev.filter(p => p.id !== planId));
       if (expandedPlan === planId) setExpandedPlan(null);
@@ -286,18 +283,10 @@ const AdminPlans = () => {
     const newAccess = currentAccess === "TEMPORARY" ? "ALL" : "TEMPORARY";
     setTogglingAccess(planId);
     try {
-      const updateData: any = { access: newAccess };
-      if (newAccess === "TEMPORARY") {
-        updateData.expires_at = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      } else {
-        updateData.expires_at = null;
-      }
-      const { error } = await supabase
-        .from("trip_plans")
-        .update(updateData)
-        .eq("id", planId);
-      if (error) throw error;
-
+      const expires_at = newAccess === "TEMPORARY"
+        ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+        : null;
+      await adminAction({ action: "toggle_access", planId, access: newAccess, expires_at });
       toast.success(`Доступ изменён на ${newAccess}`);
       setPlans(prev => prev.map(p =>
         p.id === planId ? { ...p, access: newAccess } : p

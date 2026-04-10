@@ -116,12 +116,12 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
       const { data: existingWithGpid } = await supabase
         .from("places")
         .select("id, name, photos")
-        .eq("google_place_id", googlePlaceId)
+        .eq("google_place_id", googlePlaceIdFinal)
         .neq("id", placeId)
         .maybeSingle();
 
       if (existingWithGpid) {
-        console.log(`[enrich-places] google_place_id ${googlePlaceId} already belongs to "${existingWithGpid.name}". Repointing trip_plan_places...`);
+        console.log(`[enrich-places] google_place_id ${googlePlaceIdFinal} already belongs to "${existingWithGpid.name}". Repointing trip_plan_places...`);
         await supabase
           .from("trip_plan_places")
           .update({ place_id: existingWithGpid.id })
@@ -132,16 +132,16 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         continue;
       }
 
-      console.log(`[enrich-places] Found google_place_id: ${googlePlaceId} for "${place.name}"`);
+      console.log(`[enrich-places] Processing google_place_id: ${googlePlaceIdFinal} for "${place.name}"`);
 
       // Get full place details
       const detailsFields = "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary";
-      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${detailsFields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
+      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceIdFinal}&fields=${detailsFields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
       const detailsRes = await fetch(detailsUrl);
       const detailsData = await detailsRes.json();
 
       if (detailsData.status !== "OK" || !detailsData.result) {
-        console.warn(`[enrich-places] Details failed for ${googlePlaceId}: ${detailsData.status}`);
+        console.warn(`[enrich-places] Details failed for ${googlePlaceIdFinal}: ${detailsData.status}`);
         results.push({ placeId, name: place.name, status: "details_failed" });
         continue;
       }
@@ -157,7 +157,7 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
       };
 
       for (const lang of ["ru", "es"]) {
-        const langUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=name,formatted_address,editorial_summary&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
+        const langUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceIdFinal}&fields=name,formatted_address,editorial_summary&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
         const langRes = await fetch(langUrl);
         const langData = await langRes.json();
         if (langData.status === "OK" && langData.result) {
@@ -174,7 +174,7 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       // Update place with enriched data
       const updateData: any = {
-        google_place_id: googlePlaceId,
+        google_place_id: googlePlaceIdFinal,
         latitude: gPlace.geometry?.location?.lat || place.latitude,
         longitude: gPlace.geometry?.location?.lng || place.longitude,
         phone: gPlace.formatted_phone_number || place.phone,

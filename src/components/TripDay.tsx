@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Event } from "@/data/tripData";
 import EventCard from "./EventCard";
 import { useLanguage } from "@/i18n";
+import { Droppable, Draggable } from "@hello-pangea/dnd";
 
 interface DayProps {
   day: {
@@ -46,20 +47,47 @@ const TripDay = ({ day }: DayProps) => {
         </div>
       </div>
 
-      <div className="space-y-3">
-        {day.events.map((event) => (
-          <EventCard 
-            key={event.id} 
-            event={{
-              title: event.name,
-              description: event.description,
-              address: event.adress,
-              images: event.images || [],
-              multilingual: event.multilingual
-            }} 
-          />
-        ))}
-      </div>
+      <Droppable droppableId={`day-${day.dayNumber}`}>
+        {(provided, snapshot) => (
+          <div
+            ref={provided.innerRef}
+            {...provided.droppableProps}
+            className={`space-y-3 min-h-[60px] rounded-xl transition-colors ${
+              snapshot.isDraggingOver ? 'bg-primary/5 ring-2 ring-primary/20' : ''
+            } ${day.events.length === 0 ? 'border-2 border-dashed border-muted-foreground/20 flex items-center justify-center' : ''}`}
+          >
+            {day.events.length === 0 && !snapshot.isDraggingOver && (
+              <p className="text-sm text-muted-foreground py-4">
+                {t('Перетащите место сюда')}
+              </p>
+            )}
+            {day.events.map((event, index) => (
+              <Draggable key={event.id} draggableId={event.id} index={index}>
+                {(dragProvided, dragSnapshot) => (
+                  <div
+                    ref={dragProvided.innerRef}
+                    {...dragProvided.draggableProps}
+                    {...dragProvided.dragHandleProps}
+                    className={`${dragSnapshot.isDragging ? 'opacity-90 shadow-lg rotate-1' : ''}`}
+                  >
+                    <EventCard 
+                      event={{
+                        title: event.name,
+                        description: event.description,
+                        address: event.adress,
+                        images: event.images || [],
+                        multilingual: event.multilingual
+                      }} 
+                      isDragging={dragSnapshot.isDragging}
+                    />
+                  </div>
+                )}
+              </Draggable>
+            ))}
+            {provided.placeholder}
+          </div>
+        )}
+      </Droppable>
     </motion.div>
   );
 };

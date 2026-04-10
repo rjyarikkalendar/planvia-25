@@ -1,16 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useParams, useNavigate } from "react-router-dom";
-import { Plus, AlertTriangle, Clock } from "lucide-react";
+import { Plus, AlertTriangle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TripDay from "@/components/TripDay";
-import { useTripPlan } from "@/hooks/useTripPlan";
+import { useTripPlan, TripPlanPlace } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import { useLanguage } from "@/i18n";
 import { useLocalizedContent } from "@/hooks/useLocalizedContent";
+import { DragDropContext, DropResult } from "@hello-pangea/dnd";
+import { api } from "@/api";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -26,28 +28,8 @@ const Index = () => {
     navigate(`/route/${currentTripId}`, { state: { tripId: currentTripId } });
   };
 
-  const handleAddDay = async () => {
-    try {
-      if (!tripPlan || !tripPlan.places) {
-        toast.error(t("Не удалось получить данные о текущем плане"));
-        return;
-      }
-
-      const days = tripPlan.places.map(place => place.day_number);
-      const nextDayNumber = days.length > 0 ? Math.max(...days) + 1 : 1;
-      
-      toast.loading(t("Добавление нового дня..."));
-      await refetch();
-      
-      toast.success(t("День {day} ��спешно добавлен").replace("{day}", nextDayNumber.toString()));
-    } catch (e) {
-      toast.error(t("Ошибка при добавлении дня: {message}").replace("{message}", e.message));
-      console.error("Ошибка при добавлении дня:", e);
-    }
-  };
-
+  // Build events by day
   const eventsByDay = localizedTripPlan?.places.reduce((acc, place) => {
-    // Don't call hooks here - use localizeContent from useLanguage instead
     const ml = place.place.multilingual;
     const lang = (typeof window !== 'undefined' && localStorage.getItem('i18nextLng')) || 'en';
     const translation: any = ml?.[lang] || ml?.['en'] || {};
@@ -58,6 +40,7 @@ const Index = () => {
     
     acc[place.day_number].push({
       id: place.id,
+      placeId: place.place.id,
       name: translation?.name || place.place.name,
       description: translation?.description || place.place.description || '',
       adress: translation?.address || place.place.address,
@@ -68,7 +51,91 @@ const Index = () => {
     return acc;
   }, {} as Record<number, any[]>) || {};
 
-  const days = Object.keys(eventsByDay).map(Number);
+  const days = Object.keys(eventsByDay).map(Number).sort((a, b) => a - b);
+
+  // Handle drag end
+  const handleDragEnd = useCallback(async (result: DropResult) => {
+    const { source, destination } = result;
+    if (!destination) return;
+    if (source.droppableId === destination.droppableId && source.index === destination.index) return;
+    if (!tripPlan) return;
+
+    const sourceDayNum = parseInt(source.droppableId.replace('day-', ''));
+    const destDayNum = parseInt(destination.droppableId.replace('day-', ''));
+
+    // Clone eventsByDay for manipulation
+    const newEventsByDay = { ...eventsByDay };
+    for (const key of Object.keys(newEventsByDay)) {
+      newEventsByDay[Number(key)] = [...newEventsByDay[Number(key)]];
+    }
+
+    // Remove from source
+    const [movedItem] = newEventsByDay[sourceDayNum].splice(source.index, 1);
+    
+    // Ensure destination day exists
+    if (!newEventsByDay[destDayNum]) {
+      newEventsByDay[destDayNum] = [];
+    }
+    
+    // Insert at destination
+    newEventsByDay[destDayNum].splice(destination.index, 0, movedItem);
+
+    // Build days array for API
+    const daysPayload = Object.entries(newEventsByDay)
+      .filter(([_, places]) => places.length > 0)
+      .map(([dayNum, places]) => ({
+        day: Number(dayNum),
+        places: places.map((p: any, idx: number) => ({
+          place_id: p.placeId,
+          order: idx + 1
+        }))
+      }));
+
+    try {
+      const response = await api.tripPlans.reorderPlaces(currentTripId, daysPayload);
+      if (!response.success) throw new Error(response.error);
+      await refetch();
+      toast.success(t('Порядок обновлён'));
+    } catch (e: any) {
+      toast.error(t('Ошибка при перемещении'));
+      console.error('Reorder error:', e);
+      await refetch();
+    }
+  }, [tripPlan, eventsByDay, currentTripId, refetch, t]);
+
+  // Add day
+  const handleAddDay = useCallback(async () => {
+    if (!tripPlan) return;
+    
+    const maxDay = days.length > 0 ? Math.max(...days) : 0;
+    const nextDay = maxDay + 1;
+
+    // Build current days + empty new day
+    const daysPayload = Object.entries(eventsByDay)
+      .map(([dayNum, places]) => ({
+        day: Number(dayNum),
+        places: (places as any[]).map((p: any, idx: number) => ({
+          place_id: p.placeId,
+          order: idx + 1
+        }))
+      }));
+
+    // We don't send an empty day - just refetch after toast
+    // The empty day will appear when a place is dragged into it
+    // For now just show the next day number
+    toast.success(t("День {day} добавлен").replace("{day}", nextDay.toString()));
+    
+    // Actually we need to trigger a visual empty day - let's use local state
+    setExtraDays(prev => [...prev, nextDay]);
+  }, [tripPlan, days, eventsByDay, t]);
+
+  const [extraDays, setExtraDays] = useState<number[]>([]);
+
+  // Merge real days with extra empty days
+  const allDays = [...new Set([...days, ...extraDays])].sort((a, b) => a - b);
+
+  // Clean extra days that now have content
+  const displayDays = allDays.filter(d => eventsByDay[d]?.length > 0 || extraDays.includes(d));
 
   return (
     <div className="min-h-screen bg-[#D3E4FD1A]">
@@ -135,29 +202,31 @@ const Index = () => {
             {t('Произошла ошибка при загрузке данных')}
           </Card>
         ) : (
-          <>
-            {days.map((day) => (
+          <DragDropContext onDragEnd={handleDragEnd}>
+            {displayDays.map((day) => (
               <TripDay 
-                key={`day-${day}-${Date.now()}`} 
+                key={`day-${day}`} 
                 day={{
                   dayNumber: day,
-                  events: eventsByDay[day]
+                  events: eventsByDay[day] || []
                 }} 
               />
             ))}
-            
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="w-full"
-              onClick={handleAddDay}
-            >
-              <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-[#FF7F51] transition-colors bg-white shadow-sm">
-                <Plus className="h-5 w-5" />
-                <span className="font-medium">{t('addDay')}</span>
-              </Card>
-            </motion.button>
-          </>
+          </DragDropContext>
+        )}
+        
+        {!isLoading && !error && (
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            className="w-full"
+            onClick={handleAddDay}
+          >
+            <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-[#FF7F51] transition-colors bg-white shadow-sm">
+              <Plus className="h-5 w-5" />
+              <span className="font-medium">{t('addDay')}</span>
+            </Card>
+          </motion.button>
         )}
       </main>
     </div>

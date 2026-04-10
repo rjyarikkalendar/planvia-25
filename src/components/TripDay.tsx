@@ -1,6 +1,6 @@
 
 import { motion } from "framer-motion";
-import { Plus, Settings2 } from "lucide-react";
+import { Plus, Settings2, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Event } from "@/data/tripData";
 import EventCard from "./EventCard";
@@ -12,9 +12,11 @@ interface DayProps {
     dayNumber: number;
     events: Event[];
   };
+  onDeletePlace?: (placeId: string, dayNumber: number) => void;
+  onDeleteDay?: (dayNumber: number) => void;
 }
 
-const TripDay = ({ day }: DayProps) => {
+const TripDay = ({ day, onDeletePlace, onDeleteDay }: DayProps) => {
   const { t } = useLanguage();
 
   return (
@@ -37,6 +39,17 @@ const TripDay = ({ day }: DayProps) => {
           >
             <Plus className="h-5 w-5 text-[#8B8B8B]" />
           </motion.button>
+          {onDeleteDay && (
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
+              className="p-2 rounded-full hover:bg-red-50 text-[#8B8B8B] hover:text-red-500 transition-colors"
+              onClick={() => onDeleteDay(day.dayNumber)}
+              title={t('deleteDay')}
+            >
+              <Trash2 className="h-5 w-5" />
+            </motion.button>
+          )}
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
@@ -79,6 +92,7 @@ const TripDay = ({ day }: DayProps) => {
                         multilingual: event.multilingual
                       }} 
                       isDragging={dragSnapshot.isDragging}
+                      onDelete={onDeletePlace ? () => onDeletePlace(event.id, day.dayNumber) : undefined}
                     />
                   </div>
                 )}

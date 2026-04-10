@@ -1,8 +1,9 @@
 
 import { motion } from "framer-motion";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { useLocalizedContent } from "@/hooks/useLocalizedContent";
+import { useLanguage } from "@/i18n";
 
 interface EventProps {
   event: {
@@ -14,9 +15,11 @@ interface EventProps {
     multilingual?: any;
   };
   isDragging?: boolean;
+  onDelete?: () => void;
 }
 
-const EventCard = ({ event, isDragging }: EventProps) => {
+const EventCard = ({ event, isDragging, onDelete }: EventProps) => {
+  const { t } = useLanguage();
   const localizedEvent = useLocalizedContent({
     name: event.title,
     address: event.address,
@@ -48,6 +51,20 @@ const EventCard = ({ event, isDragging }: EventProps) => {
             {localizedEvent?.address || event.address}
           </p>
         </div>
+        {onDelete && (
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+            }}
+            className="flex-shrink-0 p-2 rounded-full hover:bg-red-50 text-muted-foreground/40 hover:text-red-500 transition-colors"
+            title={t('deletePlace')}
+          >
+            <Trash2 className="h-4 w-4" />
+          </motion.button>
+        )}
       </div>
     </Card>
   );

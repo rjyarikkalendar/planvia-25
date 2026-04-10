@@ -138,21 +138,30 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       let googlePlaceId = place.google_place_id;
 
-      // Helper: search Google Places by name + context
-      const searchGooglePlaceId = async (): Promise<string | null> => {
-        let searchQuery = place.name;
-        if (cityContext) {
-          searchQuery = `${place.name}, ${cityContext}`;
-        } else if (place.address) {
-          searchQuery = `${place.name} ${place.address}`;
-        }
-        console.log(`[enrich-places] Searching Google Places for: "${searchQuery}"`);
-
-        const findPlaceUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(searchQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+      // Helper: search Google Places by query
+      const searchGoogleByQuery = async (query: string): Promise<string | null> => {
+        console.log(`[enrich-places] Searching Google Places for: "${query}"`);
+        const findPlaceUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
         const searchRes = await fetch(findPlaceUrl);
         const searchData = await searchRes.json();
-
         return searchData.candidates?.[0]?.place_id || null;
+      };
+
+      // Search with city context, then fallback to name only
+      const searchGooglePlaceId = async (): Promise<string | null> => {
+        // Try with city context first
+        if (cityContext) {
+          const result = await searchGoogleByQuery(`${place.name}, ${cityContext}`);
+          if (result) return result;
+          console.log(`[enrich-places] Not found with city context, trying name only...`);
+        }
+        // Try with address context
+        if (place.address) {
+          const result = await searchGoogleByQuery(`${place.name} ${place.address}`);
+          if (result) return result;
+        }
+        // Fallback: name only
+        return await searchGoogleByQuery(place.name);
       };
 
       // If we don't have google_place_id, search for it

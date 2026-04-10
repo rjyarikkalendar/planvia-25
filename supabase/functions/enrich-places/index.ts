@@ -69,8 +69,9 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         continue;
       }
 
-      if (place.google_place_id) {
-        console.log(`[enrich-places] Place "${place.name}" already enriched, skipping`);
+      // Skip if already fully enriched (has google_place_id AND photos)
+      if (place.google_place_id && place.photos && place.photos.length > 0) {
+        console.log(`[enrich-places] Place "${place.name}" already fully enriched, skipping`);
         results.push({ placeId, name: place.name, status: "skipped" });
         continue;
       }

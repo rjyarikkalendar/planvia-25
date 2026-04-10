@@ -483,7 +483,7 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
 
   const isAuthenticated = !!userId;
   const access = isAuthenticated ? "PERSON" : "TEMPORARY";
-  const expiresAt = isAuthenticated ? null : new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+  const expiresAt = isAuthenticated ? null : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
   const planName = tripPlanData.title || tripPlanData.multilingual?.en?.title || tripPlanData.multilingual?.ru?.title || 'AI Generated Trip Plan';
   const planDescription = tripPlanData.description || tripPlanData.multilingual?.en?.description || tripPlanData.multilingual?.ru?.description || '';

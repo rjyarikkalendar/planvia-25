@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useLocation } from "react-router-dom";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
+import { ChevronUp, ChevronDown, LogIn, AlertTriangle } from "lucide-react";
 import RouteMap from "@/components/RouteMap";
 import RouteDetailsPanel from "@/components/RouteDetailsPanel";
 import { useTripPlan } from "@/hooks/useTripPlan";
@@ -8,6 +8,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import Header from "@/components/Header";
 import { useLanguage } from "@/i18n";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 180px)'];
@@ -15,6 +17,7 @@ const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 180px)'];
 const RouteView = () => {
   const { tripId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const stateId = location.state?.tripId;
   const currentTripId = tripId || stateId || DEMO_TRIP_ID;
 
@@ -22,9 +25,23 @@ const RouteView = () => {
   const [routeInfo, setRouteInfo] = useState<Array<{ distance: string; duration: string }>>([]);
   const [sheetHeightIndex, setSheetHeightIndex] = useState(0);
   const [showSheet, setShowSheet] = useState(true);
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const { data: tripPlan, isLoading } = useTripPlan(currentTripId);
   const isMobile = useIsMobile();
-  const { t, localizeContent } = useLanguage();
+  const { t, language, localizeContent } = useLanguage();
+  const isRu = language === "ru";
+
+  // Check if plan is TEMPORARY and user is not logged in
+  useEffect(() => {
+    if (!tripPlan) return;
+    if (tripPlan.access === "TEMPORARY") {
+      supabase.auth.getUser().then(({ data: { user } }) => {
+        if (!user) {
+          setShowAuthPrompt(true);
+        }
+      });
+    }
+  }, [tripPlan]);
 
   const localizedTripPlan = useMemo(() => localizeContent(tripPlan), [tripPlan, localizeContent]);
 
@@ -56,10 +73,38 @@ const RouteView = () => {
     }
   }, [days, selectedDay]);
 
+  const authPromptDialog = (
+    <Dialog open={showAuthPrompt} onOpenChange={setShowAuthPrompt}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-amber-500" />
+            {isRu ? "Сохраните свой план" : "Save Your Plan"}
+          </DialogTitle>
+          <DialogDescription>
+            {isRu
+              ? "Этот план будет автоматически удалён через 7 дней. Войдите в аккаунт, чтобы сохранить его навсегда."
+              : "This plan will be automatically deleted in 7 days. Sign in to save it permanently."}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="flex-col sm:flex-row gap-2">
+          <Button variant="outline" onClick={() => setShowAuthPrompt(false)}>
+            {isRu ? "Позже" : "Later"}
+          </Button>
+          <Button onClick={() => navigate("/auth")}>
+            <LogIn className="h-4 w-4 mr-2" />
+            {isRu ? "Войти" : "Sign In"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
   // Desktop layout: side panel + map
   if (!isMobile) {
     return (
       <div className="h-screen flex flex-col">
+        {authPromptDialog}
         <div className="sticky top-0 z-[2000]">
           <Header
             title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}
@@ -96,6 +141,7 @@ const RouteView = () => {
   // Mobile layout: bottom sheet over map
   return (
     <div className="h-screen flex flex-col">
+      {authPromptDialog}
       <div className="sticky top-0 z-[2000]">
         <Header
           title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}

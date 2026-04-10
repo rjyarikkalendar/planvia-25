@@ -1,0 +1,1 @@
+ALTER TABLE public.places DROP CONSTRAINT IF EXISTS places_name_key;

@@ -222,7 +222,7 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
       };
 
       for (const lang of ["ru", "es"]) {
-        const langUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceIdFinal}&fields=name,formatted_address,editorial_summary&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
+        const langUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=name,formatted_address,editorial_summary&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
         const langRes = await fetch(langUrl);
         const langData = await langRes.json();
         if (langData.status === "OK" && langData.result) {
@@ -239,7 +239,7 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       // Update place with enriched data
       const updateData: any = {
-        google_place_id: googlePlaceIdFinal,
+        google_place_id: googlePlaceId,
         latitude: gPlace.geometry?.location?.lat || place.latitude,
         longitude: gPlace.geometry?.location?.lng || place.longitude,
         phone: gPlace.formatted_phone_number || place.phone,

@@ -139,7 +139,10 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
       return dest.continentId || '';
     });
     
-    onDestinationChange(destinationStrings);
+    const lastLocation = updatedDestinations.length > 0 
+      ? updatedDestinations[updatedDestinations.length - 1].location 
+      : undefined;
+    onDestinationChange(destinationStrings, lastLocation);
   };
 
   const handleContinentChange = (continentId: string) => {

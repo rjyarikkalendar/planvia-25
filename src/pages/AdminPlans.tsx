@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, Languages, MapPin, Trash2, ToggleLeft } from "lucide-react";
+import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, Languages, MapPin, Trash2, ToggleLeft, ImageOff, AlertTriangle } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import MainNav from "@/components/MainNav";
 
@@ -48,6 +48,7 @@ const AdminPlans = () => {
   const [settingCover, setSettingCover] = useState<string | null>(null);
   const [deletingPlan, setDeletingPlan] = useState<string | null>(null);
   const [togglingAccess, setTogglingAccess] = useState<string | null>(null);
+  const [fixingImages, setFixingImages] = useState(false);
 
   useEffect(() => {
     fetchPlans();
@@ -298,18 +299,42 @@ const AdminPlans = () => {
     }
   };
 
+  const fixAllBrokenImages = async () => {
+    setFixingImages(true);
+    try {
+      const res = await adminAction({ action: "fix_all_images", limit: 20 });
+      const { totalWithExternalPhotos, fixed, processed } = res;
+      toast.success(`Исправлено ${fixed}/${processed} мест. Всего с внешними фото: ${totalWithExternalPhotos}`);
+      // Refresh data
+      await fetchPlans();
+      setPlanPlaces({});
+    } catch (err: any) {
+      toast.error("Ошибка: " + err.message);
+    } finally {
+      setFixingImages(false);
+    }
+  };
+
   const filteredPlans = plans.filter(p =>
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     p.id.includes(searchQuery)
   );
 
+  const STORAGE_HOST = "nuhiqahpbaqblcraazwn.supabase.co/storage";
+
+  const isStorageUrl = (url: string) =>
+    url.includes(STORAGE_HOST) || url.includes("supabase.co/storage");
+
   const getPlaceStatus = (place: PlaceRow) => {
     const hasGoogleId = !!place.google_place_id;
     const hasPhotos = place.photos && place.photos.length > 0;
+    const allPhotosInStorage = hasPhotos && place.photos!.every(isStorageUrl);
+    const hasExternalPhotos = hasPhotos && !allPhotosInStorage;
     const langs = place.multilingual ? Object.keys(place.multilingual) : [];
     const hasMultilingual = langs.length >= 2;
 
-    if (hasGoogleId && hasPhotos && hasMultilingual) return "complete";
+    if (hasGoogleId && allPhotosInStorage && hasMultilingual) return "complete";
+    if (hasExternalPhotos) return "broken_images";
     if (hasGoogleId) return "partial";
     return "missing";
   };
@@ -317,8 +342,17 @@ const AdminPlans = () => {
   const getStatusDetails = (place: PlaceRow) => {
     const details: string[] = [];
     if (!place.google_place_id) details.push("нет Google ID");
-    if (!place.photos || place.photos.length === 0) details.push("нет фото");
-    else details.push(`${place.photos.length} фото`);
+
+    if (!place.photos || place.photos.length === 0) {
+      details.push("нет фото");
+    } else {
+      const externalCount = place.photos.filter(u => !isStorageUrl(u)).length;
+      if (externalCount > 0) {
+        details.push(`⚠️ ${externalCount} внешн. фото`);
+      } else {
+        details.push(`${place.photos.length} фото`);
+      }
+    }
 
     const langs = place.multilingual ? Object.keys(place.multilingual) : [];
     if (langs.length === 0) details.push("нет переводов");
@@ -330,6 +364,7 @@ const AdminPlans = () => {
   const statusBadge = (status: string) => {
     switch (status) {
       case "complete": return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">✓ Полный</Badge>;
+      case "broken_images": return <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400"><AlertTriangle className="h-3 w-3 mr-1" />Внешние фото</Badge>;
       case "partial": return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">⚠ Частичный</Badge>;
       default: return <Badge className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400">✗ Не обогащён</Badge>;
     }
@@ -350,8 +385,8 @@ const AdminPlans = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex gap-2">
-              <div className="relative flex-1">
+            <div className="flex gap-2 flex-wrap">
+              <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Поиск по названию или ID..."
@@ -362,6 +397,19 @@ const AdminPlans = () => {
               </div>
               <Button variant="outline" onClick={fetchPlans}>
                 <RefreshCw className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                onClick={fixAllBrokenImages}
+                disabled={fixingImages}
+                title="Пакетно исправить внешние ссылки на фото (по 20 мест)"
+              >
+                {fixingImages ? (
+                  <RefreshCw className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <ImageOff className="h-4 w-4 mr-1" />
+                )}
+                Fix фото
               </Button>
             </div>
 

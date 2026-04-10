@@ -69,38 +69,59 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         continue;
       }
 
-      // Skip if already fully enriched (has google_place_id AND photos)
-      if (place.google_place_id && place.photos && place.photos.length > 0) {
+      // Check if photos are from our storage
+      const storageHost = SUPABASE_URL!;
+      const hasStoragePhotos = place.photos && place.photos.length > 0 &&
+        place.photos.every((url: string) => url.includes(storageHost) || url.includes("supabase.co/storage"));
+      const hasMultilingual = place.multilingual && Object.keys(place.multilingual).length >= 2;
+
+      // Skip only if fully enriched with storage photos
+      if (place.google_place_id && hasStoragePhotos && hasMultilingual) {
         console.log(`[enrich-places] Place "${place.name}" already fully enriched, skipping`);
         results.push({ placeId, name: place.name, status: "skipped" });
         continue;
       }
 
-      // Search Google Places by name
-      const searchQuery = `${place.name} ${place.address || ""}`.trim();
-      console.log(`[enrich-places] Searching Google Places for: "${searchQuery}"`);
-
-      const findPlaceUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(searchQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
-      const searchRes = await fetch(findPlaceUrl);
-      const searchData = await searchRes.json();
-
-      if (!searchData.candidates?.[0]?.place_id) {
-        console.warn(`[enrich-places] No Google result for "${searchQuery}"`);
-        results.push({ placeId, name: place.name, status: "not_found" });
-        continue;
+      // If we have google_place_id but photos are external, skip search and go straight to details
+      const needsPhotoFix = place.photos && place.photos.length > 0 && !hasStoragePhotos;
+      if (needsPhotoFix) {
+        console.log(`[enrich-places] Place "${place.name}" has external photo URLs, will re-fetch from Google`);
       }
 
-      const googlePlaceId = searchData.candidates[0].place_id;
+      let googlePlaceId = place.google_place_id;
+
+      // If we already have google_place_id, skip the search step
+      if (!googlePlaceId) {
+        // Search Google Places by name
+        const searchQuery = `${place.name} ${place.address || ""}`.trim();
+        console.log(`[enrich-places] Searching Google Places for: "${searchQuery}"`);
+
+        const findPlaceUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(searchQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+        const searchRes = await fetch(findPlaceUrl);
+        const searchData = await searchRes.json();
+
+        if (!searchData.candidates?.[0]?.place_id) {
+          console.warn(`[enrich-places] No Google result for "${searchQuery}"`);
+          results.push({ placeId, name: place.name, status: "not_found" });
+          continue;
+        }
+
+        googlePlaceId = searchData.candidates[0].place_id;
+      } else {
+        console.log(`[enrich-places] Using existing google_place_id: ${googlePlaceId} for "${place.name}"`);
+      }
+
+      const googlePlaceIdFinal = googlePlaceId!;
       // Check if another place already has this google_place_id (duplicate detection)
       const { data: existingWithGpid } = await supabase
         .from("places")
         .select("id, name, photos")
-        .eq("google_place_id", googlePlaceId)
+        .eq("google_place_id", googlePlaceIdFinal)
         .neq("id", placeId)
         .maybeSingle();
 
       if (existingWithGpid) {
-        console.log(`[enrich-places] google_place_id ${googlePlaceId} already belongs to "${existingWithGpid.name}". Repointing trip_plan_places...`);
+        console.log(`[enrich-places] google_place_id ${googlePlaceIdFinal} already belongs to "${existingWithGpid.name}". Repointing trip_plan_places...`);
         await supabase
           .from("trip_plan_places")
           .update({ place_id: existingWithGpid.id })
@@ -111,16 +132,16 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         continue;
       }
 
-      console.log(`[enrich-places] Found google_place_id: ${googlePlaceId} for "${place.name}"`);
+      console.log(`[enrich-places] Processing google_place_id: ${googlePlaceIdFinal} for "${place.name}"`);
 
       // Get full place details
       const detailsFields = "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary";
-      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${detailsFields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
+      const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceIdFinal}&fields=${detailsFields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
       const detailsRes = await fetch(detailsUrl);
       const detailsData = await detailsRes.json();
 
       if (detailsData.status !== "OK" || !detailsData.result) {
-        console.warn(`[enrich-places] Details failed for ${googlePlaceId}: ${detailsData.status}`);
+        console.warn(`[enrich-places] Details failed for ${googlePlaceIdFinal}: ${detailsData.status}`);
         results.push({ placeId, name: place.name, status: "details_failed" });
         continue;
       }
@@ -136,7 +157,7 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
       };
 
       for (const lang of ["ru", "es"]) {
-        const langUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=name,formatted_address,editorial_summary&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
+        const langUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceIdFinal}&fields=name,formatted_address,editorial_summary&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
         const langRes = await fetch(langUrl);
         const langData = await langRes.json();
         if (langData.status === "OK" && langData.result) {
@@ -153,7 +174,7 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       // Update place with enriched data
       const updateData: any = {
-        google_place_id: googlePlaceId,
+        google_place_id: googlePlaceIdFinal,
         latitude: gPlace.geometry?.location?.lat || place.latitude,
         longitude: gPlace.geometry?.location?.lng || place.longitude,
         phone: gPlace.formatted_phone_number || place.phone,

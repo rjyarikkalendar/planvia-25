@@ -546,23 +546,34 @@ async function generateAIImage(
 
     const data = await response.json();
     
-    // Try different response formats
+    // Log the full response structure for debugging
+    const msg = data.choices?.[0]?.message || {};
+    console.log(`[enrich-places] AI response message keys: ${JSON.stringify(Object.keys(msg))}`);
+    
     let imageBytes: Uint8Array | null = null;
     
-    // Format 1: images array with base64
-    const images = data.choices?.[0]?.message?.images;
+    // Format 1: images array with base64 strings or objects
+    const images = msg.images;
     if (images && images.length > 0) {
-      let b64 = images[0];
-      // Strip data URL prefix if present
-      if (b64.includes(",")) b64 = b64.split(",").pop();
-      try {
-        const binaryString = atob(b64);
-        imageBytes = new Uint8Array(binaryString.length);
-        for (let i = 0; i < binaryString.length; i++) {
-          imageBytes[i] = binaryString.charCodeAt(i);
+      let b64: string | null = null;
+      const img = images[0];
+      if (typeof img === "string") {
+        b64 = img.includes(",") ? img.split(",").pop()! : img;
+      } else if (typeof img === "object" && img !== null) {
+        // Could be { data: "base64...", mime_type: "..." } or { url: "data:..." }
+        console.log(`[enrich-places] images[0] is object with keys: ${JSON.stringify(Object.keys(img))}`);
+        b64 = img.data || img.b64_json || (img.url?.includes(",") ? img.url.split(",").pop() : null);
+      }
+      if (b64) {
+        try {
+          const binaryString = atob(b64);
+          imageBytes = new Uint8Array(binaryString.length);
+          for (let i = 0; i < binaryString.length; i++) {
+            imageBytes[i] = binaryString.charCodeAt(i);
+          }
+        } catch (e) {
+          console.warn(`[enrich-places] Base64 decode failed: ${e}`);
         }
-      } catch (e) {
-        console.warn(`[enrich-places] Base64 decode failed for images[0] (len=${images[0].length}): ${e}`);
       }
     }
     

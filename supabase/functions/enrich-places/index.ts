@@ -490,9 +490,7 @@ async function generatePhotoWithAI(
     }
 
     if (!imageBase64) {
-      // Log full message structure for debugging
-      const msgStr = JSON.stringify(message).substring(0, 500);
-      console.warn(`[enrich-places] AI image: no image data found. Message: ${msgStr}`);
+      console.warn(`[enrich-places] AI image: no image data found for "${placeName}"`);
       return null;
     }
 

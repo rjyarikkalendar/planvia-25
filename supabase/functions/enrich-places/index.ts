@@ -522,36 +522,37 @@ async function generateAIImage(
 
   try {
     const location = cityContext ? `${placeName}, ${cityContext}` : placeName;
-    const prompt = `Generate a realistic photograph of "${location}". Show the exterior/general view of this place as it would appear in real life. Photorealistic style, daytime, good lighting.`;
-
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    
+    // Use OpenAI DALL-E 3 via Lovable AI Gateway
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash-preview-04-17",
-        messages: [{ role: "user", content: prompt }],
+        model: "dall-e-3",
+        prompt: `Realistic photograph of "${location}". Show the exterior/general view of this place as it would appear in real life. Photorealistic, daytime, good lighting, travel photography style.`,
+        n: 1,
+        size: "1024x1024",
+        response_format: "b64_json",
       }),
     });
 
     if (!response.ok) {
-      console.warn(`[enrich-places] AI image generation failed: ${response.status}`);
+      const errText = await response.text();
+      console.warn(`[enrich-places] DALL-E generation failed: ${response.status} - ${errText.substring(0, 300)}`);
       return null;
     }
 
     const data = await response.json();
-    const images = data.choices?.[0]?.message?.images;
-
-    if (!images || images.length === 0) {
-      console.warn(`[enrich-places] AI returned no images for "${placeName}"`);
+    const b64 = data.data?.[0]?.b64_json;
+    if (!b64) {
+      console.warn(`[enrich-places] DALL-E returned no image data`);
       return null;
     }
 
-    // Decode base64 image
-    const base64Data = images[0];
-    const binaryString = atob(base64Data);
+    const binaryString = atob(b64);
     const bytes = new Uint8Array(binaryString.length);
     for (let i = 0; i < binaryString.length; i++) {
       bytes[i] = binaryString.charCodeAt(i);

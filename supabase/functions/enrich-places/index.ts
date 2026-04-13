@@ -412,7 +412,7 @@ async function downloadPhotosToStorage(
   return photoUrls;
 }
 
-// ── Fallback: search real photos from Wikimedia Commons API ──────────
+// ── Fallback: search real photos, then AI-generate as last resort ──────────
 async function generatePhotoWithAI(
   supabase: any,
   placeName: string,
@@ -420,71 +420,71 @@ async function generatePhotoWithAI(
   storagePath: string,
   storageBaseUrl: string
 ): Promise<string | null> {
-  try {
-    const query = cityContext ? `${placeName} ${cityContext}` : placeName;
-    console.log(`[enrich-places] Searching Wikimedia Commons for "${query}"...`);
+  // Strategy 1: Wikimedia Commons with multiple search queries
+  const queries = [
+    cityContext ? `${placeName} ${cityContext}` : placeName,
+    placeName,
+    // Try just the main keyword (first 2-3 words)
+    placeName.split(/\s+/).slice(0, 3).join(" ") + (cityContext ? ` ${cityContext}` : ""),
+  ];
+  // Deduplicate
+  const uniqueQueries = [...new Set(queries)];
 
-    // Step 1: Search Wikimedia Commons for images
+  for (const query of uniqueQueries) {
+    const result = await searchWikimediaCommons(supabase, query, storagePath, storageBaseUrl, placeName);
+    if (result) return result;
+  }
+
+  // Strategy 2: AI image generation as absolute last resort
+  console.log(`[enrich-places] No real photos found for "${placeName}", generating AI image...`);
+  return await generateAIImage(supabase, placeName, cityContext, storagePath, storageBaseUrl);
+}
+
+async function searchWikimediaCommons(
+  supabase: any,
+  query: string,
+  storagePath: string,
+  storageBaseUrl: string,
+  placeName: string
+): Promise<string | null> {
+  try {
+    console.log(`[enrich-places] Searching Wikimedia Commons for "${query}"...`);
     const searchUrl = `https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srnamespace=6&srlimit=10&format=json&origin=*`;
     const searchRes = await fetch(searchUrl);
-    if (!searchRes.ok) {
-      console.warn(`[enrich-places] Wikimedia search failed: ${searchRes.status}`);
-      return null;
-    }
+    if (!searchRes.ok) return null;
+
     const searchData = await searchRes.json();
     const results = searchData.query?.search || [];
+    if (results.length === 0) return null;
 
-    if (results.length === 0) {
-      console.warn(`[enrich-places] No Wikimedia results for "${query}"`);
-      return null;
-    }
-
-    // Step 2: Get image URLs from search results
     const titles = results
       .map((r: any) => r.title)
       .filter((t: string) => /\.(jpg|jpeg|png|webp)$/i.test(t))
       .slice(0, 5);
-
-    if (titles.length === 0) {
-      console.warn(`[enrich-places] No image files found in Wikimedia results for "${query}"`);
-      return null;
-    }
+    if (titles.length === 0) return null;
 
     const infoUrl = `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles.join("|"))}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=800&format=json&origin=*`;
     const infoRes = await fetch(infoUrl);
-    if (!infoRes.ok) {
-      console.warn(`[enrich-places] Wikimedia imageinfo failed: ${infoRes.status}`);
-      return null;
-    }
+    if (!infoRes.ok) return null;
+
     const infoData = await infoRes.json();
     const pages = Object.values(infoData.query?.pages || {}) as any[];
 
-    // Step 3: Try to download and upload the best image
     for (const page of pages) {
       const imgInfo = page.imageinfo?.[0];
       if (!imgInfo) continue;
-
-      // Use thumbnail URL (800px) for reasonable size, fallback to full URL
       const imgUrl = imgInfo.thumburl || imgInfo.url;
       const mime = imgInfo.mime || "image/jpeg";
       if (!mime.startsWith("image/")) continue;
 
       try {
-        console.log(`[enrich-places] Trying Wikimedia image: ${page.title}...`);
         const imgRes = await fetch(imgUrl, {
           headers: { "User-Agent": "PlanVia TravelBot/1.0 (https://planvia.com)" },
         });
-
-        if (!imgRes.ok) {
-          console.log(`[enrich-places] Wikimedia image returned ${imgRes.status}, skipping`);
-          continue;
-        }
+        if (!imgRes.ok) continue;
 
         const blob = await imgRes.blob();
-        if (blob.size < 5000) {
-          console.log(`[enrich-places] Wikimedia image too small (${blob.size} bytes), skipping`);
-          continue;
-        }
+        if (blob.size < 5000) continue;
 
         const buffer = new Uint8Array(await blob.arrayBuffer());
         const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
@@ -493,25 +493,85 @@ async function generatePhotoWithAI(
         const { error: uploadError } = await supabase.storage
           .from("images")
           .upload(fileName, buffer, { contentType: mime, upsert: true });
-
-        if (uploadError) {
-          console.warn(`[enrich-places] Upload failed: ${uploadError.message}`);
-          continue;
-        }
+        if (uploadError) continue;
 
         const finalUrl = `${storageBaseUrl}/${fileName}`;
-        console.log(`[enrich-places] ✅ Downloaded Wikimedia photo for "${placeName}": ${fileName}`);
+        console.log(`[enrich-places] ✅ Wikimedia photo for "${placeName}": ${fileName}`);
         return finalUrl;
-      } catch (err) {
-        console.log(`[enrich-places] Wikimedia fetch error: ${err}`);
+      } catch {
         continue;
       }
     }
-
-    console.warn(`[enrich-places] All Wikimedia images failed for "${placeName}"`);
     return null;
+  } catch {
+    return null;
+  }
+}
+
+async function generateAIImage(
+  supabase: any,
+  placeName: string,
+  cityContext: string,
+  storagePath: string,
+  storageBaseUrl: string
+): Promise<string | null> {
+  if (!LOVABLE_API_KEY) {
+    console.warn("[enrich-places] LOVABLE_API_KEY not set, cannot generate AI image");
+    return null;
+  }
+
+  try {
+    const location = cityContext ? `${placeName}, ${cityContext}` : placeName;
+    const prompt = `Generate a realistic photograph of "${location}". Show the exterior/general view of this place as it would appear in real life. Photorealistic style, daytime, good lighting.`;
+
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash-preview-05-20",
+        messages: [{ role: "user", content: prompt }],
+      }),
+    });
+
+    if (!response.ok) {
+      console.warn(`[enrich-places] AI image generation failed: ${response.status}`);
+      return null;
+    }
+
+    const data = await response.json();
+    const images = data.choices?.[0]?.message?.images;
+
+    if (!images || images.length === 0) {
+      console.warn(`[enrich-places] AI returned no images for "${placeName}"`);
+      return null;
+    }
+
+    // Decode base64 image
+    const base64Data = images[0];
+    const binaryString = atob(base64Data);
+    const bytes = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) {
+      bytes[i] = binaryString.charCodeAt(i);
+    }
+
+    const fileName = `${storagePath}.jpg`;
+    const { error: uploadError } = await supabase.storage
+      .from("images")
+      .upload(fileName, bytes, { contentType: "image/jpeg", upsert: true });
+
+    if (uploadError) {
+      console.warn(`[enrich-places] AI image upload failed: ${uploadError.message}`);
+      return null;
+    }
+
+    const finalUrl = `${storageBaseUrl}/${fileName}`;
+    console.log(`[enrich-places] ✅ AI-generated photo for "${placeName}": ${fileName}`);
+    return finalUrl;
   } catch (err) {
-    console.error("[enrich-places] Wikimedia photo search error:", err);
+    console.error("[enrich-places] AI image generation error:", err);
     return null;
   }
 }

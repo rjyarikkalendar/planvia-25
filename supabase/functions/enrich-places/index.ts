@@ -412,106 +412,105 @@ async function downloadPhotosToStorage(
   return photoUrls;
 }
 
-// ── AI fallback: find a valid photo URL via AI ────────────────
-async function fetchPhotoUrlFromAI(placeName: string, cityContext: string): Promise<string | null> {
+// ── AI fallback: generate image using AI image model ──────────
+async function generatePhotoWithAI(
+  supabase: any,
+  placeName: string,
+  cityContext: string,
+  storagePath: string,
+  storageBaseUrl: string
+): Promise<string | null> {
   if (!LOVABLE_API_KEY) {
-    console.warn("[enrich-places] LOVABLE_API_KEY not configured, skipping AI photo fallback");
+    console.warn("[enrich-places] LOVABLE_API_KEY not configured, skipping AI image generation");
     return null;
   }
 
   try {
     const query = cityContext ? `${placeName}, ${cityContext}` : placeName;
+    const prompt = `Generate a realistic photograph of the general view of this place: "${query}". Show the most recognizable and iconic view of this location. Photorealistic style, natural lighting, wide angle.`;
 
-    const prompts = [
-      `Find a real, existing, publicly accessible image URL of "${query}". It must be a direct link to a .jpg or .png image file that returns HTTP 200. Return ONLY the URL, nothing else.`,
-      `Give me a direct URL to a photo of the landmark/place "${query}" from a public source like Wikimedia Commons, Unsplash, or Flickr. Return ONLY the raw URL ending in .jpg or .png.`,
-    ];
+    console.log(`[enrich-places] Generating AI image for "${query}"...`);
 
-    for (const prompt of prompts) {
-      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
-          messages: [
-            { role: "system", content: "You are a helpful assistant. Return ONLY a direct image URL, nothing else. No markdown, no explanation. The URL must be publicly accessible and return an actual image." },
-            { role: "user", content: prompt },
-          ],
-        }),
-      });
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash-image",
+        messages: [
+          { role: "user", content: prompt },
+        ],
+      }),
+    });
 
-      if (!response.ok) {
-        console.warn(`[enrich-places] AI request failed: ${response.status}`);
-        continue;
+    if (!response.ok) {
+      const errText = await response.text();
+      console.warn(`[enrich-places] AI image generation failed: ${response.status} - ${errText.substring(0, 200)}`);
+      return null;
+    }
+
+    const data = await response.json();
+    
+    // The image model returns base64 image data in the response
+    const parts = data.choices?.[0]?.message?.content;
+    
+    // Check for inline_data (base64 image) in the response
+    let imageBase64: string | null = null;
+    let mimeType = "image/png";
+
+    if (typeof parts === "string") {
+      // Sometimes the response is a base64 string directly
+      // Check if it looks like base64 data
+      const base64Match = parts.match(/data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)/);
+      if (base64Match) {
+        mimeType = `image/${base64Match[1]}`;
+        imageBase64 = base64Match[2];
       }
+    }
 
-      const data = await response.json();
-      const content = data.choices?.[0]?.message?.content?.trim();
-      if (!content) continue;
-
-      const urlMatch = content.match(/https?:\/\/[^\s"'<>]+\.(jpg|jpeg|png|webp)[^\s"'<>]*/i);
-      const url = urlMatch ? urlMatch[0] : (content.startsWith("http") ? content.split(/\s/)[0] : null);
-
-      if (url) {
-        // Verify the URL actually works
-        try {
-          const checkRes = await fetch(url, { method: "HEAD" });
-          if (checkRes.ok) {
-            console.log(`[enrich-places] AI found valid photo URL for "${placeName}": ${url}`);
-            return url;
-          }
-          console.warn(`[enrich-places] AI URL returned ${checkRes.status}, trying next prompt...`);
-        } catch {
-          console.warn(`[enrich-places] AI URL fetch failed, trying next prompt...`);
+    // Check for multipart response with image data
+    if (!imageBase64 && data.choices?.[0]?.message?.parts) {
+      for (const part of data.choices[0].message.parts) {
+        if (part.inline_data?.data) {
+          imageBase64 = part.inline_data.data;
+          mimeType = part.inline_data.mime_type || "image/png";
+          break;
         }
       }
     }
 
-    console.warn(`[enrich-places] AI could not find a valid photo URL for "${placeName}"`);
-    return null;
-  } catch (err) {
-    console.error("[enrich-places] AI photo fallback error:", err);
-    return null;
-  }
-}
-
-// ── Download external URL photo to storage ────────────────────
-async function downloadExternalPhotoToStorage(
-  supabase: any,
-  url: string,
-  storagePath: string,
-  storageBaseUrl: string
-): Promise<string | null> {
-  try {
-    const photoRes = await fetch(url);
-    if (!photoRes.ok) {
-      console.warn(`[enrich-places] Failed to download AI photo: ${photoRes.status}`);
+    if (!imageBase64) {
+      console.warn(`[enrich-places] AI image response didn't contain image data. Response keys: ${JSON.stringify(Object.keys(data))}`);
+      console.warn(`[enrich-places] Message content type: ${typeof parts}, first 200 chars: ${String(parts).substring(0, 200)}`);
       return null;
     }
 
-    const contentType = photoRes.headers.get("content-type") || "image/jpeg";
-    const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
-    const blob = await photoRes.blob();
-    const buffer = new Uint8Array(await blob.arrayBuffer());
+    // Decode base64 and upload to storage
+    const binaryStr = atob(imageBase64);
+    const bytes = new Uint8Array(binaryStr.length);
+    for (let i = 0; i < binaryStr.length; i++) {
+      bytes[i] = binaryStr.charCodeAt(i);
+    }
 
+    const ext = mimeType.includes("png") ? "png" : mimeType.includes("webp") ? "webp" : "jpg";
     const fileName = `${storagePath}.${ext}`;
+
     const { error: uploadError } = await supabase.storage
       .from("images")
-      .upload(fileName, buffer, { contentType, upsert: true });
+      .upload(fileName, bytes, { contentType: mimeType, upsert: true });
 
     if (uploadError) {
-      console.warn(`[enrich-places] Upload AI photo failed: ${uploadError.message}`);
+      console.warn(`[enrich-places] Upload AI generated image failed: ${uploadError.message}`);
       return null;
     }
 
     const finalUrl = `${storageBaseUrl}/${fileName}`;
-    console.log(`[enrich-places] Uploaded AI photo: ${fileName}`);
+    console.log(`[enrich-places] ✅ Uploaded AI generated image: ${fileName}`);
     return finalUrl;
   } catch (err) {
-    console.error("[enrich-places] Download external photo error:", err);
+    console.error("[enrich-places] AI image generation error:", err);
     return null;
   }
 }

@@ -415,7 +415,7 @@ async function downloadPhotosToStorage(
   return photoUrls;
 }
 
-// ── AI fallback: ask LLM for a photo URL ──────────────────────
+// ── AI fallback: find a valid photo URL via AI ────────────────
 async function fetchPhotoUrlFromAI(placeName: string, cityContext: string): Promise<string | null> {
   if (!LOVABLE_API_KEY) {
     console.warn("[enrich-places] LOVABLE_API_KEY not configured, skipping AI photo fallback");
@@ -424,43 +424,56 @@ async function fetchPhotoUrlFromAI(placeName: string, cityContext: string): Prom
 
   try {
     const query = cityContext ? `${placeName}, ${cityContext}` : placeName;
-    const prompt = `Найди изображение общего вида этого места "${query}". В ответ отдай ТОЛЬКО прямой URL на изображение в формате jpg или png. Никакого другого текста, только URL.`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: "You are a helpful assistant. Return ONLY a direct image URL, nothing else. No markdown, no explanation." },
-          { role: "user", content: prompt },
-        ],
-      }),
-    });
+    const prompts = [
+      `Find a real, existing, publicly accessible image URL of "${query}". It must be a direct link to a .jpg or .png image file that returns HTTP 200. Return ONLY the URL, nothing else.`,
+      `Give me a direct URL to a photo of the landmark/place "${query}" from a public source like Wikimedia Commons, Unsplash, or Flickr. Return ONLY the raw URL ending in .jpg or .png.`,
+    ];
 
-    if (!response.ok) {
-      console.warn(`[enrich-places] AI request failed: ${response.status}`);
-      return null;
+    for (const prompt of prompts) {
+      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: "You are a helpful assistant. Return ONLY a direct image URL, nothing else. No markdown, no explanation. The URL must be publicly accessible and return an actual image." },
+            { role: "user", content: prompt },
+          ],
+        }),
+      });
+
+      if (!response.ok) {
+        console.warn(`[enrich-places] AI request failed: ${response.status}`);
+        continue;
+      }
+
+      const data = await response.json();
+      const content = data.choices?.[0]?.message?.content?.trim();
+      if (!content) continue;
+
+      const urlMatch = content.match(/https?:\/\/[^\s"'<>]+\.(jpg|jpeg|png|webp)[^\s"'<>]*/i);
+      const url = urlMatch ? urlMatch[0] : (content.startsWith("http") ? content.split(/\s/)[0] : null);
+
+      if (url) {
+        // Verify the URL actually works
+        try {
+          const checkRes = await fetch(url, { method: "HEAD" });
+          if (checkRes.ok) {
+            console.log(`[enrich-places] AI found valid photo URL for "${placeName}": ${url}`);
+            return url;
+          }
+          console.warn(`[enrich-places] AI URL returned ${checkRes.status}, trying next prompt...`);
+        } catch {
+          console.warn(`[enrich-places] AI URL fetch failed, trying next prompt...`);
+        }
+      }
     }
 
-    const data = await response.json();
-    const content = data.choices?.[0]?.message?.content?.trim();
-    
-    if (!content) return null;
-
-    // Extract URL from response (may contain markdown or extra text)
-    const urlMatch = content.match(/https?:\/\/[^\s"'<>]+\.(jpg|jpeg|png|webp)[^\s"'<>]*/i);
-    const url = urlMatch ? urlMatch[0] : (content.startsWith("http") ? content.split(/\s/)[0] : null);
-
-    if (url) {
-      console.log(`[enrich-places] AI suggested photo URL for "${placeName}": ${url}`);
-      return url;
-    }
-
-    console.warn(`[enrich-places] AI response didn't contain a valid URL: "${content.substring(0, 100)}"`);
+    console.warn(`[enrich-places] AI could not find a valid photo URL for "${placeName}"`);
     return null;
   } catch (err) {
     console.error("[enrich-places] AI photo fallback error:", err);

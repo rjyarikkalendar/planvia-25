@@ -88,6 +88,9 @@ serve(async (req) => {
       try {
         await enrichPlacesInline(savedTripPlan.placeIds, savedTripPlan.tripPlanId);
         console.log("Enrichment completed successfully");
+
+        // Replace places that still have no photos after enrichment
+        await replacePlacesWithoutPhotos(savedTripPlan.tripPlanId, parsedContent, language);
       } catch (enrichErr) {
         console.warn("Enrichment failed (non-blocking):", enrichErr.message);
       }

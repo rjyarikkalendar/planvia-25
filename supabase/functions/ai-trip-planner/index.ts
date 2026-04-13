@@ -8,6 +8,7 @@ const DASHSCOPE_API_KEY = Deno.env.get("DASHSCOPE_API_KEY");
 const GOOGLE_PLACES_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 
 const MAX_PLACES_PER_DAY = 5;
 

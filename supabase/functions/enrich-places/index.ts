@@ -251,16 +251,13 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
       // Download and save photos to storage
       let photoUrls = await downloadPhotosToStorage(supabase, gPlace.photos?.slice(0, 3) || [], `places/${placeId}`, storageBaseUrl);
 
-      // AI fallback: if no photos from Google, ask AI for an image URL
+      // AI fallback: if no photos from Google, generate image via AI
       if (photoUrls.length === 0) {
-        console.log(`[enrich-places] No Google photos for "${place.name}", trying AI fallback...`);
-        const aiPhotoUrl = await fetchPhotoUrlFromAI(place.name, cityContext);
-        if (aiPhotoUrl) {
-          const savedUrl = await downloadExternalPhotoToStorage(supabase, aiPhotoUrl, `places/${placeId}/ai_1`, storageBaseUrl);
-          if (savedUrl) {
-            photoUrls = [savedUrl];
-            console.log(`[enrich-places] ✅ AI fallback photo saved for "${place.name}"`);
-          }
+        console.log(`[enrich-places] No Google photos for "${place.name}", trying AI image generation...`);
+        const generatedUrl = await generatePhotoWithAI(supabase, place.name, cityContext, `places/${placeId}/ai_1`, storageBaseUrl);
+        if (generatedUrl) {
+          photoUrls = [generatedUrl];
+          console.log(`[enrich-places] ✅ AI generated photo saved for "${place.name}"`);
         }
       }
 

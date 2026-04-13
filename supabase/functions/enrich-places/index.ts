@@ -523,39 +523,65 @@ async function generateAIImage(
   try {
     const location = cityContext ? `${placeName}, ${cityContext}` : placeName;
     
-    // Use OpenAI DALL-E 3 via Lovable AI Gateway
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
+    // Use Gemini image generation model via chat completions
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "dall-e-3",
-        prompt: `Realistic photograph of "${location}". Show the exterior/general view of this place as it would appear in real life. Photorealistic, daytime, good lighting, travel photography style.`,
-        n: 1,
-        size: "1024x1024",
-        response_format: "b64_json",
+        model: "google/gemini-2.5-flash-image",
+        messages: [
+          { role: "user", content: `Generate a realistic photograph showing the exterior/general view of this place: "${location}". Photorealistic, daytime, good lighting, travel photography style. Return only the image, no text.` },
+        ],
       }),
     });
 
     if (!response.ok) {
       const errText = await response.text();
-      console.warn(`[enrich-places] DALL-E generation failed: ${response.status} - ${errText.substring(0, 300)}`);
+      console.warn(`[enrich-places] AI image generation failed: ${response.status} - ${errText.substring(0, 300)}`);
       return null;
     }
 
     const data = await response.json();
-    const b64 = data.data?.[0]?.b64_json;
-    if (!b64) {
-      console.warn(`[enrich-places] DALL-E returned no image data`);
-      return null;
+    
+    // Try different response formats
+    let imageBytes: Uint8Array | null = null;
+    
+    // Format 1: images array with base64
+    const images = data.choices?.[0]?.message?.images;
+    if (images && images.length > 0) {
+      const binaryString = atob(images[0]);
+      imageBytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        imageBytes[i] = binaryString.charCodeAt(i);
+      }
+    }
+    
+    // Format 2: content parts with image_url
+    if (!imageBytes) {
+      const parts = data.choices?.[0]?.message?.content;
+      if (Array.isArray(parts)) {
+        for (const part of parts) {
+          if (part.type === "image_url" && part.image_url?.url?.startsWith("data:")) {
+            const b64 = part.image_url.url.split(",")[1];
+            if (b64) {
+              const binaryString = atob(b64);
+              imageBytes = new Uint8Array(binaryString.length);
+              for (let i = 0; i < binaryString.length; i++) {
+                imageBytes[i] = binaryString.charCodeAt(i);
+              }
+            }
+          }
+        }
+      }
     }
 
-    const binaryString = atob(b64);
-    const bytes = new Uint8Array(binaryString.length);
-    for (let i = 0; i < binaryString.length; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
+    if (!imageBytes) {
+      console.warn(`[enrich-places] AI returned no image data. Response keys: ${JSON.stringify(Object.keys(data.choices?.[0]?.message || {}))}`);
+      console.warn(`[enrich-places] Content type: ${typeof data.choices?.[0]?.message?.content}, sample: ${JSON.stringify(data.choices?.[0]?.message?.content)?.substring(0, 300)}`);
+      return null;
     }
 
     const fileName = `${storagePath}.jpg`;

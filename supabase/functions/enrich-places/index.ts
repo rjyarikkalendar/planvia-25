@@ -253,7 +253,7 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       // AI fallback: if no photos from Google, generate image via AI
       if (photoUrls.length === 0) {
-        console.log(`[enrich-places] No Google photos for "${place.name}", trying AI image generation...`);
+        console.log(`[enrich-places] No Google photos for "${place.name}", asking AI to find real photos...`);
         const generatedUrl = await generatePhotoWithAI(supabase, place.name, cityContext, `places/${placeId}/ai_1`, storageBaseUrl);
         if (generatedUrl) {
           photoUrls = [generatedUrl];

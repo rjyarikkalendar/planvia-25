@@ -459,42 +459,32 @@ async function generatePhotoWithAI(
     let imageBase64: string | null = null;
     let mimeType = "image/png";
 
-    // Check content array format (multimodal response)
-    if (Array.isArray(message?.content)) {
-      for (const part of message.content) {
-        if (part.type === "image_url" && part.image_url?.url) {
-          const dataUrl = part.image_url.url;
-          const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/);
+    // Check images array (gemini image models return data here)
+    if (Array.isArray(message?.images)) {
+      for (const img of message.images) {
+        if (img.type === "image_url" && img.image_url?.url) {
+          const dataUrl = img.image_url.url;
+          const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/s);
           if (match) {
             mimeType = `image/${match[1]}`;
-            imageBase64 = match[2];
+            imageBase64 = match[2].replace(/\s/g, "");
             break;
           }
         }
-        if (part.inline_data?.data) {
-          imageBase64 = part.inline_data.data;
-          mimeType = part.inline_data.mime_type || "image/png";
-          break;
-        }
       }
     }
 
-    // Check string content for data URI
-    if (!imageBase64 && typeof message?.content === "string") {
-      const base64Match = message.content.match(/data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\n]+)/);
-      if (base64Match) {
-        mimeType = `image/${base64Match[1]}`;
-        imageBase64 = base64Match[2].replace(/\n/g, "");
-      }
-    }
-
-    // Check parts field
-    if (!imageBase64 && message?.parts) {
-      for (const part of message.parts) {
-        if (part.inline_data?.data) {
-          imageBase64 = part.inline_data.data;
-          mimeType = part.inline_data.mime_type || "image/png";
-          break;
+    // Check content array format (multimodal response)
+    if (!imageBase64 && Array.isArray(message?.content)) {
+      for (const part of message.content) {
+        if (part.type === "image_url" && part.image_url?.url) {
+          const dataUrl = part.image_url.url;
+          const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/s);
+          if (match) {
+            mimeType = `image/${match[1]}`;
+            imageBase64 = match[2].replace(/\s/g, "");
+            break;
+          }
         }
       }
     }

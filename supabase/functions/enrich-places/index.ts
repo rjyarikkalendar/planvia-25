@@ -412,7 +412,7 @@ async function downloadPhotosToStorage(
   return photoUrls;
 }
 
-// ── AI fallback: ask AI to find real photo URLs from the internet ──────────
+// ── Fallback: search real photos, then AI-generate as last resort ──────────
 async function generatePhotoWithAI(
   supabase: any,
   placeName: string,
@@ -420,23 +420,110 @@ async function generatePhotoWithAI(
   storagePath: string,
   storageBaseUrl: string
 ): Promise<string | null> {
+  // Strategy 1: Wikimedia Commons with multiple search queries
+  const queries = [
+    cityContext ? `${placeName} ${cityContext}` : placeName,
+    placeName,
+    // Try just the main keyword (first 2-3 words)
+    placeName.split(/\s+/).slice(0, 3).join(" ") + (cityContext ? ` ${cityContext}` : ""),
+  ];
+  // Deduplicate
+  const uniqueQueries = [...new Set(queries)];
+
+  for (const query of uniqueQueries) {
+    const result = await searchWikimediaCommons(supabase, query, storagePath, storageBaseUrl, placeName);
+    if (result) return result;
+  }
+
+  // Strategy 2: AI image generation as absolute last resort
+  console.log(`[enrich-places] No real photos found for "${placeName}", generating AI image...`);
+  return await generateAIImage(supabase, placeName, cityContext, storagePath, storageBaseUrl);
+}
+
+async function searchWikimediaCommons(
+  supabase: any,
+  query: string,
+  storagePath: string,
+  storageBaseUrl: string,
+  placeName: string
+): Promise<string | null> {
+  try {
+    console.log(`[enrich-places] Searching Wikimedia Commons for "${query}"...`);
+    const searchUrl = `https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srnamespace=6&srlimit=10&format=json&origin=*`;
+    const searchRes = await fetch(searchUrl);
+    if (!searchRes.ok) return null;
+
+    const searchData = await searchRes.json();
+    const results = searchData.query?.search || [];
+    if (results.length === 0) return null;
+
+    const titles = results
+      .map((r: any) => r.title)
+      .filter((t: string) => /\.(jpg|jpeg|png|webp)$/i.test(t))
+      .slice(0, 5);
+    if (titles.length === 0) return null;
+
+    const infoUrl = `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles.join("|"))}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=800&format=json&origin=*`;
+    const infoRes = await fetch(infoUrl);
+    if (!infoRes.ok) return null;
+
+    const infoData = await infoRes.json();
+    const pages = Object.values(infoData.query?.pages || {}) as any[];
+
+    for (const page of pages) {
+      const imgInfo = page.imageinfo?.[0];
+      if (!imgInfo) continue;
+      const imgUrl = imgInfo.thumburl || imgInfo.url;
+      const mime = imgInfo.mime || "image/jpeg";
+      if (!mime.startsWith("image/")) continue;
+
+      try {
+        const imgRes = await fetch(imgUrl, {
+          headers: { "User-Agent": "PlanVia TravelBot/1.0 (https://planvia.com)" },
+        });
+        if (!imgRes.ok) continue;
+
+        const blob = await imgRes.blob();
+        if (blob.size < 5000) continue;
+
+        const buffer = new Uint8Array(await blob.arrayBuffer());
+        const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
+        const fileName = `${storagePath}.${ext}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("images")
+          .upload(fileName, buffer, { contentType: mime, upsert: true });
+        if (uploadError) continue;
+
+        const finalUrl = `${storageBaseUrl}/${fileName}`;
+        console.log(`[enrich-places] ✅ Wikimedia photo for "${placeName}": ${fileName}`);
+        return finalUrl;
+      } catch {
+        continue;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function generateAIImage(
+  supabase: any,
+  placeName: string,
+  cityContext: string,
+  storagePath: string,
+  storageBaseUrl: string
+): Promise<string | null> {
   if (!LOVABLE_API_KEY) {
-    console.warn("[enrich-places] LOVABLE_API_KEY not configured, skipping AI photo search");
+    console.warn("[enrich-places] LOVABLE_API_KEY not set, cannot generate AI image");
     return null;
   }
 
   try {
-    const query = cityContext ? `${placeName}, ${cityContext}` : placeName;
-    const prompt = `Find 5 real photo URLs from the internet showing the general view of this place: "${query}". 
-Requirements:
-- Only real, existing URLs to images (jpg, png, webp)
-- Prefer Wikipedia, Wikimedia Commons, official tourism sites
-- Show the most recognizable panoramic/general view of the location
-- Return ONLY a JSON array of 5 URL strings, nothing else
-- Example format: ["https://example.com/photo1.jpg", "https://example.com/photo2.jpg", ...]`;
-
-    console.log(`[enrich-places] Asking AI to find photo URLs for "${query}"...`);
-
+    const location = cityContext ? `${placeName}, ${cityContext}` : placeName;
+    
+    // Use Gemini image generation model via chat completions
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -444,92 +531,119 @@ Requirements:
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
+        model: "google/gemini-2.5-flash-image",
         messages: [
-          { role: "user", content: prompt },
+          { role: "user", content: `Generate a realistic photograph showing the exterior/general view of this place: "${location}". Photorealistic, daytime, good lighting, travel photography style. Return only the image, no text.` },
         ],
       }),
     });
 
     if (!response.ok) {
       const errText = await response.text();
-      console.warn(`[enrich-places] AI photo search failed: ${response.status} - ${errText.substring(0, 200)}`);
+      console.warn(`[enrich-places] AI image generation failed: ${response.status} - ${errText.substring(0, 300)}`);
       return null;
     }
 
     const data = await response.json();
-    const content = data.choices?.[0]?.message?.content || "";
     
-    // Extract JSON array of URLs from response
-    const jsonMatch = content.match(/\[[\s\S]*?\]/);
-    if (!jsonMatch) {
-      console.warn(`[enrich-places] AI returned no URL array for "${placeName}": ${content.substring(0, 200)}`);
-      return null;
+    // Log the full response structure for debugging
+    const msg = data.choices?.[0]?.message || {};
+    console.log(`[enrich-places] AI response message keys: ${JSON.stringify(Object.keys(msg))}`);
+    
+    let imageBytes: Uint8Array | null = null;
+    
+    // Format 1: images array with base64 strings or objects
+    const images = msg.images;
+    if (images && images.length > 0) {
+      let b64: string | null = null;
+      const img = images[0];
+      if (typeof img === "string") {
+        b64 = img.includes(",") ? img.split(",").pop()! : img;
+      } else if (typeof img === "object" && img !== null) {
+        // Could be { data: "base64...", mime_type: "..." } or { url: "data:..." }
+        console.log(`[enrich-places] images[0] is object with keys: ${JSON.stringify(Object.keys(img))}`);
+        const rawUrl = img.image_url?.url || img.url || "";
+        b64 = img.data || img.b64_json || (rawUrl.includes(",") ? rawUrl.split(",").pop() : null);
+      }
+      if (b64) {
+        try {
+          const binaryString = atob(b64);
+          imageBytes = new Uint8Array(binaryString.length);
+          for (let i = 0; i < binaryString.length; i++) {
+            imageBytes[i] = binaryString.charCodeAt(i);
+          }
+        } catch (e) {
+          console.warn(`[enrich-places] Base64 decode failed: ${e}`);
+        }
+      }
     }
-
-    let urls: string[];
-    try {
-      urls = JSON.parse(jsonMatch[0]);
-    } catch {
-      console.warn(`[enrich-places] Failed to parse AI URLs for "${placeName}"`);
-      return null;
-    }
-
-    // Try each URL until one works
-    for (let i = 0; i < urls.length; i++) {
-      const url = urls[i];
-      if (!url || typeof url !== "string" || !url.startsWith("http")) continue;
-
-      try {
-        console.log(`[enrich-places] Trying URL ${i + 1}/${urls.length}: ${url.substring(0, 100)}...`);
-        const imgRes = await fetch(url, {
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; TravelBot/1.0)" },
-          redirect: "follow",
-        });
-        
-        if (!imgRes.ok) {
-          console.log(`[enrich-places] URL ${i + 1} returned ${imgRes.status}, skipping`);
-          continue;
+    
+    // Format 2: content parts with image_url
+    if (!imageBytes) {
+      const parts = data.choices?.[0]?.message?.content;
+      if (Array.isArray(parts)) {
+        for (const part of parts) {
+          if (part.type === "image_url" && part.image_url?.url?.startsWith("data:")) {
+            const b64 = part.image_url.url.split(",")[1];
+            if (b64) {
+              try {
+                const binaryString = atob(b64);
+                imageBytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) {
+                  imageBytes[i] = binaryString.charCodeAt(i);
+                }
+              } catch (e) {
+                console.warn(`[enrich-places] Base64 decode failed for content part: ${e}`);
+              }
+            }
+          }
         }
-
-        const contentType = imgRes.headers.get("content-type") || "";
-        if (!contentType.includes("image")) {
-          console.log(`[enrich-places] URL ${i + 1} is not an image (${contentType}), skipping`);
-          continue;
-        }
-
-        const blob = await imgRes.blob();
-        if (blob.size < 5000) {
-          console.log(`[enrich-places] URL ${i + 1} image too small (${blob.size} bytes), skipping`);
-          continue;
-        }
-
-        const buffer = new Uint8Array(await blob.arrayBuffer());
-        const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
-        const fileName = `${storagePath}.${ext}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from("images")
-          .upload(fileName, buffer, { contentType, upsert: true });
-
-        if (uploadError) {
-          console.warn(`[enrich-places] Upload failed for URL ${i + 1}: ${uploadError.message}`);
-          continue;
-        }
-
-        const finalUrl = `${storageBaseUrl}/${fileName}`;
-        console.log(`[enrich-places] ✅ Downloaded & uploaded real photo from URL ${i + 1}: ${fileName}`);
-        return finalUrl;
-      } catch (err) {
-        console.log(`[enrich-places] URL ${i + 1} fetch error: ${err}`);
-        continue;
       }
     }
 
-    console.warn(`[enrich-places] All ${urls.length} AI-suggested URLs failed for "${placeName}"`);
-    return null;
+    // Format 3: content is a string with data URL
+    if (!imageBytes) {
+      const content = data.choices?.[0]?.message?.content;
+      if (typeof content === "string" && content.startsWith("data:image")) {
+        const b64 = content.split(",")[1];
+        if (b64) {
+          try {
+            const binaryString = atob(b64);
+            imageBytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+              imageBytes[i] = binaryString.charCodeAt(i);
+            }
+          } catch (e) {
+            console.warn(`[enrich-places] Base64 decode from content string failed: ${e}`);
+          }
+        }
+      }
+    }
+
+    if (!imageBytes) {
+      const msg = data.choices?.[0]?.message || {};
+      console.warn(`[enrich-places] AI returned no image data. Keys: ${JSON.stringify(Object.keys(msg))}`);
+      const content = msg.content;
+      console.warn(`[enrich-places] Content type: ${typeof content}, isArray: ${Array.isArray(content)}, sample: ${JSON.stringify(content)?.substring(0, 500)}`);
+      if (msg.images) console.warn(`[enrich-places] images[0] sample: ${String(msg.images[0]).substring(0, 100)}`);
+      return null;
+    }
+
+    const fileName = `${storagePath}.jpg`;
+    const { error: uploadError } = await supabase.storage
+      .from("images")
+      .upload(fileName, imageBytes, { contentType: "image/jpeg", upsert: true });
+
+    if (uploadError) {
+      console.warn(`[enrich-places] AI image upload failed: ${uploadError.message}`);
+      return null;
+    }
+
+    const finalUrl = `${storageBaseUrl}/${fileName}`;
+    console.log(`[enrich-places] ✅ AI-generated photo for "${placeName}": ${fileName}`);
+    return finalUrl;
   } catch (err) {
-    console.error("[enrich-places] AI photo search error:", err);
+    console.error("[enrich-places] AI image generation error:", err);
     return null;
   }
 }

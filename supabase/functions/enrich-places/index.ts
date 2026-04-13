@@ -452,27 +452,45 @@ async function generatePhotoWithAI(
     }
 
     const data = await response.json();
+    const message = data.choices?.[0]?.message;
     
-    // The image model returns base64 image data in the response
-    const parts = data.choices?.[0]?.message?.content;
+    console.log(`[enrich-places] AI image response message keys: ${JSON.stringify(message ? Object.keys(message) : 'null')}`);
     
-    // Check for inline_data (base64 image) in the response
     let imageBase64: string | null = null;
     let mimeType = "image/png";
 
-    if (typeof parts === "string") {
-      // Sometimes the response is a base64 string directly
-      // Check if it looks like base64 data
-      const base64Match = parts.match(/data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)/);
-      if (base64Match) {
-        mimeType = `image/${base64Match[1]}`;
-        imageBase64 = base64Match[2];
+    // Check content array format (multimodal response)
+    if (Array.isArray(message?.content)) {
+      for (const part of message.content) {
+        if (part.type === "image_url" && part.image_url?.url) {
+          const dataUrl = part.image_url.url;
+          const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/);
+          if (match) {
+            mimeType = `image/${match[1]}`;
+            imageBase64 = match[2];
+            break;
+          }
+        }
+        if (part.inline_data?.data) {
+          imageBase64 = part.inline_data.data;
+          mimeType = part.inline_data.mime_type || "image/png";
+          break;
+        }
       }
     }
 
-    // Check for multipart response with image data
-    if (!imageBase64 && data.choices?.[0]?.message?.parts) {
-      for (const part of data.choices[0].message.parts) {
+    // Check string content for data URI
+    if (!imageBase64 && typeof message?.content === "string") {
+      const base64Match = message.content.match(/data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\n]+)/);
+      if (base64Match) {
+        mimeType = `image/${base64Match[1]}`;
+        imageBase64 = base64Match[2].replace(/\n/g, "");
+      }
+    }
+
+    // Check parts field
+    if (!imageBase64 && message?.parts) {
+      for (const part of message.parts) {
         if (part.inline_data?.data) {
           imageBase64 = part.inline_data.data;
           mimeType = part.inline_data.mime_type || "image/png";
@@ -482,8 +500,9 @@ async function generatePhotoWithAI(
     }
 
     if (!imageBase64) {
-      console.warn(`[enrich-places] AI image response didn't contain image data. Response keys: ${JSON.stringify(Object.keys(data))}`);
-      console.warn(`[enrich-places] Message content type: ${typeof parts}, first 200 chars: ${String(parts).substring(0, 200)}`);
+      // Log full message structure for debugging
+      const msgStr = JSON.stringify(message).substring(0, 500);
+      console.warn(`[enrich-places] AI image: no image data found. Message: ${msgStr}`);
       return null;
     }
 

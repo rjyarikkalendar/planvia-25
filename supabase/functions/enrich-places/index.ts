@@ -562,7 +562,8 @@ async function generateAIImage(
       } else if (typeof img === "object" && img !== null) {
         // Could be { data: "base64...", mime_type: "..." } or { url: "data:..." }
         console.log(`[enrich-places] images[0] is object with keys: ${JSON.stringify(Object.keys(img))}`);
-        b64 = img.data || img.b64_json || (img.url?.includes(",") ? img.url.split(",").pop() : null);
+        const rawUrl = img.image_url?.url || img.url || "";
+        b64 = img.data || img.b64_json || (rawUrl.includes(",") ? rawUrl.split(",").pop() : null);
       }
       if (b64) {
         try {

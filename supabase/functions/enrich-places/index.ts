@@ -454,7 +454,7 @@ async function generatePhotoWithAI(
     const data = await response.json();
     const message = data.choices?.[0]?.message;
     
-    console.log(`[enrich-places] AI image response message keys: ${JSON.stringify(message ? Object.keys(message) : 'null')}`);
+    
     
     let imageBase64: string | null = null;
     let mimeType = "image/png";

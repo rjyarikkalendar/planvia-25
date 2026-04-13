@@ -251,13 +251,13 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
       // Download and save photos to storage
       let photoUrls = await downloadPhotosToStorage(supabase, gPlace.photos?.slice(0, 3) || [], `places/${placeId}`, storageBaseUrl);
 
-      // AI fallback: if no photos from Google, generate image via AI
+      // Fallback: if no photos from Google, search real photos via Wikimedia/AI
       if (photoUrls.length === 0) {
-        console.log(`[enrich-places] No Google photos for "${place.name}", asking AI to find real photos...`);
-        const generatedUrl = await generatePhotoWithAI(supabase, place.name, cityContext, `places/${placeId}/ai_1`, storageBaseUrl);
-        if (generatedUrl) {
-          photoUrls = [generatedUrl];
-          console.log(`[enrich-places] ✅ AI generated photo saved for "${place.name}"`);
+        console.log(`[enrich-places] No Google photos for "${place.name}", searching for real photos...`);
+        const foundUrl = await findPhotoFallback(supabase, place.name, cityContext, `places/${placeId}/ai_1`, storageBaseUrl);
+        if (foundUrl) {
+          photoUrls = [foundUrl];
+          console.log(`[enrich-places] ✅ Found real photo for "${place.name}"`);
         }
       }
 

@@ -552,10 +552,17 @@ async function generateAIImage(
     // Format 1: images array with base64
     const images = data.choices?.[0]?.message?.images;
     if (images && images.length > 0) {
-      const binaryString = atob(images[0]);
-      imageBytes = new Uint8Array(binaryString.length);
-      for (let i = 0; i < binaryString.length; i++) {
-        imageBytes[i] = binaryString.charCodeAt(i);
+      let b64 = images[0];
+      // Strip data URL prefix if present
+      if (b64.includes(",")) b64 = b64.split(",").pop();
+      try {
+        const binaryString = atob(b64);
+        imageBytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          imageBytes[i] = binaryString.charCodeAt(i);
+        }
+      } catch (e) {
+        console.warn(`[enrich-places] Base64 decode failed for images[0] (len=${images[0].length}): ${e}`);
       }
     }
     
@@ -567,10 +574,14 @@ async function generateAIImage(
           if (part.type === "image_url" && part.image_url?.url?.startsWith("data:")) {
             const b64 = part.image_url.url.split(",")[1];
             if (b64) {
-              const binaryString = atob(b64);
-              imageBytes = new Uint8Array(binaryString.length);
-              for (let i = 0; i < binaryString.length; i++) {
-                imageBytes[i] = binaryString.charCodeAt(i);
+              try {
+                const binaryString = atob(b64);
+                imageBytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) {
+                  imageBytes[i] = binaryString.charCodeAt(i);
+                }
+              } catch (e) {
+                console.warn(`[enrich-places] Base64 decode failed for content part: ${e}`);
               }
             }
           }
@@ -578,16 +589,38 @@ async function generateAIImage(
       }
     }
 
+    // Format 3: content is a string with data URL
     if (!imageBytes) {
-      console.warn(`[enrich-places] AI returned no image data. Response keys: ${JSON.stringify(Object.keys(data.choices?.[0]?.message || {}))}`);
-      console.warn(`[enrich-places] Content type: ${typeof data.choices?.[0]?.message?.content}, sample: ${JSON.stringify(data.choices?.[0]?.message?.content)?.substring(0, 300)}`);
+      const content = data.choices?.[0]?.message?.content;
+      if (typeof content === "string" && content.startsWith("data:image")) {
+        const b64 = content.split(",")[1];
+        if (b64) {
+          try {
+            const binaryString = atob(b64);
+            imageBytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+              imageBytes[i] = binaryString.charCodeAt(i);
+            }
+          } catch (e) {
+            console.warn(`[enrich-places] Base64 decode from content string failed: ${e}`);
+          }
+        }
+      }
+    }
+
+    if (!imageBytes) {
+      const msg = data.choices?.[0]?.message || {};
+      console.warn(`[enrich-places] AI returned no image data. Keys: ${JSON.stringify(Object.keys(msg))}`);
+      const content = msg.content;
+      console.warn(`[enrich-places] Content type: ${typeof content}, isArray: ${Array.isArray(content)}, sample: ${JSON.stringify(content)?.substring(0, 500)}`);
+      if (msg.images) console.warn(`[enrich-places] images[0] sample: ${String(msg.images[0]).substring(0, 100)}`);
       return null;
     }
 
     const fileName = `${storagePath}.jpg`;
     const { error: uploadError } = await supabase.storage
       .from("images")
-      .upload(fileName, bytes, { contentType: "image/jpeg", upsert: true });
+      .upload(fileName, imageBytes, { contentType: "image/jpeg", upsert: true });
 
     if (uploadError) {
       console.warn(`[enrich-places] AI image upload failed: ${uploadError.message}`);

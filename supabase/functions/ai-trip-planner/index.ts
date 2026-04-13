@@ -844,3 +844,176 @@ async function setTripPlanCover(supabase: any, tripPlanId: string, storageBaseUr
     console.warn("[enrich] Cover photo error:", err.message);
   }
 }
+
+// ── Replace places without photos after enrichment ───────────
+async function replacePlacesWithoutPhotos(tripPlanId: string, originalPlan: any, language: string) {
+  if (!LOVABLE_API_KEY) return;
+  
+  const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+  const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
+
+  // Find places in this plan that have no photos
+  const { data: links } = await supabase
+    .from("trip_plan_places")
+    .select("id, place_id, day_number, order_number, places(id, name, photos, google_place_id)")
+    .eq("trip_plan_id", tripPlanId);
+
+  if (!links) return;
+
+  const placesWithoutPhotos = links.filter((l: any) => {
+    const p = l.places;
+    return p && (!p.photos || p.photos.length === 0);
+  });
+
+  if (placesWithoutPhotos.length === 0) {
+    console.log("[replace] All places have photos, no replacement needed");
+    return;
+  }
+
+  console.log(`[replace] ${placesWithoutPhotos.length} places without photos, requesting AI replacements...`);
+
+  // Collect all place names in the plan (to avoid duplicates)
+  const allPlaceNames = links.map((l: any) => l.places?.name).filter(Boolean);
+  const destination = originalPlan.title || "";
+  const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
+
+  // Ask AI for replacements for all problematic places at once
+  const placesToReplace = placesWithoutPhotos.map((l: any) => ({
+    linkId: l.id,
+    placeId: l.places.id,
+    name: l.places.name,
+    dayNumber: l.day_number,
+    orderNumber: l.order_number,
+  }));
+
+  const prompt = `I have a travel plan "${destination}". The following places could not be found on Google Maps or have no photos available. For each place, suggest a REPLACEMENT — a real, well-known, popular alternative in the same city/area that definitely exists on Google Maps and has photos.
+
+Places to replace:
+${placesToReplace.map((p, i) => `${i + 1}. "${p.name}" (day ${p.dayNumber})`).join("\n")}
+
+Existing places in the plan (do NOT suggest these):
+${allPlaceNames.join(", ")}
+
+Requirements:
+- Each replacement must be a REAL place that exists on Google Maps
+- Replacements should be similar in type (if original was a restaurant, suggest a restaurant; if a landmark, suggest a landmark)
+- All text must be in ${langName}
+- Respond ONLY with a JSON array, one object per replacement:
+[{"original_name":"...","replacement_name":"Exact real place name","types":["tourist_attraction"],"description":"Short 1-sentence description"}]`;
+
+  try {
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: "You are a travel expert. Respond ONLY with valid JSON, no markdown, no extra text." },
+          { role: "user", content: prompt },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      console.warn(`[replace] AI request failed: ${response.status}`);
+      return;
+    }
+
+    const data = await response.json();
+    const content = data.choices?.[0]?.message?.content || "";
+    
+    let replacements: any[] = [];
+    try {
+      const jsonMatch = content.match(/\[[\s\S]*\]/);
+      if (jsonMatch) replacements = JSON.parse(jsonMatch[0]);
+    } catch {
+      console.warn("[replace] Failed to parse AI replacement response");
+      return;
+    }
+
+    if (!Array.isArray(replacements) || replacements.length === 0) {
+      console.warn("[replace] AI returned no replacements");
+      return;
+    }
+
+    // Process each replacement
+    for (const repl of replacements) {
+      const originalEntry = placesToReplace.find(p => p.name === repl.original_name);
+      if (!originalEntry) continue;
+
+      console.log(`[replace] Replacing "${repl.original_name}" -> "${repl.replacement_name}"`);
+
+      // Check if replacement place already exists in DB
+      const { data: existing } = await supabase
+        .from("places")
+        .select("id")
+        .eq("name", repl.replacement_name)
+        .maybeSingle();
+
+      let newPlaceId: string;
+
+      if (existing) {
+        newPlaceId = existing.id;
+      } else {
+        // Create new place
+        let lat: number | null = null;
+        let lng: number | null = null;
+        if (GOOGLE_PLACES_API_KEY) {
+          const coords = await geocodePlace(repl.replacement_name, destination);
+          if (coords) { lat = coords.lat; lng = coords.lng; }
+        }
+
+        const { data: newPlace, error } = await supabase
+          .from("places")
+          .insert({
+            name: repl.replacement_name,
+            types: repl.types || [],
+            description: repl.description || "",
+            latitude: lat,
+            longitude: lng,
+            needs_geocoding: !lat,
+          })
+          .select()
+          .single();
+
+        if (error || !newPlace) {
+          console.warn(`[replace] Failed to create replacement place: ${error?.message}`);
+          continue;
+        }
+        newPlaceId = newPlace.id;
+      }
+
+      // Update trip_plan_places to point to new place
+      await supabase
+        .from("trip_plan_places")
+        .update({ place_id: newPlaceId })
+        .eq("id", originalEntry.linkId);
+
+      // Delete old place if no other plan uses it
+      const { data: otherLinks } = await supabase
+        .from("trip_plan_places")
+        .select("id")
+        .eq("place_id", originalEntry.placeId)
+        .limit(1);
+
+      if (!otherLinks || otherLinks.length === 0) {
+        await supabase.from("places").delete().eq("id", originalEntry.placeId);
+        console.log(`[replace] Deleted orphan place "${repl.original_name}"`);
+      }
+
+      // Enrich the new place
+      try {
+        await enrichSinglePlace(supabase, newPlaceId, storageBaseUrl);
+      } catch (e) {
+        console.warn(`[replace] Enrichment of replacement failed: ${e}`);
+      }
+
+      console.log(`[replace] ✅ Replaced "${repl.original_name}" -> "${repl.replacement_name}"`);
+    }
+  } catch (err) {
+    console.error("[replace] Replacement error:", err);
+  }
+}

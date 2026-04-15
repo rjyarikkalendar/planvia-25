@@ -187,72 +187,23 @@ const Index = () => {
     setAddingAttractions(true);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const userId = user?.id || null;
-
-      // Get destination from plan name
       const destination = tripPlan.name || 'interesting place';
       const maxDay = days.length > 0 ? Math.max(...days) : 0;
-
-      // Collect existing place names to avoid duplicates
       const existingPlaceNames = tripPlan.places.map(p => p.place.name).filter(Boolean);
 
-      const { data, error } = await supabase.functions.invoke("ai-trip-planner", {
+      const { data, error } = await supabase.functions.invoke("add-attractions", {
         body: {
-          filters: {
-            destinations: destination,
-            activities: ['sightseeing', 'culture', 'food'],
-            duration: ['weekend'], // 2 days
-            budget: ['medium']
-          },
-          aiModel: 'openai',
+          tripPlanId: currentTripId,
           language,
-          userId,
-          existingTripPlanId: currentTripId,
+          destination,
           startDay: maxDay + 1,
+          daysToAdd: 2,
           existingPlaceNames
         }
       });
 
       if (error) throw new Error(error.message);
       if (!data?.success) throw new Error(data?.error || 'Failed');
-
-      // The AI planner creates a new plan. We need to merge the new places into existing plan.
-      // Get the new plan's places and add them to the current plan
-      if (data.tripPlanId) {
-        // Fetch new plan's days
-        const newPlanResponse = await api.tripPlans.getFullTripPlan(data.tripPlanId, language);
-        if (newPlanResponse.success && newPlanResponse.data) {
-          const newPlaces = newPlanResponse.data.places;
-          
-          // Build merged days payload
-          const currentDaysPayload = buildDaysPayload(eventsByDay);
-          
-          // Add new places with adjusted day numbers (only first 2 days)
-          const newDaysByNum: Record<number, any[]> = {};
-          for (const p of newPlaces) {
-            if (!newDaysByNum[p.day_number]) newDaysByNum[p.day_number] = [];
-            newDaysByNum[p.day_number].push(p);
-          }
-          
-          const newDayNums = Object.keys(newDaysByNum).map(Number).sort((a, b) => a - b).slice(0, 2);
-          const additionalDays = newDayNums.map((origDay, idx) => ({
-            day: maxDay + 1 + idx,
-            places: newDaysByNum[origDay].map((p: any, pidx: number) => ({
-              place_id: p.place.id,
-              order: pidx + 1
-            }))
-          }));
-
-          const mergedDays = [...currentDaysPayload, ...additionalDays];
-          
-          // Update current plan with merged days
-          await api.tripPlans.reorderPlaces(currentTripId, mergedDays);
-          
-          // Delete the temporary new plan
-          await api.tripPlans.delete(data.tripPlanId);
-        }
-      }
 
       await refetch();
       toast.success(t('attractionsAdded'));
@@ -262,7 +213,7 @@ const Index = () => {
     } finally {
       setAddingAttractions(false);
     }
-  }, [tripPlan, days, eventsByDay, currentTripId, language, refetch, t]);
+  }, [tripPlan, days, currentTripId, language, refetch, t]);
 
   const [extraDays, setExtraDays] = useState<number[]>([]);
   const allDays = [...new Set([...days, ...extraDays])].sort((a, b) => a - b);

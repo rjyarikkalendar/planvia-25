@@ -73,10 +73,30 @@ serve(async (req) => {
     // ── Filter out duplicates from existing plan ─────────────
     if (existingPlaceNames.length > 0) {
       const existingNamesLower = new Set(existingPlaceNames.map((n: string) => n.toLowerCase().trim()));
+      
+      // Helper: Check if place is a restaurant/cafe/beach (can be repeated)
+      const isRepeatableType = (placeName: string): boolean => {
+        const lower = placeName.toLowerCase();
+        const repeatableKeywords = [
+          'restaurant', 'cafe', 'coffee', 'bar', 'pub', 'bistro', 'eatery', 'diner', 'grill',
+          'kitchen', 'pizzeria', 'bakery', 'buffet', 'canteen', 'tavern', 'food court',
+          'beach', 'shore', 'coast', 'seaside', 'playa',
+          'ресторан', 'кафе', 'бар', 'паб', 'бистро', 'столовая', 'кухня', 'пиццерия', 'пекарня',
+          'пляж', 'берег', 'побережье'
+        ];
+        return repeatableKeywords.some(kw => lower.includes(kw));
+      };
+      
       let removedCount = 0;
       for (const day of parsedContent.data) {
         const before = day.places.length;
-        day.places = day.places.filter((p: any) => !existingNamesLower.has(p.name?.toLowerCase().trim()));
+        day.places = day.places.filter((p: any) => {
+          const name = p.name?.toLowerCase().trim();
+          // Allow repeatable types (restaurants, cafes, beaches)
+          if (isRepeatableType(p.name || '')) return true;
+          // Filter out duplicates
+          return !existingNamesLower.has(name);
+        });
         removedCount += before - day.places.length;
       }
       // Remove empty days

@@ -194,6 +194,9 @@ const Index = () => {
       const destination = tripPlan.name || 'interesting place';
       const maxDay = days.length > 0 ? Math.max(...days) : 0;
 
+      // Collect existing place names to avoid duplicates
+      const existingPlaceNames = tripPlan.places.map(p => p.place.name).filter(Boolean);
+
       const { data, error } = await supabase.functions.invoke("ai-trip-planner", {
         body: {
           filters: {
@@ -206,7 +209,8 @@ const Index = () => {
           language,
           userId,
           existingTripPlanId: currentTripId,
-          startDay: maxDay + 1
+          startDay: maxDay + 1,
+          existingPlaceNames
         }
       });
 

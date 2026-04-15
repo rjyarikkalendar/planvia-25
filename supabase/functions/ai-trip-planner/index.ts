@@ -23,10 +23,10 @@ serve(async (req) => {
   }
 
   try {
-    const { filters, aiModel = "openai", language = "en", userId, location } = await req.json();
-    console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location);
+    const { filters, aiModel = "openai", language = "en", userId, location, existingPlaceNames = [] } = await req.json();
+    console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location, "existingPlaceNames:", existingPlaceNames?.length);
 
-    const prompt = formatTripPlanningPrompt(filters, language);
+    const prompt = formatTripPlanningPrompt(filters, language, existingPlaceNames);
     
     let aiResponse;
     if (aiModel === "dashscope" && DASHSCOPE_API_KEY) {
@@ -240,7 +240,7 @@ async function callDashScope(prompt: string, language: string) {
 }
 
 // ── Prompt ───────────────────────────────────────────────────
-function formatTripPlanningPrompt(filters: any, language: string) {
+function formatTripPlanningPrompt(filters: any, language: string, existingPlaceNames: string[] = []) {
   const destinations = typeof filters.destinations === 'string'
     ? filters.destinations
     : (filters.destinations?.join(", ") || "any interesting place");
@@ -250,6 +250,10 @@ function formatTripPlanningPrompt(filters: any, language: string) {
 
   const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
 
+  const exclusionBlock = existingPlaceNames.length > 0
+    ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them. Suggest completely different, new places:\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
+    : "";
+
   return `
 Create a trip plan to "${destinations}". Include interesting attractions and activities on these themes: ${activities}.
 
@@ -258,7 +262,7 @@ Requirements:
 - Each day MUST have exactly 1 restaurant or cafe
 - The remaining 2-4 places should be: museums, landmarks, parks, markets, attractions, aquariums, zoos, viewpoints, neighborhoods, etc.
 - IMPORTANT: Unique attractions rule — museums, landmarks, parks, markets, attractions, aquariums, zoos and similar sightseeing places MUST NOT repeat across different days. Each such place should appear only once in the entire plan. Beaches and restaurants/cafes CAN repeat.
-- IMPORTANT: Geographic proximity rule — within each day, all places MUST be located close to each other geographically. Group places by neighborhood or district so that a traveler can walk or take a short ride between them. Do NOT mix places from opposite sides of the city in the same day. Think of it as planning a walking route for each day.
+- IMPORTANT: Geographic proximity rule — within each day, all places MUST be located close to each other geographically. Group places by neighborhood or district so that a traveler can walk or take a short ride between them. Do NOT mix places from opposite sides of the city in the same day. Think of it as planning a walking route for each day.${exclusionBlock}
 - Total days in plan: ${duration}
 - Budget level: ${budget}
 - Keep descriptions short (1-2 sentences)

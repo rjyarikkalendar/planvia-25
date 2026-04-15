@@ -70,7 +70,22 @@ serve(async (req) => {
       });
     }
 
-    // ── Proximity optimization ──────────────────────────────
+    // ── Filter out duplicates from existing plan ─────────────
+    if (existingPlaceNames.length > 0) {
+      const existingNamesLower = new Set(existingPlaceNames.map((n: string) => n.toLowerCase().trim()));
+      let removedCount = 0;
+      for (const day of parsedContent.data) {
+        const before = day.places.length;
+        day.places = day.places.filter((p: any) => !existingNamesLower.has(p.name?.toLowerCase().trim()));
+        removedCount += before - day.places.length;
+      }
+      // Remove empty days
+      parsedContent.data = parsedContent.data.filter((d: any) => d.places.length > 0);
+      if (removedCount > 0) {
+        console.log(`Filtered out ${removedCount} duplicate places that were already in the plan`);
+      }
+    }
+
     if (GOOGLE_PLACES_API_KEY) {
       try {
         parsedContent = await optimizePlanByProximity(parsedContent);

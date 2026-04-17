@@ -44,8 +44,8 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { action, countryCode, language = 'en' } = await req.json();
-    console.log(`Received action: ${action}`, countryCode ? `for country: ${countryCode}` : '', `language: ${language}`);
+    const { action, countryCode, language = 'en', maxCities } = await req.json();
+    console.log(`Received action: ${action}`, countryCode ? `for country: ${countryCode}` : '', `language: ${language}`, maxCities ? `maxCities: ${maxCities}` : '');
 
     let result;
     
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
         result = await syncRegions(supabase, countryCode, language);
         break;
       case 'sync-cities':
-        result = await syncCities(supabase, countryCode, language);
+        result = await syncCities(supabase, countryCode, language, maxCities);
         break;
       case 'sync-all':
         result = await syncAll(supabase, language);
@@ -434,8 +434,8 @@ async function syncRegions(supabase: any, countryCode?: string, language: string
   return { success: true, count: totalRegions, updated: totalUpdatedLang, skipped: totalSkipped };
 }
 
-async function syncCities(supabase: any, countryCode?: string, language: string = 'en') {
-  console.log(`Starting cities sync (language: ${language})...`, countryCode ? `for country: ${countryCode}` : 'for all countries');
+async function syncCities(supabase: any, countryCode?: string, language: string = 'en', maxCities?: number) {
+  console.log(`Starting cities sync (language: ${language})...`, countryCode ? `for country: ${countryCode}` : 'for all countries', maxCities ? `maxCities: ${maxCities}` : '');
   
   // Получаем страны из БД
   let query = supabase.from('geo_countries').select('code');
@@ -546,18 +546,17 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
                 }
               }));
 
-              console.log(`Inserting batch of ${citiesToInsert.length} cities for ${country.code}...`);
+              console.log(`Upserting batch of ${citiesToInsert.length} cities for ${country.code}...`);
               const { error } = await supabase
                 .from('geo_cities')
-                .insert(citiesToInsert);
+                .upsert(citiesToInsert, { onConflict: 'id', ignoreDuplicates: true });
 
               if (error) {
-                console.error(`Error inserting cities batch for ${country.code}: ${error.message}`);
+                console.error(`Error upserting cities batch for ${country.code}: ${error.message}`);
               } else {
                 totalCities += citiesToInsert.length;
-                // Обновляем Set существующих ID
                 for (const c of bufferNew) existingIds.add(String(c.id));
-                console.log(`✓ Inserted ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
+                console.log(`✓ Upserted ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
               }
 
               bufferNew = [];
@@ -571,6 +570,13 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
         // Защита от бесконечного цикла
         if (page > 20000) {
           console.warn(`Too many pages for ${country.code}, stopping to avoid infinite loop`);
+          break;
+        }
+
+        // Лимит городов на страну (для bulk-sync)
+        if (maxCities && totalCities >= maxCities) {
+          console.log(`Reached maxCities=${maxCities} for ${country.code}, stopping early`);
+          hasNextPage = false;
           break;
         }
       }
@@ -591,17 +597,17 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
           }
         }));
 
-        console.log(`Inserting final batch of ${citiesToInsert.length} cities for ${country.code}...`);
+        console.log(`Upserting final batch of ${citiesToInsert.length} cities for ${country.code}...`);
         const { error } = await supabase
           .from('geo_cities')
-          .insert(citiesToInsert);
+          .upsert(citiesToInsert, { onConflict: 'id', ignoreDuplicates: true });
 
         if (error) {
-          console.error(`Error inserting final batch for ${country.code}: ${error.message}`);
+          console.error(`Error upserting final batch for ${country.code}: ${error.message}`);
         } else {
           totalCities += citiesToInsert.length;
           for (const c of bufferNew) existingIds.add(String(c.id));
-          console.log(`✓ Inserted final ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
+          console.log(`✓ Upserted final ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
         }
       }
 

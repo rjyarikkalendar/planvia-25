@@ -14,9 +14,10 @@ interface DayProps {
   };
   onDeletePlace?: (placeId: string, dayNumber: number) => void;
   onDeleteDay?: (dayNumber: number) => void;
+  onAddPlaces?: (dayNumber: number) => void;
 }
 
-const TripDay = ({ day, onDeletePlace, onDeleteDay }: DayProps) => {
+const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces }: DayProps) => {
   const { t } = useLanguage();
 
   return (
@@ -35,9 +36,11 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay }: DayProps) => {
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            className="p-2 rounded-full hover:bg-black/5"
+            className="p-2 rounded-full hover:bg-primary/10 text-[#8B8B8B] hover:text-primary transition-colors"
+            onClick={() => onAddPlaces?.(day.dayNumber)}
+            title={t('addPlacesToDay').replace('{day}', String(day.dayNumber))}
           >
-            <Plus className="h-5 w-5 text-[#8B8B8B]" />
+            <Plus className="h-5 w-5" />
           </motion.button>
           {onDeleteDay && (
             <motion.button

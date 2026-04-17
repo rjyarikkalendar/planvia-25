@@ -221,7 +221,7 @@ serve(async (req) => {
         await enrichPlacesInline(supabase, placeIdsArr, storageBaseUrl);
 
         // Replace places without photos
-        await replacePlacesWithoutPhotos(supabase, tripPlanId, destination || '', language, storageBaseUrl);
+        await replacePlacesWithoutPhotos(supabase, tripPlanId, effectiveDestination, language, storageBaseUrl);
       } catch (err) {
         console.warn("[add-attractions] Enrichment failed (non-blocking):", getErrorMessage(err));
       }

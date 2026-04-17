@@ -108,40 +108,67 @@ serve(async (req) => {
     const postWorkPromises: Promise<void>[] = [];
     postWorkPromises.push(processBatchPostWork("batch1", batch1PlaceIds));
 
+    // (A) Fire translate-plan right after batch 1 — name/description don't change later
+    const translatePromise = (async () => {
+      try {
+        const tTrans = T0();
+        const translateRes = await fetch(`${SUPABASE_URL}/functions/v1/translate-plan`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+          body: JSON.stringify({ planId }),
+        });
+        const translateData = await translateRes.json();
+        console.log(`[bg][timing] translation (early, after batch1): ${dt(tTrans)}`, "result:", JSON.stringify(translateData).substring(0, 200));
+      } catch (translateErr) {
+        console.warn("[bg] early translation failed:", translateErr instanceof Error ? translateErr.message : String(translateErr));
+      }
+    })();
+
     const backgroundWork = async () => {
       const tBg = T0();
       const allPlaceNames = new Set<string>(batch1PlaceNames);
 
+      // (B2) Build remaining batch ranges, then process in parallel pairs
+      const ranges: Array<{ dayStart: number; dayEnd: number }> = [];
+      for (let dayStart = batch1End + 1; dayStart <= totalDays; dayStart += BATCH_SIZE) {
+        ranges.push({ dayStart, dayEnd: Math.min(dayStart + BATCH_SIZE - 1, totalDays) });
+      }
+
       try {
-        for (let dayStart = batch1End + 1; dayStart <= totalDays; dayStart += BATCH_SIZE) {
-          const dayEnd = Math.min(dayStart + BATCH_SIZE - 1, totalDays);
-          const tBatch = T0();
-          console.log(`[bg] generating batch days ${dayStart}-${dayEnd}...`);
+        for (let i = 0; i < ranges.length; i += 2) {
+          const pair = ranges.slice(i, i + 2);
+          const exclusionSnapshot = [...existingPlaceNames, ...Array.from(allPlaceNames)];
+          const tPair = T0();
+          console.log(`[bg] generating PAIR ${pair.map(r => `${r.dayStart}-${r.dayEnd}`).join(" + ")} (parallel, exclusion=${exclusionSnapshot.length})...`);
 
-          const batch = await generateBatch({
-            filters, language, aiModel, locationCtx,
-            dayStart, dayEnd, totalDays,
-            existingPlaceNames: [...existingPlaceNames, ...Array.from(allPlaceNames)],
-            isFirstBatch: false,
-            planTitle: batch1.content.title,
-          });
-          console.log(`[bg][timing] batch ${dayStart}-${dayEnd}: ${dt(tBatch)}`);
+          const pairResults = await Promise.all(pair.map(({ dayStart, dayEnd }) =>
+            generateBatch({
+              filters, language, aiModel, locationCtx,
+              dayStart, dayEnd, totalDays,
+              existingPlaceNames: exclusionSnapshot,
+              isFirstBatch: false,
+              planTitle: batch1.content.title,
+            }).then(res => ({ dayStart, dayEnd, res }))
+          ));
+          console.log(`[bg][timing] pair ${pair.map(r => `${r.dayStart}-${r.dayEnd}`).join(" + ")}: ${dt(tPair)}`);
 
-          if (!batch.success || !batch.content?.data?.length) {
-            console.warn(`[bg] batch ${dayStart}-${dayEnd} produced no data, skipping`);
+          // Append sequentially so cross-batch dedupe inside the pair works
+          for (const { dayStart, dayEnd, res: batch } of pairResults) {
+            if (!batch.success || !batch.content?.data?.length) {
+              console.warn(`[bg] batch ${dayStart}-${dayEnd} produced no data, skipping`);
+              await markPlanProgress(planId, dayEnd);
+              continue;
+            }
+
+            // (C) Post-dedupe vs everything we've appended so far this run
+            const dedupedContent = dedupeBatchAgainst(batch.content, allPlaceNames);
+            const appendRes = await appendBatchToPlan(planId, dedupedContent);
+            for (const name of collectPlaceNames(dedupedContent)) allPlaceNames.add(name);
             await markPlanProgress(planId, dayEnd);
-            continue;
+
+            console.log(`[bg] appended batch days ${dayStart}-${dayEnd}, +${appendRes.placeIds.length} places`);
+            postWorkPromises.push(processBatchPostWork(`batch-${dayStart}-${dayEnd}`, appendRes.placeIds));
           }
-
-          const appendRes = await appendBatchToPlan(planId, batch.content);
-          for (const name of collectPlaceNames(batch.content)) allPlaceNames.add(name);
-          await markPlanProgress(planId, dayEnd);
-
-          console.log(`[bg] appended batch days ${dayStart}-${dayEnd}, +${appendRes.placeIds.length} places`);
-
-          // Fire-and-forget post-work for this batch in parallel
-          const label = `batch-${dayStart}-${dayEnd}`;
-          postWorkPromises.push(processBatchPostWork(label, appendRes.placeIds));
         }
 
         await markPlanStatus(planId, "done", null);
@@ -151,22 +178,9 @@ serve(async (req) => {
         await markPlanStatus(planId, "failed", err instanceof Error ? err.message : String(err));
       }
 
-      // Wait for all per-batch enrichment/photo tasks before translating
-      await Promise.allSettled(postWorkPromises);
-      console.log(`[bg][timing] all post-work settled: ${dt(tBg)}`);
-
-      try {
-        const tTrans = T0();
-        const translateRes = await fetch(`${SUPABASE_URL}/functions/v1/translate-plan`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
-          body: JSON.stringify({ planId }),
-        });
-        const translateData = await translateRes.json();
-        console.log(`[bg][timing] translation: ${dt(tTrans)}`, "result:", JSON.stringify(translateData).substring(0, 200));
-      } catch (translateErr) {
-        console.warn("[bg] translation failed:", translateErr instanceof Error ? translateErr.message : String(translateErr));
-      }
+      // Wait for all per-batch enrichment/photo tasks AND the early translation
+      await Promise.allSettled([...postWorkPromises, translatePromise]);
+      console.log(`[bg][timing] all post-work + translation settled: ${dt(tBg)}`);
 
       console.log(`[bg][timing] total background: ${dt(tBg)}`);
     };
@@ -209,6 +223,27 @@ function collectPlaceNames(content: any): string[] {
     }
   }
   return names;
+}
+// (C) Post-dedupe: drop non-repeatable places whose name was already used in this plan.
+// Mutates a shallow clone of the batch and returns it.
+function dedupeBatchAgainst(batchContent: any, alreadySeenNames: Set<string>): any {
+  if (!batchContent?.data) return batchContent;
+  const seenLower = new Set(Array.from(alreadySeenNames).map(n => n.toLowerCase().trim()));
+  const cloned = { ...batchContent, data: [] as any[] };
+  let dropped = 0;
+  for (const day of batchContent.data) {
+    const filtered = (day.places || []).filter((p: any) => {
+      const key = (p.name || "").toLowerCase().trim();
+      if (!key) return false;
+      if (isRepeatablePlace(p.name || "", p.types || [])) return true;
+      if (seenLower.has(key)) { dropped++; return false; }
+      seenLower.add(key);
+      return true;
+    });
+    cloned.data.push({ ...day, places: filtered });
+  }
+  if (dropped > 0) console.log(`[dedupe] dropped ${dropped} cross-batch duplicate place(s)`);
+  return cloned;
 }
 
 async function markPlanStatus(planId: string, status: "done" | "failed" | "streaming", error: string | null) {

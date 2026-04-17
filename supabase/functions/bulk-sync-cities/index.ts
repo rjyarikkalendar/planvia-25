@@ -41,11 +41,19 @@ const jobs = new Map<string, {
   done: boolean;
 }>();
 
+// Single-flight: at most one running job per worker instance.
+let RUNNING_JOB_ID: string | null = null;
+
+// Default cap on cities per country to avoid Oxilor pulling 14k+ cities
+// (e.g. France has ~36k communes — useless for tourism). 1500 is plenty.
+const DEFAULT_MAX_CITIES_PER_COUNTRY = 1500;
+
 async function syncOneCountry(
   supabaseUrl: string,
   serviceRoleKey: string,
   code: string,
   language: string,
+  maxCities: number,
 ): Promise<{ count: number }> {
   // Call sync-geodata with action=sync-cities for a single country.
   const res = await fetch(`${supabaseUrl}/functions/v1/sync-geodata`, {
@@ -54,7 +62,7 @@ async function syncOneCountry(
       "Content-Type": "application/json",
       Authorization: `Bearer ${serviceRoleKey}`,
     },
-    body: JSON.stringify({ action: "sync-cities", countryCode: code, language }),
+    body: JSON.stringify({ action: "sync-cities", countryCode: code, language, maxCities }),
   });
   if (!res.ok) {
     const txt = await res.text();

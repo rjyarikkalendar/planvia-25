@@ -368,6 +368,7 @@ export type Database = {
       trip_plans: {
         Row: {
           access: Database["public"]["Enums"]["access"] | null
+          cache_seed: number
           created_at: string | null
           days_generated: number
           description: string | null
@@ -388,6 +389,7 @@ export type Database = {
         }
         Insert: {
           access?: Database["public"]["Enums"]["access"] | null
+          cache_seed?: number
           created_at?: string | null
           days_generated?: number
           description?: string | null
@@ -408,6 +410,7 @@ export type Database = {
         }
         Update: {
           access?: Database["public"]["Enums"]["access"] | null
+          cache_seed?: number
           created_at?: string | null
           days_generated?: number
           description?: string | null

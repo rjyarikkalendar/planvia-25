@@ -38,9 +38,9 @@ serve(async (req) => {
   const tStart = T0();
 
   try {
-    const { filters, aiModel = "openai", language = "en", userId, location, locationType, locationRadiusKm, existingPlaceNames = [] } = await req.json();
+    const { filters, aiModel = "openai", language = "en", userId, location, locationType, locationRadiusKm, existingPlaceNames = [], cacheSeed = 0 } = await req.json();
     console.log("[timing] request received");
-    console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location, "locationType:", locationType, "radiusKm:", locationRadiusKm, "existingPlaceNames:", existingPlaceNames?.length);
+    console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location, "locationType:", locationType, "radiusKm:", locationRadiusKm, "existingPlaceNames:", existingPlaceNames?.length, "cacheSeed:", cacheSeed);
 
     const totalDays = getDurationInDays(filters?.duration?.[0] || "week");
 
@@ -68,6 +68,7 @@ serve(async (req) => {
       userActivities,
       existingPlaceNames,
       batch1End,
+      Number(cacheSeed) || 0,
     );
     console.log(`[timing] cache lookup: ${dt(tCache)} (success=${!!cacheResult})`);
 
@@ -108,6 +109,7 @@ serve(async (req) => {
         generation_status: totalDays > daysGeneratedNow ? "streaming" : "done",
         total_days_planned: totalDays,
         days_generated: daysGeneratedNow,
+        cache_seed: Number(cacheSeed) || 0,
       },
     );
     console.log(`[timing] save batch 1 to DB: ${dt(tSave)} (source=${cacheUsedDays > 0 ? "cache" : "ai"})`);
@@ -848,7 +850,7 @@ async function saveTripPlanToDatabase(
   location?: any,
   locationType?: string,
   locationRadiusKm?: number,
-  statusFields?: { generation_status?: string; total_days_planned?: number; days_generated?: number },
+  statusFields?: { generation_status?: string; total_days_planned?: number; days_generated?: number; cache_seed?: number },
 ) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error("Supabase configuration is missing");
@@ -899,6 +901,7 @@ async function saveTripPlanToDatabase(
     if (statusFields.generation_status) insertData.generation_status = statusFields.generation_status;
     if (statusFields.total_days_planned !== undefined) insertData.total_days_planned = statusFields.total_days_planned;
     if (statusFields.days_generated !== undefined) insertData.days_generated = statusFields.days_generated;
+    if (statusFields.cache_seed !== undefined) insertData.cache_seed = statusFields.cache_seed;
   }
 
   const { data: tripPlan, error: tripPlanError } = await supabase

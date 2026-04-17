@@ -260,15 +260,21 @@ serve(async (req) => {
 });
 
 // ── Prompt ───────────────────────────────────────────────────
-function formatPrompt(destination: string, language: string, existingPlaceNames: string[], daysToAdd: number) {
+function formatPrompt(destination: string, language: string, existingPlaceNames: string[], daysToAdd: number, city = "", country = "") {
   const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
 
   const exclusionBlock = existingPlaceNames.length > 0
     ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them (except restaurants/cafes/beaches which CAN repeat). These exact place names are forbidden and must be treated as an exclusion list. Suggest only completely different, new places:\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
     : "";
 
+  const locationLine = city || country
+    ? `STRICT LOCATION REQUIREMENT: Every place MUST be physically located in ${city ? `the city of ${city}` : ""}${city && country ? ", " : ""}${country || ""}. DO NOT suggest places from any other city, region or country. If you are unsure whether a place is located in ${city || country}, DO NOT include it.`
+    : `STRICT LOCATION REQUIREMENT: Every place MUST be physically located in "${destination}". DO NOT suggest places from any other city or country.`;
+
   return `
 Create ${daysToAdd} additional days for a trip to "${destination}". Include interesting NEW attractions that are not yet in the plan.
+
+${locationLine}
 
 Requirements:
 - 3 to 5 places per day (mix of attractions, restaurants/cafes, and experiences)

@@ -65,10 +65,24 @@ const Index = () => {
 
   const days = Object.keys(eventsByDay).map(Number).sort((a, b) => a - b);
 
-  // Build days payload helper
+  // Normalize days: ensure sequential numbering starting from 1, dropping empty days
+  const normalizeDays = (dayMap: Record<number, any[]>): Record<number, any[]> => {
+    const sortedDays = Object.keys(dayMap).map(Number).sort((a, b) => a - b);
+    const normalized: Record<number, any[]> = {};
+    let expectedDay = 1;
+    for (const day of sortedDays) {
+      if (dayMap[day] && dayMap[day].length > 0) {
+        normalized[expectedDay] = dayMap[day];
+        expectedDay++;
+      }
+    }
+    return normalized;
+  };
+
+  // Build days payload helper — always normalizes before sending
   const buildDaysPayload = (evtByDay: Record<number, any[]>) => {
-    return Object.entries(evtByDay)
-      .filter(([_, places]) => places.length > 0)
+    const normalized = normalizeDays(evtByDay);
+    return Object.entries(normalized)
       .map(([dayNum, places]) => ({
         day: Number(dayNum),
         places: places.map((p: any, idx: number) => ({
@@ -171,25 +185,8 @@ const Index = () => {
         .map((d) => (d > dayNumber ? d - 1 : d))
     );
 
-    // Normalize: ensure days are sequential starting from 1
-    const normalizeDays = (dayMap: Record<number, any[]>): Record<number, any[]> => {
-      const sortedDays = Object.keys(dayMap).map(Number).sort((a, b) => a - b);
-      const normalized: Record<number, any[]> = {};
-      let expectedDay = 1;
-      
-      for (const day of sortedDays) {
-        if (dayMap[day] && dayMap[day].length > 0) {
-          normalized[expectedDay] = dayMap[day];
-          expectedDay++;
-        }
-      }
-      
-      return normalized;
-    };
-
-    const normalizedEventsByDay = normalizeDays(newEventsByDay);
-
-    const daysPayload = buildDaysPayload(normalizedEventsByDay);
+    // buildDaysPayload normalizes automatically (sequential from 1, drops empty days)
+    const daysPayload = buildDaysPayload(newEventsByDay);
 
     try {
       const response = await api.tripPlans.reorderPlaces(currentTripId, daysPayload);

@@ -9,6 +9,8 @@ import {
   locationPromptClause,
 } from "../_shared/locationValidator.ts";
 import { buildBatchFromCache } from "../_shared/dbCacheBuilder.ts";
+import { resolveCityCenter, buildLocationBias, type CityCenter } from "../_shared/cityCenter.ts";
+import { upsertBackupPlace, findBackupCandidates } from "../_shared/backupPlacesStore.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const DASHSCOPE_API_KEY = Deno.env.get("DASHSCOPE_API_KEY");
@@ -87,6 +89,7 @@ serve(async (req) => {
         filters, language, aiModel, locationCtx,
         dayStart: 1, dayEnd: batch1End, totalDays,
         existingPlaceNames, isFirstBatch: true,
+        locationRadiusKm: locationRadiusKm ?? 30,
       });
       console.log(`[timing] batch 1 AI (days 1-${batch1End}): ${dt(tBatch1)}`);
     }
@@ -182,6 +185,7 @@ serve(async (req) => {
               existingPlaceNames: exclusionSnapshot,
               isFirstBatch: false,
               planTitle: batch1.content.title,
+              locationRadiusKm: locationRadiusKm ?? 30,
             }).then(res => ({ dayStart, dayEnd, res }))
           ));
           console.log(`[bg][timing] pair ${pair.map(r => `${r.dayStart}-${r.dayEnd}`).join(" + ")}: ${dt(tPair)}`);
@@ -303,6 +307,7 @@ async function generateBatch(opts: {
   filters: any; language: string; aiModel: string; locationCtx: LocationContext;
   dayStart: number; dayEnd: number; totalDays: number;
   existingPlaceNames: string[]; isFirstBatch: boolean; planTitle?: string;
+  locationRadiusKm?: number;
 }): Promise<{ success: boolean; content?: any; model?: string; error?: string }> {
   const prompt = formatBatchPrompt(opts);
 
@@ -343,7 +348,7 @@ async function generateBatch(opts: {
   }
 
   if (GOOGLE_PLACES_API_KEY && opts.locationCtx.type !== "unknown") {
-    try { parsed = await validateAndReplaceWithBackups(parsed, opts.locationCtx); }
+    try { parsed = await validateAndReplaceWithBackups(parsed, opts.locationCtx, opts.locationRadiusKm ?? 30); }
     catch (err) { console.warn("[batch] validation failed:", err instanceof Error ? err.message : String(err)); }
   }
   for (const day of parsed.data || []) delete day.backup_places;
@@ -586,13 +591,18 @@ async function geocodePlace(placeName: string, destination: string): Promise<{ l
   }
 }
 
-// Resolve a place name to a Google place_id (text search)
-async function findGooglePlaceId(placeName: string, locationCtx?: LocationContext): Promise<string | null> {
+// Resolve a place name to a Google place_id (text search), with optional locationBias.
+async function findGooglePlaceId(
+  placeName: string,
+  locationCtx?: LocationContext,
+  cityCenter?: CityCenter | null,
+): Promise<string | null> {
   if (!GOOGLE_PLACES_API_KEY || !placeName) return null;
   try {
     const ctxBits = [locationCtx?.city, locationCtx?.region, locationCtx?.country].filter(Boolean).join(", ");
     const query = ctxBits ? `${placeName}, ${ctxBits}` : placeName;
-    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+    const bias = buildLocationBias(cityCenter ?? null);
+    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id${bias ? `&${bias}` : ""}&key=${GOOGLE_PLACES_API_KEY}`;
     const r = await fetch(url);
     const d = await r.json();
     return d.candidates?.[0]?.place_id || null;
@@ -618,16 +628,41 @@ function isRepeatablePlace(name: string, types: string[] = []): boolean {
  * first valid backup place from the same day's "backup_places" array.
  * If no backup is valid, drop the place.
  */
-async function validateAndReplaceWithBackups(plan: any, locationCtx: LocationContext): Promise<any> {
+async function validateAndReplaceWithBackups(
+  plan: any,
+  locationCtx: LocationContext,
+  locationRadiusKm: number,
+): Promise<any> {
   if (!plan?.data) return plan;
+
+  // Resolve city center once for both locationBias and coord checks.
+  const center = await resolveCityCenter(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, locationCtx);
+  const coordCheck = center
+    ? { centerLat: center.lat, centerLng: center.lng, radiusKm: locationRadiusKm || center.radiusKm }
+    : undefined;
+  if (center) {
+    console.log(`[validate] city center for "${locationCtx.city || locationCtx.region || locationCtx.country}": (${center.lat.toFixed(3)},${center.lng.toFixed(3)}) r=${coordCheck?.radiusKm}km`);
+  }
+
+  // Pre-fetch DB backup pool for this city (cheap query, may be empty on first runs).
+  const dbBackupPool = locationCtx.type === "city" && locationCtx.city
+    ? await findBackupCandidates(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, {
+        city: locationCtx.city,
+        excludeNames: collectAllPlanNames(plan),
+        limit: 30,
+      })
+    : [];
+  console.log(`[validate] DB backup pool: ${dbBackupPool.length} candidates for ${locationCtx.city || "?"}`);
+  const usedDbBackupIds = new Set<string>();
 
   let totalChecked = 0;
   let totalReplaced = 0;
+  let totalReplacedFromDb = 0;
   let totalDropped = 0;
 
   for (const day of plan.data) {
     const validatedPlaces: any[] = [];
-    const backups: any[] = Array.isArray(day.backup_places) ? [...day.backup_places] : [];
+    const aiBackups: any[] = Array.isArray(day.backup_places) ? [...day.backup_places] : [];
     const usedBackupNames = new Set<string>();
 
     for (const place of day.places || []) {
@@ -640,41 +675,64 @@ async function validateAndReplaceWithBackups(plan: any, locationCtx: LocationCon
         continue;
       }
 
-      const gid = await findGooglePlaceId(place.name, locationCtx);
+      const gid = await findGooglePlaceId(place.name, locationCtx, center);
       if (!gid) {
         validatedPlaces.push(place); // fail-open
         continue;
       }
 
-      const verdict = await verifyPlaceInLocation(gid, locationCtx);
+      const verdict = await verifyPlaceInLocation(gid, locationCtx, coordCheck);
       if (verdict.ok) {
         validatedPlaces.push(place);
         continue;
       }
 
-      console.log(`[ai-trip-planner] Day ${day.day} — invalid place "${place.name}": ${verdict.reason}. Trying backups...`);
+      console.log(`[validate] Day ${day.day} — invalid "${place.name}": ${verdict.reason}. Trying AI backups...`);
 
       let replaced = false;
-      for (const bp of backups) {
+      // (1) Try AI-suggested backups first
+      for (const bp of aiBackups) {
         if (!bp?.name || usedBackupNames.has(bp.name)) continue;
-        const bgid = await findGooglePlaceId(bp.name, locationCtx);
+        const bgid = await findGooglePlaceId(bp.name, locationCtx, center);
         if (!bgid) continue;
-        const bv = await verifyPlaceInLocation(bgid, locationCtx);
+        const bv = await verifyPlaceInLocation(bgid, locationCtx, coordCheck);
         if (!bv.ok) {
-          console.log(`[ai-trip-planner]  └ backup "${bp.name}" rejected: ${bv.reason}`);
+          console.log(`[validate]  └ AI backup "${bp.name}" rejected: ${bv.reason}`);
           continue;
         }
         usedBackupNames.add(bp.name);
         validatedPlaces.push({ name: bp.name, types: bp.types || place.types, description: bp.description || "" });
         replaced = true;
         totalReplaced++;
-        console.log(`[ai-trip-planner]  └ replaced with backup "${bp.name}"`);
+        console.log(`[validate]  └ replaced with AI backup "${bp.name}"`);
         break;
+      }
+
+      // (2) Fallback to DB backup_places pool
+      if (!replaced && dbBackupPool.length > 0) {
+        const placeTypesLower = (place.types || []).map((t: string) => t.toLowerCase());
+        const candidate = dbBackupPool.find((c) => {
+          if (usedDbBackupIds.has(c.google_place_id)) return false;
+          if (placeTypesLower.length === 0) return true;
+          const cTypes = (c.types || []).map((t) => t.toLowerCase());
+          return cTypes.some((t) => placeTypesLower.includes(t));
+        }) || dbBackupPool.find((c) => !usedDbBackupIds.has(c.google_place_id));
+        if (candidate) {
+          usedDbBackupIds.add(candidate.google_place_id);
+          validatedPlaces.push({
+            name: candidate.name,
+            types: candidate.types || place.types,
+            description: "",
+          });
+          replaced = true;
+          totalReplacedFromDb++;
+          console.log(`[validate]  └ replaced with DB backup "${candidate.name}"`);
+        }
       }
 
       if (!replaced) {
         totalDropped++;
-        console.log(`[ai-trip-planner]  └ no valid backup, dropped "${place.name}"`);
+        console.log(`[validate]  └ no valid backup, dropped "${place.name}"`);
       }
     }
 
@@ -682,8 +740,17 @@ async function validateAndReplaceWithBackups(plan: any, locationCtx: LocationCon
   }
 
   plan.data = plan.data.filter((d: any) => (d.places || []).length > 0);
-  console.log(`[ai-trip-planner] Location validation: checked=${totalChecked}, replaced=${totalReplaced}, dropped=${totalDropped}`);
+  console.log(`[validate] checked=${totalChecked}, replacedFromAI=${totalReplaced}, replacedFromDB=${totalReplacedFromDb}, dropped=${totalDropped}`);
   return plan;
+}
+
+function collectAllPlanNames(plan: any): string[] {
+  const names: string[] = [];
+  for (const day of plan?.data || []) {
+    for (const p of day.places || []) if (p?.name) names.push(p.name);
+    for (const p of day.backup_places || []) if (p?.name) names.push(p.name);
+  }
+  return names;
 }
 
 async function optimizePlanByProximity(plan: any): Promise<any> {
@@ -1102,17 +1169,46 @@ async function enrichPlacesInline(placeIds: string[], tripPlanId: string) {
   const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
   const CONCURRENCY = 3;
 
+  // Resolve locationCtx + city center once per plan (used for locationBias).
+  let cityCenter: CityCenter | null = null;
+  let planLocCtx: LocationContext | null = null;
+  try {
+    const { data: plan } = await supabase
+      .from("trip_plans")
+      .select("location, location_type, location_radius_km")
+      .eq("id", tripPlanId)
+      .single();
+    if (plan?.location) {
+      planLocCtx = {
+        type: (plan.location_type as LocationType) || (plan.location as any).type || "unknown",
+        city: (plan.location as any).city,
+        region: (plan.location as any).region,
+        country: (plan.location as any).country,
+        continent: (plan.location as any).continent,
+      };
+      cityCenter = await resolveCityCenter(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, planLocCtx);
+    }
+  } catch (e) {
+    console.warn("[enrich] could not resolve plan location:", String(e));
+  }
+
   // Process places in batches of CONCURRENCY
   for (let i = 0; i < placeIds.length; i += CONCURRENCY) {
     const batch = placeIds.slice(i, i + CONCURRENCY);
-    await Promise.all(batch.map(pid => enrichSinglePlace(supabase, pid, storageBaseUrl)));
+    await Promise.all(batch.map(pid => enrichSinglePlace(supabase, pid, storageBaseUrl, cityCenter, planLocCtx)));
   }
 
   // Set trip plan cover photo
   await setTripPlanCover(supabase, tripPlanId, storageBaseUrl);
 }
 
-async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl: string) {
+async function enrichSinglePlace(
+  supabase: any,
+  placeId: string,
+  storageBaseUrl: string,
+  cityCenter?: CityCenter | null,
+  planLocCtx?: LocationContext | null,
+) {
   try {
     const { data: place } = await supabase
       .from("places")
@@ -1131,14 +1227,16 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
       return;
     }
 
-    // Find on Google Places
-    const searchQuery = `${place.name} ${place.address || ""}`.trim();
-    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(searchQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+    // Find on Google Places — with locationBias if we have a center
+    const ctxBits = [planLocCtx?.city, planLocCtx?.region, planLocCtx?.country].filter(Boolean).join(", ");
+    const baseQuery = ctxBits ? `${place.name}, ${ctxBits}` : `${place.name} ${place.address || ""}`.trim();
+    const bias = buildLocationBias(cityCenter ?? null);
+    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(baseQuery)}&inputtype=textquery&fields=place_id${bias ? `&${bias}` : ""}&key=${GOOGLE_PLACES_API_KEY}`;
     const findRes = await fetch(findUrl);
     const findData = await findRes.json();
 
     if (!findData.candidates?.[0]?.place_id) {
-      console.warn(`[enrich] No Google result for "${searchQuery}"`);
+      console.warn(`[enrich] No Google result for "${baseQuery}"`);
       return;
     }
 
@@ -1154,22 +1252,20 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
 
     if (existingWithGpid) {
       console.log(`[enrich] google_place_id ${googlePlaceId} already belongs to "${existingWithGpid.name}" (${existingWithGpid.id}). Repointing trip_plan_places...`);
-      // Repoint all trip_plan_places from duplicate to existing place
       await supabase
         .from("trip_plan_places")
         .update({ place_id: existingWithGpid.id })
         .eq("place_id", placeId);
-      // Delete the duplicate place
       await supabase.from("places").delete().eq("id", placeId);
       console.log(`[enrich] ✅ Merged duplicate "${place.name}" -> "${existingWithGpid.name}"`);
       return;
     }
 
-    // Fetch details in all languages in parallel
+    // Fetch details in all languages in parallel (en includes address_components for country code)
     const languages = ["en", "ru", "es"];
     const detailsPromises = languages.map(async (lang) => {
       const fields = lang === "en"
-        ? "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary"
+        ? "name,formatted_address,address_components,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary"
         : "name,formatted_address,editorial_summary";
       const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
       const res = await fetch(url);
@@ -1216,23 +1312,57 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
     );
     const validPhotos = photoUrls.filter(Boolean) as string[];
 
+    const finalLat = mainDetails.geometry?.location?.lat || place.latitude;
+    const finalLng = mainDetails.geometry?.location?.lng || place.longitude;
+    const finalAddress = mainDetails.formatted_address || place.address;
+    const finalName = mainDetails.name || place.name;
+    const finalTypes = mainDetails.types || place.types || [];
+
     const updateData: any = {
       google_place_id: googlePlaceId,
-      latitude: mainDetails.geometry?.location?.lat || place.latitude,
-      longitude: mainDetails.geometry?.location?.lng || place.longitude,
+      latitude: finalLat,
+      longitude: finalLng,
       phone: mainDetails.formatted_phone_number || place.phone,
       website: mainDetails.website || place.website,
       rating: mainDetails.rating || place.rating,
-      types: mainDetails.types || place.types,
+      types: finalTypes,
       multilingual,
-      address: mainDetails.formatted_address || place.address,
-      name: mainDetails.name || place.name,
+      address: finalAddress,
+      name: finalName,
       needs_geocoding: false,
     };
     if (validPhotos.length > 0) updateData.photos = validPhotos;
 
     await supabase.from("places").update(updateData).eq("id", placeId);
     console.log(`[enrich] ✅ "${place.name}" enriched with ${validPhotos.length} photos`);
+
+    // Side-effect: feed the long-term backup_places pool with this validated place.
+    // Skip restaurants/cafes (too volatile, not useful as backup attractions).
+    const isRepeatable = isRepeatablePlace(finalName, finalTypes);
+    if (!isRepeatable) {
+      const components = (mainDetails.address_components || []) as Array<{ long_name: string; short_name: string; types: string[] }>;
+      const countryComp = components.find((c) => c.types?.includes("country"));
+      const cityComp = components.find((c) =>
+        c.types?.includes("locality") ||
+        c.types?.includes("postal_town") ||
+        c.types?.includes("administrative_area_level_2")
+      );
+      // Best-effort fire-and-forget — don't await to keep enrichment latency unchanged.
+      upsertBackupPlace(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, {
+        google_place_id: googlePlaceId,
+        name: finalName,
+        address: finalAddress,
+        latitude: finalLat,
+        longitude: finalLng,
+        city: cityComp?.long_name || planLocCtx?.city || null,
+        country: countryComp?.long_name || planLocCtx?.country || null,
+        country_code: countryComp?.short_name?.toUpperCase() || null,
+        types: finalTypes,
+        rating: mainDetails.rating ?? null,
+        photos: validPhotos,
+        place_details: { source: "ai-trip-planner-enrich", ts: new Date().toISOString() },
+      }).catch(() => { /* swallow */ });
+    }
   } catch (err) {
     console.warn(`[enrich] Error for ${placeId}:`, err.message);
   }

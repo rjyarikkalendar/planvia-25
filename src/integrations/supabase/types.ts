@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      backup_places: {
+        Row: {
+          address: string | null
+          city: string | null
+          country: string | null
+          country_code: string | null
+          created_at: string
+          google_place_id: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          name: string
+          photos: string[] | null
+          place_details: Json | null
+          rating: number | null
+          types: string[] | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          country?: string | null
+          country_code?: string | null
+          created_at?: string
+          google_place_id: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          photos?: string[] | null
+          place_details?: Json | null
+          rating?: number | null
+          types?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          country?: string | null
+          country_code?: string | null
+          created_at?: string
+          google_place_id?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          photos?: string[] | null
+          place_details?: Json | null
+          rating?: number | null
+          types?: string[] | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       banners: {
         Row: {
           button: string | null

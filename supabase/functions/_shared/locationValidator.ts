@@ -92,6 +92,8 @@ interface PlaceDetailsResult {
   components: AddressComponent[];
   formatted: string;
   countryCode: string | null;
+  lat: number | null;
+  lng: number | null;
 }
 
 const detailsCache = new Map<string, PlaceDetailsResult | null>();
@@ -101,7 +103,7 @@ export async function fetchPlaceDetails(googlePlaceId: string): Promise<PlaceDet
   if (detailsCache.has(googlePlaceId)) return detailsCache.get(googlePlaceId) || null;
 
   try {
-    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=address_components,formatted_address&key=${GOOGLE_PLACES_API_KEY}`;
+    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=address_components,formatted_address,geometry&key=${GOOGLE_PLACES_API_KEY}`;
     const res = await fetch(url);
     const data = await res.json();
     if (data.status !== "OK" || !data.result) {
@@ -110,10 +112,13 @@ export async function fetchPlaceDetails(googlePlaceId: string): Promise<PlaceDet
     }
     const components: AddressComponent[] = data.result.address_components || [];
     const countryComp = components.find((c) => c.types?.includes("country"));
+    const loc = data.result.geometry?.location;
     const result: PlaceDetailsResult = {
       components,
       formatted: data.result.formatted_address || "",
       countryCode: countryComp?.short_name?.toUpperCase() || null,
+      lat: loc?.lat ?? null,
+      lng: loc?.lng ?? null,
     };
     detailsCache.set(googlePlaceId, result);
     return result;
@@ -123,14 +128,31 @@ export async function fetchPlaceDetails(googlePlaceId: string): Promise<PlaceDet
   }
 }
 
+/** Haversine distance in km between two lat/lng pairs. */
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 /**
  * Verify a Google place is inside the expected location context.
  * Returns true on success OR when we cannot determine (fail-open).
+ *
+ * If `coordCheck` is provided, additionally verify the place's coordinates
+ * are within `radiusKm` of the city center. This catches places that have
+ * the right city name in their address but are physically far away (e.g.
+ * "Paris, Texas" or a suburban duplicate).
  */
 export async function verifyPlaceInLocation(
   googlePlaceId: string,
   ctx: LocationContext,
-): Promise<{ ok: boolean; reason?: string }> {
+  coordCheck?: { centerLat: number; centerLng: number; radiusKm: number },
+): Promise<{ ok: boolean; reason?: string; lat?: number; lng?: number }> {
   if (!GOOGLE_PLACES_API_KEY || !googlePlaceId) return { ok: true };
   if (ctx.type === "unknown") return { ok: true };
 
@@ -181,7 +203,20 @@ export async function verifyPlaceInLocation(
     }
   }
 
-  return { ok: true };
+  // Coordinate distance check (post-textual). Catches "right name, wrong city" cases.
+  if (coordCheck && details.lat != null && details.lng != null) {
+    const dist = haversineKm(coordCheck.centerLat, coordCheck.centerLng, details.lat, details.lng);
+    if (dist > coordCheck.radiusKm) {
+      return {
+        ok: false,
+        reason: `coord too far: ${dist.toFixed(1)}km > ${coordCheck.radiusKm}km from center`,
+        lat: details.lat,
+        lng: details.lng,
+      };
+    }
+  }
+
+  return { ok: true, lat: details.lat ?? undefined, lng: details.lng ?? undefined };
 }
 
 /**

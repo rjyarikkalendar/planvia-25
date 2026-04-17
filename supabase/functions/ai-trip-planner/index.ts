@@ -1005,7 +1005,10 @@ async function saveTripPlanToDatabase(
           .select('google_place_id, photos')
           .eq('id', placeId)
           .single();
-        if (placeDetails && (!placeDetails.google_place_id || !placeDetails.photos || placeDetails.photos.length === 0)) {
+        const hasExternal = (placeDetails?.photos || []).some((u: string) =>
+          typeof u === "string" && u.includes("maps.googleapis.com")
+        );
+        if (placeDetails && (!placeDetails.google_place_id || !placeDetails.photos || placeDetails.photos.length === 0 || hasExternal)) {
           allPlaceIds.add(placeId);
         }
       } else {
@@ -1109,7 +1112,10 @@ async function appendBatchToPlan(
 
       if (existingPlace) {
         placeId = existingPlace.id;
-        if (!existingPlace.google_place_id || !existingPlace.photos || existingPlace.photos.length === 0) {
+        const hasExternal = (existingPlace.photos || []).some((u: string) =>
+          typeof u === "string" && u.includes("maps.googleapis.com")
+        );
+        if (!existingPlace.google_place_id || !existingPlace.photos || existingPlace.photos.length === 0 || hasExternal) {
           allPlaceIds.add(placeId);
         }
       } else {

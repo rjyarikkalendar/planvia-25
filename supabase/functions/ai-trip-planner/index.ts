@@ -305,6 +305,7 @@ async function generateBatch(opts: {
   filters: any; language: string; aiModel: string; locationCtx: LocationContext;
   dayStart: number; dayEnd: number; totalDays: number;
   existingPlaceNames: string[]; isFirstBatch: boolean; planTitle?: string;
+  locationRadiusKm?: number;
 }): Promise<{ success: boolean; content?: any; model?: string; error?: string }> {
   const prompt = formatBatchPrompt(opts);
 
@@ -345,7 +346,7 @@ async function generateBatch(opts: {
   }
 
   if (GOOGLE_PLACES_API_KEY && opts.locationCtx.type !== "unknown") {
-    try { parsed = await validateAndReplaceWithBackups(parsed, opts.locationCtx); }
+    try { parsed = await validateAndReplaceWithBackups(parsed, opts.locationCtx, opts.locationRadiusKm ?? 30); }
     catch (err) { console.warn("[batch] validation failed:", err instanceof Error ? err.message : String(err)); }
   }
   for (const day of parsed.data || []) delete day.backup_places;

@@ -225,6 +225,38 @@ function collectPlaceNames(content: any): string[] {
   return names;
 }
 
+function collectPlaceNames(content: any): string[] {
+  const names: string[] = [];
+  for (const day of content?.data || []) {
+    for (const p of day.places || []) {
+      if (p.name) names.push(p.name);
+    }
+  }
+  return names;
+}
+
+// (C) Post-dedupe: drop non-repeatable places whose name was already used in this plan.
+// Mutates a shallow clone of the batch and returns it.
+function dedupeBatchAgainst(batchContent: any, alreadySeenNames: Set<string>): any {
+  if (!batchContent?.data) return batchContent;
+  const seenLower = new Set(Array.from(alreadySeenNames).map(n => n.toLowerCase().trim()));
+  const cloned = { ...batchContent, data: [] as any[] };
+  let dropped = 0;
+  for (const day of batchContent.data) {
+    const filtered = (day.places || []).filter((p: any) => {
+      const key = (p.name || "").toLowerCase().trim();
+      if (!key) return false;
+      if (isRepeatablePlace(p.name || "", p.types || [])) return true;
+      if (seenLower.has(key)) { dropped++; return false; }
+      seenLower.add(key);
+      return true;
+    });
+    cloned.data.push({ ...day, places: filtered });
+  }
+  if (dropped > 0) console.log(`[dedupe] dropped ${dropped} cross-batch duplicate place(s)`);
+  return cloned;
+}
+
 async function markPlanStatus(planId: string, status: "done" | "failed" | "streaming", error: string | null) {
   const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
   const update: any = { generation_status: status };

@@ -619,7 +619,7 @@ async function ensureUniqueAttractions(
       // Verify city/country match (skip for repeatables since they're generic)
       const inCity = repeatable
         ? true
-        : (resolvedGooglePlaceId ? await verifyPlaceInCity(resolvedGooglePlaceId, city, country) : true);
+        : (resolvedGooglePlaceId ? (await verifyPlaceInLocation(resolvedGooglePlaceId, options.locationCtx)).ok : true);
 
       const isDuplicate = !repeatable && (
         blockedNames.has(normalizedName) ||
@@ -675,8 +675,8 @@ async function ensureUniqueAttractions(
           if (!alternativeGooglePlaceId) continue;
           if (blockedGooglePlaceIds.has(alternativeGooglePlaceId)) continue;
 
-          // Verify city for alternative
-          const altInCity = await verifyPlaceInCity(alternativeGooglePlaceId, city, country);
+          // Verify location for alternative (city/region/country/continent depending on plan type)
+          const altInCity = (await verifyPlaceInLocation(alternativeGooglePlaceId, options.locationCtx)).ok;
           if (!altInCity) {
             console.log(`[add-attractions] Alternative "${alternativeName}" rejected — not in ${city}/${country}`);
             continue;

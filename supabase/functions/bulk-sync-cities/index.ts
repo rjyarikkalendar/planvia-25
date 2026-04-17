@@ -161,6 +161,23 @@ Deno.serve(async (req) => {
     }
 
     // ---- start ----
+    // Single-flight guard: refuse to start if a job is still running on this worker.
+    if (RUNNING_JOB_ID) {
+      const running = jobs.get(RUNNING_JOB_ID);
+      const completed = running?.countries.filter((c) => c.status === "done" || c.status === "error").length ?? 0;
+      console.log(`[bulk-sync-cities] refusing new start, job ${RUNNING_JOB_ID} still running (${completed}/${running?.countries.length})`);
+      return new Response(
+        JSON.stringify({
+          jobId: RUNNING_JOB_ID,
+          alreadyRunning: true,
+          completed,
+          total: running?.countries.length ?? 0,
+          message: "A bulk sync is already running on this worker. Returning existing jobId.",
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     // Verify which countries actually have 0 cities so we don't re-sync the
     // already-populated ones (RU, ES, AF, AE, AD).
     const supabase = createClient(supabaseUrl, serviceRoleKey);
@@ -175,6 +192,7 @@ Deno.serve(async (req) => {
     const haveCities = new Set<string>((existing || []).map((r: any) => r.country_code));
     const force = body?.force === true;
     const todo = force ? requested : requested.filter((c) => !haveCities.has(c));
+    const maxCities = Number(body?.maxCities) > 0 ? Number(body.maxCities) : DEFAULT_MAX_CITIES_PER_COUNTRY;
 
     const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     jobs.set(jobId, {
@@ -185,7 +203,7 @@ Deno.serve(async (req) => {
 
     // Run in background — response returns immediately.
     // @ts-ignore EdgeRuntime is provided by Supabase
-    EdgeRuntime.waitUntil(runJob(jobId, supabaseUrl, serviceRoleKey, todo, language));
+    EdgeRuntime.waitUntil(runJob(jobId, supabaseUrl, serviceRoleKey, todo, language, maxCities));
 
     return new Response(
       JSON.stringify({
@@ -193,7 +211,8 @@ Deno.serve(async (req) => {
         queued: todo.length,
         skipped: requested.length - todo.length,
         countries: todo,
-        message: `Started bulk sync for ${todo.length} countries. Poll with action='status' & jobId.`,
+        maxCities,
+        message: `Started bulk sync for ${todo.length} countries (max ${maxCities} cities each). Poll with action='status' & jobId.`,
       }),
       {
         status: 202,

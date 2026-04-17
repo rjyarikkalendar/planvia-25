@@ -117,40 +117,74 @@ export const WarmCachePlansButton = () => {
         <div className="flex items-start gap-3">
           <Flame className="h-5 w-5 text-primary mt-0.5" />
           <div>
-            <h3 className="font-semibold">Прогрев кеша: топ-50 городов мира</h3>
+            <h3 className="font-semibold">Прогрев кеша туристических городов</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Генерирует 5-дневный план для топ-1 города каждой из 50 туристических стран.
+              Генерирует 5-дневные планы для топ-городов туристических стран.
               ~30-60с на город. Заполняет таблицу places для будущих кеш-хитов.
             </p>
           </div>
         </div>
 
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button disabled={!!running || starting} size="sm" className="gap-2 shrink-0">
-              {(running || starting) ? (
-                <RefreshCw className="h-4 w-4 animate-spin" />
-              ) : (
+        <div className="flex gap-2 shrink-0 flex-wrap">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button disabled={!!running || starting} size="sm" className="gap-2">
+                {(running || starting) ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Flame className="h-4 w-4" />
+                )}
+                {running ? "Идёт прогрев..." : "Прогреть топ-2 туристических × 50 стран"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Запустить прогрев топ-2 туристических городов?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Будет запущено ~100 планов (по 2 туристических города на каждую из 50 стран:
+                  Paris/Nice, Tokyo/Kyoto, Bangkok/Phuket и т.д.). Список кураторский — основан на
+                  UNWTO/Mastercard Global Destinations Index. Полное время — до 100 минут.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Отмена</AlertDialogCancel>
+                <AlertDialogAction onClick={() => start("top-tourist")}>
+                  Запустить топ-2 туристических
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                disabled={!!running || starting}
+                size="sm"
+                variant="outline"
+                className="gap-2"
+              >
                 <Flame className="h-4 w-4" />
-              )}
-              {running ? "Идёт прогрев..." : "Прогреть топ-50"}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Запустить прогрев кеша?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Будет запущена фоновая генерация ~50 планов (по одному городу из каждой
-                топ-туристической страны). Полное время — до 50 минут. Каждый план обогатится
-                из Google Maps, что наполнит таблицу places для быстрых кеш-хитов в AI Planner.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Отмена</AlertDialogCancel>
-              <AlertDialogAction onClick={start}>Запустить</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+                Топ-1 по населению
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Прогреть топ-1 город по населению?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Берёт самый большой город в каждой из 50 стран (по `population` из geo_cities).
+                  ~50 планов, до 50 минут. Может попасть промышленный город без туристического
+                  интереса (Чунцин и т.п.) — для контроля.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Отмена</AlertDialogCancel>
+                <AlertDialogAction onClick={() => start("top-population")}>
+                  Запустить топ-1 по населению
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </div>
 
       {status && (

@@ -281,7 +281,12 @@ async function callDashScope(prompt: string, language: string) {
 }
 
 // ── Prompt ───────────────────────────────────────────────────
-function formatTripPlanningPrompt(filters: any, language: string, existingPlaceNames: string[] = []) {
+function formatTripPlanningPrompt(
+  filters: any,
+  language: string,
+  existingPlaceNames: string[] = [],
+  locationCtx?: LocationContext,
+) {
   const destinations = typeof filters.destinations === 'string'
     ? filters.destinations
     : (filters.destinations?.join(", ") || "any interesting place");
@@ -295,21 +300,27 @@ function formatTripPlanningPrompt(filters: any, language: string, existingPlaceN
     ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them. Suggest completely different, new places:\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
     : "";
 
+  const locationClause = locationCtx ? locationPromptClause(locationCtx) : "";
+
   return `
 Create a trip plan to "${destinations}". Include interesting attractions and activities on these themes: ${activities}.
+
+${locationClause}
 
 Requirements:
 - 3 to 5 places per day (mix of attractions, restaurants/cafes, and experiences)
 - Each day MUST have exactly 1 restaurant or cafe
 - The remaining 2-4 places should be: museums, landmarks, parks, markets, attractions, aquariums, zoos, viewpoints, neighborhoods, etc.
 - IMPORTANT: Unique attractions rule — museums, landmarks, parks, markets, attractions, aquariums, zoos and similar sightseeing places MUST NOT repeat across different days. Each such place should appear only once in the entire plan. Beaches and restaurants/cafes CAN repeat.
-- IMPORTANT: Geographic proximity rule — within each day, all places MUST be located close to each other geographically. Group places by neighborhood or district so that a traveler can walk or take a short ride between them. Do NOT mix places from opposite sides of the city in the same day. Think of it as planning a walking route for each day.${exclusionBlock}
+- IMPORTANT: Geographic proximity rule — within each day, all places MUST be within 30 km of each other (preferably within walking/short-ride distance). Do NOT mix places from opposite sides of the city in the same day.${exclusionBlock}
 - Total days in plan: ${duration}
 - Budget level: ${budget}
 - Keep descriptions short (1-2 sentences)
 - The plan title should clearly describe the trip (e.g. "7 days in Madrid: Culture & Food")
 - Use REAL, existing place names that can be found on Google Maps
 - Order places within each day in a logical walking/visiting sequence (morning to evening)
+
+CRITICAL — BACKUP PLACES: For EACH day, also provide a "backup_places" array with EXACTLY 5 additional REAL alternatives that satisfy ALL the same rules (location, proximity, type, uniqueness). They are used to replace any main place that fails our location/quality verification. Do NOT duplicate names between "places" and "backup_places" within the same day, and do NOT duplicate them across days unless they are restaurants/cafes/beaches.
 
 ALL text content (title, description, place names, place descriptions) MUST be in ${langName} language.
 
@@ -325,6 +336,13 @@ Respond ONLY in JSON format using exactly this structure:
       "places": [
         {
           "name": "Exact real place name in ${langName}",
+          "types": ["tourist_attraction"],
+          "description": "Short description in ${langName}"
+        }
+      ],
+      "backup_places": [
+        {
+          "name": "Exact real backup place name in ${langName}",
           "types": ["tourist_attraction"],
           "description": "Short description in ${langName}"
         }

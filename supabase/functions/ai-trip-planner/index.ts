@@ -159,9 +159,10 @@ serve(async (req) => {
       const tBg = T0();
       const allPlaceNames = new Set<string>(batch1PlaceNames);
 
-      // (B2) Build remaining batch ranges, then process in parallel pairs
+      // (B2) Build remaining batch ranges, then process in parallel pairs.
+      // Start from the day AFTER what we've already produced (cache OR AI batch1).
       const ranges: Array<{ dayStart: number; dayEnd: number }> = [];
-      for (let dayStart = batch1End + 1; dayStart <= totalDays; dayStart += BATCH_SIZE) {
+      for (let dayStart = daysGeneratedNow + 1; dayStart <= totalDays; dayStart += BATCH_SIZE) {
         ranges.push({ dayStart, dayEnd: Math.min(dayStart + BATCH_SIZE - 1, totalDays) });
       }
 
@@ -232,9 +233,10 @@ serve(async (req) => {
       tripPlanId: planId,
       placeIds: batch1PlaceIds,
       model: batch1.model,
-      generation_status: totalDays > batch1End ? "streaming" : "done",
+      generation_status: totalDays > daysGeneratedNow ? "streaming" : "done",
       total_days_planned: totalDays,
-      days_generated: batch1End,
+      days_generated: daysGeneratedNow,
+      source: cacheUsedDays > 0 ? "cache" : "ai",
     }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error) {
     console.error("Error in AI trip planner function:", error);

@@ -144,7 +144,22 @@ const MainNav = () => {
               {label}
             </Link>
           ))}
-          <div className="pt-2 border-t border-border">
+          <div className="pt-2 border-t border-border space-y-2">
+            {user && (
+              <Link
+                to="/profile"
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-colors",
+                  isActive("/profile")
+                    ? "text-primary bg-primary/10"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                )}
+              >
+                <User className="h-4 w-4" />
+                {t("profile") || "Profile"}
+              </Link>
+            )}
             <Button
               className="w-full rounded-full"
               onClick={() => { handleAuthClick(); setMobileOpen(false); }}

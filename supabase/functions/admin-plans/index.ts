@@ -194,3 +194,104 @@ async function fixAllExternalImages(supabase: any, limit: number) {
   });
 }
 
+const COVER_EXCLUDE_TYPES = new Set([
+  "restaurant", "cafe", "bar", "pub", "night_club",
+  "food", "meal_takeaway", "meal_delivery", "bakery",
+]);
+
+async function autoSetCoverFromAttractions(supabase: any, planId: string) {
+  const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
+
+  const { data: planRow } = await supabase
+    .from("trip_plans")
+    .select("id, name, photos")
+    .eq("id", planId)
+    .single();
+  if (!planRow) return { success: false, error: "plan not found" };
+  if (planRow.photos && planRow.photos.length > 0) {
+    return { success: true, status: "already_has_cover", planId };
+  }
+
+  const { data: firstFive } = await supabase
+    .from("trip_plan_places")
+    .select("day_number, order_number, places(id, name, types, photos)")
+    .eq("trip_plan_id", planId)
+    .order("day_number")
+    .order("order_number")
+    .limit(5);
+
+  if (!firstFive || firstFive.length === 0) {
+    return { success: false, status: "no_places", planId };
+  }
+
+  const candidate = (firstFive as any[]).find((row) => {
+    const p = row.places;
+    if (!p) return false;
+    const types: string[] = p.types || [];
+    if (types.some((t) => COVER_EXCLUDE_TYPES.has(t))) return false;
+    return Array.isArray(p.photos) && p.photos.length > 0;
+  });
+
+  if (!candidate?.places) {
+    return { success: false, status: "no_eligible_attraction", planId };
+  }
+
+  const place = candidate.places as any;
+  const sourcePhotos: string[] = (place.photos || []).slice(0, 3);
+  const finalUrls: string[] = [];
+
+  for (let i = 0; i < sourcePhotos.length; i++) {
+    const src = sourcePhotos[i];
+    try {
+      if (src.includes("/storage/v1/object/public/images/")) {
+        finalUrls.push(src);
+        continue;
+      }
+      const res = await fetch(src);
+      if (!res.ok) continue;
+      const ct = res.headers.get("content-type") || "image/jpeg";
+      const ext = ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : "jpg";
+      const buffer = new Uint8Array(await (await res.blob()).arrayBuffer());
+      const fileName = `trip_plans/${planId}/${i + 1}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("images")
+        .upload(fileName, buffer, { contentType: ct, upsert: true });
+      if (upErr) continue;
+      finalUrls.push(`${storageBaseUrl}/${fileName}`);
+    } catch { /* skip */ }
+  }
+
+  if (finalUrls.length === 0) {
+    return { success: false, status: "upload_failed", planId };
+  }
+
+  await supabase.from("trip_plans").update({ photos: finalUrls }).eq("id", planId);
+  return { success: true, status: "cover_set", planId, sourcePlace: place.name, count: finalUrls.length };
+}
+
+async function fixAllMissingCovers(supabase: any, limit: number) {
+  // Find plans without cover photos
+  const { data: plans, error } = await supabase
+    .from("trip_plans")
+    .select("id, name, photos")
+    .or("photos.is.null,photos.eq.{}")
+    .limit(limit);
+  if (error) return new Response(JSON.stringify({ error: error.message }), {
+    status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+  const results: any[] = [];
+  for (const plan of plans || []) {
+    if (plan.photos && plan.photos.length > 0) continue;
+    const r = await autoSetCoverFromAttractions(supabase, plan.id);
+    results.push({ id: plan.id, name: plan.name, ...r });
+  }
+
+  const fixed = results.filter((r) => r.status === "cover_set").length;
+  return new Response(JSON.stringify({
+    success: true, total: results.length, fixed, results,
+  }), {
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+

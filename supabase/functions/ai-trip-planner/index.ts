@@ -1169,10 +1169,33 @@ async function enrichPlacesInline(placeIds: string[], tripPlanId: string) {
   const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
   const CONCURRENCY = 3;
 
+  // Resolve locationCtx + city center once per plan (used for locationBias).
+  let cityCenter: CityCenter | null = null;
+  let planLocCtx: LocationContext | null = null;
+  try {
+    const { data: plan } = await supabase
+      .from("trip_plans")
+      .select("location, location_type, location_radius_km")
+      .eq("id", tripPlanId)
+      .single();
+    if (plan?.location) {
+      planLocCtx = {
+        type: (plan.location_type as LocationType) || (plan.location as any).type || "unknown",
+        city: (plan.location as any).city,
+        region: (plan.location as any).region,
+        country: (plan.location as any).country,
+        continent: (plan.location as any).continent,
+      };
+      cityCenter = await resolveCityCenter(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, planLocCtx);
+    }
+  } catch (e) {
+    console.warn("[enrich] could not resolve plan location:", String(e));
+  }
+
   // Process places in batches of CONCURRENCY
   for (let i = 0; i < placeIds.length; i += CONCURRENCY) {
     const batch = placeIds.slice(i, i + CONCURRENCY);
-    await Promise.all(batch.map(pid => enrichSinglePlace(supabase, pid, storageBaseUrl)));
+    await Promise.all(batch.map(pid => enrichSinglePlace(supabase, pid, storageBaseUrl, cityCenter, planLocCtx)));
   }
 
   // Set trip plan cover photo

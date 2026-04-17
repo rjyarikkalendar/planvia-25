@@ -32,8 +32,18 @@ serve(async (req) => {
     const { filters, aiModel = "openai", language = "en", userId, location, locationType, locationRadiusKm, existingPlaceNames = [] } = await req.json();
     console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location, "locationType:", locationType, "radiusKm:", locationRadiusKm, "existingPlaceNames:", existingPlaceNames?.length);
 
-    const prompt = formatTripPlanningPrompt(filters, language, existingPlaceNames);
-    
+    // Build location context for strict validation
+    const locationCtx: LocationContext = {
+      type: (locationType as LocationType) || (location?.type) || "unknown",
+      city: location?.city || undefined,
+      region: location?.region || undefined,
+      country: location?.country || undefined,
+      continent: location?.continent || undefined,
+    };
+    console.log("Location context:", locationCtx);
+
+    const prompt = formatTripPlanningPrompt(filters, language, existingPlaceNames, locationCtx);
+
     let aiResponse;
     if (aiModel === "dashscope" && DASHSCOPE_API_KEY) {
       aiResponse = await callDashScope(prompt, language);

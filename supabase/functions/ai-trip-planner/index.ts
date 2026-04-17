@@ -809,6 +809,12 @@ async function saveTripPlanToDatabase(
     insertData.location_region = location.region;
   }
 
+  if (statusFields) {
+    if (statusFields.generation_status) insertData.generation_status = statusFields.generation_status;
+    if (statusFields.total_days_planned !== undefined) insertData.total_days_planned = statusFields.total_days_planned;
+    if (statusFields.days_generated !== undefined) insertData.days_generated = statusFields.days_generated;
+  }
+
   const { data: tripPlan, error: tripPlanError } = await supabase
     .from('trip_plans')
     .insert(insertData)

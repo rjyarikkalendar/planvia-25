@@ -54,15 +54,41 @@ serve(async (req) => {
     console.log("Location context:", locationCtx);
     console.log(`[stream] total days: ${totalDays}, batch size: ${BATCH_SIZE}, batches: ${Math.ceil(totalDays / BATCH_SIZE)}`);
 
-    // ── BATCH 1: synchronous ─────────────────────────────────
-    const tBatch1 = T0();
+    // ── BATCH 1: try DB cache first, fall back to AI ─────────────
     const batch1End = Math.min(BATCH_SIZE, totalDays);
-    const batch1 = await generateBatch({
-      filters, language, aiModel, locationCtx,
-      dayStart: 1, dayEnd: batch1End, totalDays,
-      existingPlaceNames, isFirstBatch: true,
-    });
-    console.log(`[timing] batch 1 (days 1-${batch1End}): ${dt(tBatch1)}`);
+
+    // Attempt to satisfy the first batch from places already in the DB. This skips both the AI
+    // call (~25-35s) and the Google geocode loop (~5-10s) for popular destinations.
+    const tCache = T0();
+    const userActivities: string[] = Array.isArray(filters?.activities) ? filters.activities : [];
+    const cacheResult = await buildBatchFromCache(
+      SUPABASE_URL!,
+      SUPABASE_SERVICE_ROLE_KEY!,
+      locationCtx,
+      userActivities,
+      existingPlaceNames,
+      batch1End,
+    );
+    console.log(`[timing] cache lookup: ${dt(tCache)} (success=${!!cacheResult})`);
+
+    let batch1: { success: boolean; content?: any; model?: string; error?: string };
+    let cacheUsedDays = 0;
+
+    if (cacheResult && cacheResult.daysProduced >= 3) {
+      // Use cached data as batch1 — no AI call, no geocode.
+      cacheUsedDays = cacheResult.daysProduced;
+      batch1 = { success: true, content: cacheResult.batchContent, model: "db-cache" };
+      console.log(`[cache] ✓ using ${cacheUsedDays} days from DB cache (${cacheResult.candidatesFound} candidates available)`);
+    } else {
+      // Fallback: AI generation as before.
+      const tBatch1 = T0();
+      batch1 = await generateBatch({
+        filters, language, aiModel, locationCtx,
+        dayStart: 1, dayEnd: batch1End, totalDays,
+        existingPlaceNames, isFirstBatch: true,
+      });
+      console.log(`[timing] batch 1 AI (days 1-${batch1End}): ${dt(tBatch1)}`);
+    }
 
     if (!batch1.success || !batch1.content?.data?.length) {
       return new Response(JSON.stringify({
@@ -71,16 +97,20 @@ serve(async (req) => {
       }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    // If cache produced fewer than batch1End days, the AI still needs to fill the gap in the
+    // background — adjust days_generated accordingly.
+    const daysGeneratedNow = cacheUsedDays > 0 ? cacheUsedDays : batch1End;
+
     const tSave = T0();
     const savedTripPlan = await saveTripPlanToDatabase(
       batch1.content, userId, language, location, locationType, locationRadiusKm,
       {
-        generation_status: totalDays > batch1End ? "streaming" : "done",
+        generation_status: totalDays > daysGeneratedNow ? "streaming" : "done",
         total_days_planned: totalDays,
-        days_generated: batch1End,
+        days_generated: daysGeneratedNow,
       },
     );
-    console.log(`[timing] save batch 1 to DB + geocode: ${dt(tSave)}`);
+    console.log(`[timing] save batch 1 to DB: ${dt(tSave)} (source=${cacheUsedDays > 0 ? "cache" : "ai"})`);
 
     const planId = savedTripPlan.tripPlanId;
     const batch1PlaceIds = savedTripPlan.placeIds;

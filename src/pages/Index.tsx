@@ -417,6 +417,15 @@ const Index = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Add places to specific day dialog */}
+      <AddPlacesDialog
+        open={addPlacesDialogOpen}
+        onOpenChange={(v) => { if (!addingPlaces) { setAddPlacesDialogOpen(v); if (!v) setAddPlacesDay(null); } }}
+        dayNumber={addPlacesDay ?? 0}
+        loading={addingPlaces}
+        onConfirm={handleConfirmAddPlaces}
+      />
     </div>
   );
 };

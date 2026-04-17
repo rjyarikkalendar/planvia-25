@@ -572,6 +572,13 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
           console.warn(`Too many pages for ${country.code}, stopping to avoid infinite loop`);
           break;
         }
+
+        // Лимит городов на страну (для bulk-sync)
+        if (maxCities && totalCities >= maxCities) {
+          console.log(`Reached maxCities=${maxCities} for ${country.code}, stopping early`);
+          hasNextPage = false;
+          break;
+        }
       }
 
       // Финальный сброс для новых городов

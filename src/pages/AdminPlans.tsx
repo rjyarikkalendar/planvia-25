@@ -11,6 +11,7 @@ import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, La
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import MainNav from "@/components/MainNav";
 import { WarmCachePlansButton } from "@/components/WarmCachePlansButton";
+import { LiveGenerationStatus } from "@/components/LiveGenerationStatus";
 
 interface PlaceRow {
   id: string;
@@ -432,7 +433,8 @@ const AdminPlans = () => {
   return (
     <div className="min-h-screen bg-background">
       <MainNav />
-      <div className="container mx-auto py-8 px-4 max-w-5xl">
+      <div className="container mx-auto py-8 px-4 max-w-5xl space-y-4">
+        <LiveGenerationStatus />
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

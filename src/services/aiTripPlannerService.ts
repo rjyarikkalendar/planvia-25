@@ -1,7 +1,10 @@
 
 import { supabase } from "@/integrations/supabase/client";
 
+export type LocationType = 'continent' | 'country' | 'region' | 'city';
+
 export interface TripLocation {
+  type?: LocationType;
   city?: string;
   country?: string;
   continent?: string;
@@ -76,8 +79,26 @@ export const aiTripPlannerService = {
         destinations: filters.destinations ? formatDestinationsForPrompt(filters.destinations) : undefined
       };
       
+      // Derive location_type: city → region (if nature activity), else as-is
+      const hasNature = (filters.activities || []).some(a => a.toLowerCase() === 'nature');
+      const baseType = location?.type || (location?.city ? 'city' : location?.country ? 'country' : location?.continent ? 'continent' : undefined);
+      const effectiveType: LocationType | undefined = baseType === 'city' && hasNature ? 'region' : baseType;
+      const radiusKm = effectiveType === 'continent' ? 30 : effectiveType === 'country' ? 30 : 30; // 30km between same-day places for ALL types
+
+      const enrichedLocation: TripLocation | undefined = location
+        ? { ...location, type: effectiveType }
+        : undefined;
+
       const { data, error } = await supabase.functions.invoke("ai-trip-planner", {
-        body: { filters: formattedFilters, aiModel, language, userId, location }
+        body: {
+          filters: formattedFilters,
+          aiModel,
+          language,
+          userId,
+          location: enrichedLocation,
+          locationType: effectiveType,
+          locationRadiusKm: radiusKm,
+        }
       });
 
       if (error) {

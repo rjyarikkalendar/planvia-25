@@ -9,6 +9,7 @@
 // Each city gets cacheSeed=0 (variator rotation activates only when end-users request seed>0).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
+import { TOP_TOURIST_CITIES_BY_COUNTRY } from "../_shared/topTouristCities.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -49,13 +50,12 @@ const jobs = new Map<string, {
 }>();
 let RUNNING_JOB_ID: string | null = null;
 
-async function pickTopCityPerCountry(
+async function pickCitiesForCountries(
   supabase: ReturnType<typeof createClient>,
   countries: string[],
+  mode: "top-tourist" | "top-population",
 ): Promise<Array<{ countryCode: string; city: string; country: string }>> {
-  // For each country, pick the city with the largest population.
   const result: Array<{ countryCode: string; city: string; country: string }> = [];
-  // Get country names in one query.
   const { data: countryRows } = await supabase
     .from("geo_countries")
     .select("code, name")
@@ -65,18 +65,39 @@ async function pickTopCityPerCountry(
   );
 
   for (const code of countries) {
-    const { data: cityRows } = await supabase
-      .from("geo_cities")
-      .select("name, population")
-      .eq("country_code", code)
-      .order("population", { ascending: false, nullsFirst: false })
-      .limit(1);
-    if (cityRows && cityRows[0]?.name) {
-      result.push({
-        countryCode: code,
-        city: cityRows[0].name,
-        country: nameByCode.get(code) || code,
-      });
+    const country = nameByCode.get(code) || code;
+
+    if (mode === "top-tourist") {
+      // Use curated whitelist; verify each city exists in geo_cities (skip with warning if not).
+      const wanted = TOP_TOURIST_CITIES_BY_COUNTRY[code];
+      if (!wanted) {
+        console.warn(`[warm-cache] no curated tourist cities for ${code}, skipping`);
+        continue;
+      }
+      const { data: cityRows } = await supabase
+        .from("geo_cities")
+        .select("name")
+        .eq("country_code", code)
+        .in("name", wanted);
+      const found = new Set((cityRows || []).map((r: any) => r.name));
+      for (const cityName of wanted) {
+        if (found.has(cityName)) {
+          result.push({ countryCode: code, city: cityName, country });
+        } else {
+          console.warn(`[warm-cache] city not in geo_cities: ${code}/${cityName} (will be skipped)`);
+        }
+      }
+    } else {
+      // Top-1 by population (legacy behaviour).
+      const { data: cityRows } = await supabase
+        .from("geo_cities")
+        .select("name, population")
+        .eq("country_code", code)
+        .order("population", { ascending: false, nullsFirst: false })
+        .limit(1);
+      if (cityRows && cityRows[0]?.name) {
+        result.push({ countryCode: code, city: cityRows[0].name, country });
+      }
     }
   }
   return result;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DestinationLocation } from "@/components/DestinationSelector";
+import { DestinationLocation, DynamicDestinationSelector } from "@/components/DynamicDestinationSelector";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import MainNav from "@/components/MainNav";
@@ -24,8 +24,8 @@ import {
   UtensilsCrossed,
   Zap,
   Landmark,
+  Music,
 } from "lucide-react";
-import { DestinationSelector } from "@/components/DestinationSelector";
 
 // Step definitions
 const STEPS = [
@@ -36,11 +36,12 @@ const STEPS = [
 ];
 
 const activityOptions = [
-  { id: "beach",     icon: Waves,          labelRu: "Пляж",         labelEn: "Beach" },
-  { id: "culture",   icon: Landmark,       labelRu: "Культура",      labelEn: "Culture" },
-  { id: "nature",    icon: Mountain,       labelRu: "Природа",       labelEn: "Nature" },
-  { id: "food",      icon: UtensilsCrossed,labelRu: "Кухня",         labelEn: "Food & Drink" },
-  { id: "adventure", icon: Zap,            labelRu: "Приключения",   labelEn: "Adventure" },
+  { id: "beach",         icon: Waves,           labelRu: "Пляж",                  labelEn: "Beach" },
+  { id: "culture",       icon: Landmark,        labelRu: "Культура",              labelEn: "Culture" },
+  { id: "nature",        icon: Mountain,        labelRu: "Природа",               labelEn: "Nature" },
+  { id: "food",          icon: UtensilsCrossed, labelRu: "Кухня",                 labelEn: "Food & Drink" },
+  { id: "adventure",     icon: Zap,             labelRu: "Приключения",           labelEn: "Adventure" },
+  { id: "entertainment", icon: Music,           labelRu: "Индустрия развлечений", labelEn: "Entertainment" },
 ];
 
 const durationOptions = [
@@ -315,7 +316,7 @@ const AiPlanner = () => {
 
                 {/* Step content */}
                 {stepIndex === 0 && (
-                  <DestinationSelector
+                  <DynamicDestinationSelector
                     selectedDestinations={selectedFilters.destinations || []}
                     onDestinationChange={(destinations, location) => {
                       setSelectedFilters((p) => ({ ...p, destinations }));

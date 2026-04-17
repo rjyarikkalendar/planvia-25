@@ -931,6 +931,82 @@ async function saveTripPlanToDatabase(
   return { tripPlanId: tripPlan.id, success: true, placeIds: Array.from(allPlaceIds) };
 }
 
+// Append a batch of additional days to an existing plan
+async function appendBatchToPlan(
+  tripPlanId: string,
+  batchData: any,
+): Promise<{ placeIds: string[] }> {
+  const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+  const allPlaceIds = new Set<string>();
+  const destination = batchData.title || "";
+
+  for (const dayData of batchData.data || []) {
+    for (let i = 0; i < (dayData.places || []).length; i++) {
+      const placeData = dayData.places[i];
+
+      let placeId: string | null = null;
+      const { data: existingPlace } = await supabase
+        .from("places")
+        .select("id, google_place_id, photos")
+        .eq("name", placeData.name)
+        .maybeSingle();
+
+      if (existingPlace) {
+        placeId = existingPlace.id;
+        if (!existingPlace.google_place_id || !existingPlace.photos || existingPlace.photos.length === 0) {
+          allPlaceIds.add(placeId);
+        }
+      } else {
+        let lat: number | null = null;
+        let lng: number | null = null;
+        let needsGeocoding = true;
+        if (GOOGLE_PLACES_API_KEY) {
+          const coords = await geocodePlace(placeData.name, destination);
+          if (coords) { lat = coords.lat; lng = coords.lng; needsGeocoding = false; }
+        }
+        const { data: newPlace, error: placeError } = await supabase
+          .from("places")
+          .insert({
+            google_place_id: null,
+            name: placeData.name,
+            types: placeData.types || [],
+            description: placeData.description || "",
+            latitude: lat,
+            longitude: lng,
+            needs_geocoding: needsGeocoding,
+          })
+          .select()
+          .single();
+
+        if (placeError) {
+          const { data: fb } = await supabase.from("places").select("id").eq("name", placeData.name).maybeSingle();
+          if (fb) placeId = fb.id;
+          else { console.error(`[append] Failed to create place "${placeData.name}": ${placeError.message}`); continue; }
+        } else {
+          placeId = newPlace.id;
+          allPlaceIds.add(placeId);
+        }
+      }
+
+      if (!placeId) continue;
+
+      const { error: linkError } = await supabase.from("trip_plan_places").insert({
+        trip_plan_id: tripPlanId,
+        place_id: placeId,
+        day_number: dayData.day,
+        order_number: i + 1,
+      });
+      if (linkError) {
+        console.error(`[append] Failed to link "${placeData.name}" to day ${dayData.day}: ${linkError.message}`);
+      } else {
+        console.log(`[append] Linked "${placeData.name}" -> day ${dayData.day}, order ${i + 1}`);
+      }
+    }
+  }
+
+  return { placeIds: Array.from(allPlaceIds) };
+}
+
 // ── Inline enrichment ────────────────────────────────────────
 async function enrichPlacesInline(placeIds: string[], tripPlanId: string) {
   const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);

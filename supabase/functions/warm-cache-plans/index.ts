@@ -53,7 +53,7 @@ let RUNNING_JOB_ID: string | null = null;
 async function pickCitiesForCountries(
   supabase: ReturnType<typeof createClient>,
   countries: string[],
-  mode: "top-tourist" | "top-population",
+  mode: "top-tourist" | "top-tourist-1",
 ): Promise<Array<{ countryCode: string; city: string; country: string }>> {
   const result: Array<{ countryCode: string; city: string; country: string }> = [];
   const { data: countryRows } = await supabase
@@ -66,37 +66,24 @@ async function pickCitiesForCountries(
 
   for (const code of countries) {
     const country = nameByCode.get(code) || code;
-
-    if (mode === "top-tourist") {
-      // Use curated whitelist; verify each city exists in geo_cities (skip with warning if not).
-      const wanted = TOP_TOURIST_CITIES_BY_COUNTRY[code];
-      if (!wanted) {
-        console.warn(`[warm-cache] no curated tourist cities for ${code}, skipping`);
-        continue;
-      }
-      const { data: cityRows } = await supabase
-        .from("geo_cities")
-        .select("name")
-        .eq("country_code", code)
-        .in("name", wanted);
-      const found = new Set((cityRows || []).map((r: any) => r.name));
-      for (const cityName of wanted) {
-        if (found.has(cityName)) {
-          result.push({ countryCode: code, city: cityName, country });
-        } else {
-          console.warn(`[warm-cache] city not in geo_cities: ${code}/${cityName} (will be skipped)`);
-        }
-      }
-    } else {
-      // Top-1 by population (legacy behaviour).
-      const { data: cityRows } = await supabase
-        .from("geo_cities")
-        .select("name, population")
-        .eq("country_code", code)
-        .order("population", { ascending: false, nullsFirst: false })
-        .limit(1);
-      if (cityRows && cityRows[0]?.name) {
-        result.push({ countryCode: code, city: cityRows[0].name, country });
+    const wanted = TOP_TOURIST_CITIES_BY_COUNTRY[code];
+    if (!wanted) {
+      console.warn(`[warm-cache] no curated tourist cities for ${code}, skipping`);
+      continue;
+    }
+    // top-tourist-1: only first city; top-tourist: both.
+    const cityList = mode === "top-tourist-1" ? [wanted[0]] : wanted;
+    const { data: cityRows } = await supabase
+      .from("geo_cities")
+      .select("name")
+      .eq("country_code", code)
+      .in("name", cityList);
+    const found = new Set((cityRows || []).map((r: any) => r.name));
+    for (const cityName of cityList) {
+      if (found.has(cityName)) {
+        result.push({ countryCode: code, city: cityName, country });
+      } else {
+        console.warn(`[warm-cache] city not in geo_cities: ${code}/${cityName} (skipped)`);
       }
     }
   }
@@ -244,9 +231,9 @@ Deno.serve(async (req) => {
       ? body.countries.map((c: string) => String(c).toUpperCase())
       : TOP_TOURIST_COUNTRIES;
 
-    // mode: "top-tourist" (curated whitelist, ~100 cities) | "top-population" (legacy, ~50 cities)
-    const mode: "top-tourist" | "top-population" = body?.mode === "top-population"
-      ? "top-population"
+    // mode: "top-tourist" (curated whitelist top-2, ~100 cities) | "top-tourist-1" (top-1 only, ~50 cities)
+    const mode: "top-tourist" | "top-tourist-1" = body?.mode === "top-tourist-1"
+      ? "top-tourist-1"
       : "top-tourist";
 
     const cities = await pickCitiesForCountries(supabase, requested, mode);

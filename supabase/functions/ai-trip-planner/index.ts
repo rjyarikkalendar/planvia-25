@@ -625,16 +625,41 @@ function isRepeatablePlace(name: string, types: string[] = []): boolean {
  * first valid backup place from the same day's "backup_places" array.
  * If no backup is valid, drop the place.
  */
-async function validateAndReplaceWithBackups(plan: any, locationCtx: LocationContext): Promise<any> {
+async function validateAndReplaceWithBackups(
+  plan: any,
+  locationCtx: LocationContext,
+  locationRadiusKm: number,
+): Promise<any> {
   if (!plan?.data) return plan;
+
+  // Resolve city center once for both locationBias and coord checks.
+  const center = await resolveCityCenter(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, locationCtx);
+  const coordCheck = center
+    ? { centerLat: center.lat, centerLng: center.lng, radiusKm: locationRadiusKm || center.radiusKm }
+    : undefined;
+  if (center) {
+    console.log(`[validate] city center for "${locationCtx.city || locationCtx.region || locationCtx.country}": (${center.lat.toFixed(3)},${center.lng.toFixed(3)}) r=${coordCheck?.radiusKm}km`);
+  }
+
+  // Pre-fetch DB backup pool for this city (cheap query, may be empty on first runs).
+  const dbBackupPool = locationCtx.type === "city" && locationCtx.city
+    ? await findBackupCandidates(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, {
+        city: locationCtx.city,
+        excludeNames: collectAllPlanNames(plan),
+        limit: 30,
+      })
+    : [];
+  console.log(`[validate] DB backup pool: ${dbBackupPool.length} candidates for ${locationCtx.city || "?"}`);
+  const usedDbBackupIds = new Set<string>();
 
   let totalChecked = 0;
   let totalReplaced = 0;
+  let totalReplacedFromDb = 0;
   let totalDropped = 0;
 
   for (const day of plan.data) {
     const validatedPlaces: any[] = [];
-    const backups: any[] = Array.isArray(day.backup_places) ? [...day.backup_places] : [];
+    const aiBackups: any[] = Array.isArray(day.backup_places) ? [...day.backup_places] : [];
     const usedBackupNames = new Set<string>();
 
     for (const place of day.places || []) {
@@ -647,41 +672,64 @@ async function validateAndReplaceWithBackups(plan: any, locationCtx: LocationCon
         continue;
       }
 
-      const gid = await findGooglePlaceId(place.name, locationCtx);
+      const gid = await findGooglePlaceId(place.name, locationCtx, center);
       if (!gid) {
         validatedPlaces.push(place); // fail-open
         continue;
       }
 
-      const verdict = await verifyPlaceInLocation(gid, locationCtx);
+      const verdict = await verifyPlaceInLocation(gid, locationCtx, coordCheck);
       if (verdict.ok) {
         validatedPlaces.push(place);
         continue;
       }
 
-      console.log(`[ai-trip-planner] Day ${day.day} — invalid place "${place.name}": ${verdict.reason}. Trying backups...`);
+      console.log(`[validate] Day ${day.day} — invalid "${place.name}": ${verdict.reason}. Trying AI backups...`);
 
       let replaced = false;
-      for (const bp of backups) {
+      // (1) Try AI-suggested backups first
+      for (const bp of aiBackups) {
         if (!bp?.name || usedBackupNames.has(bp.name)) continue;
-        const bgid = await findGooglePlaceId(bp.name, locationCtx);
+        const bgid = await findGooglePlaceId(bp.name, locationCtx, center);
         if (!bgid) continue;
-        const bv = await verifyPlaceInLocation(bgid, locationCtx);
+        const bv = await verifyPlaceInLocation(bgid, locationCtx, coordCheck);
         if (!bv.ok) {
-          console.log(`[ai-trip-planner]  └ backup "${bp.name}" rejected: ${bv.reason}`);
+          console.log(`[validate]  └ AI backup "${bp.name}" rejected: ${bv.reason}`);
           continue;
         }
         usedBackupNames.add(bp.name);
         validatedPlaces.push({ name: bp.name, types: bp.types || place.types, description: bp.description || "" });
         replaced = true;
         totalReplaced++;
-        console.log(`[ai-trip-planner]  └ replaced with backup "${bp.name}"`);
+        console.log(`[validate]  └ replaced with AI backup "${bp.name}"`);
         break;
+      }
+
+      // (2) Fallback to DB backup_places pool
+      if (!replaced && dbBackupPool.length > 0) {
+        const placeTypesLower = (place.types || []).map((t: string) => t.toLowerCase());
+        const candidate = dbBackupPool.find((c) => {
+          if (usedDbBackupIds.has(c.google_place_id)) return false;
+          if (placeTypesLower.length === 0) return true;
+          const cTypes = (c.types || []).map((t) => t.toLowerCase());
+          return cTypes.some((t) => placeTypesLower.includes(t));
+        }) || dbBackupPool.find((c) => !usedDbBackupIds.has(c.google_place_id));
+        if (candidate) {
+          usedDbBackupIds.add(candidate.google_place_id);
+          validatedPlaces.push({
+            name: candidate.name,
+            types: candidate.types || place.types,
+            description: "",
+          });
+          replaced = true;
+          totalReplacedFromDb++;
+          console.log(`[validate]  └ replaced with DB backup "${candidate.name}"`);
+        }
       }
 
       if (!replaced) {
         totalDropped++;
-        console.log(`[ai-trip-planner]  └ no valid backup, dropped "${place.name}"`);
+        console.log(`[validate]  └ no valid backup, dropped "${place.name}"`);
       }
     }
 
@@ -689,8 +737,17 @@ async function validateAndReplaceWithBackups(plan: any, locationCtx: LocationCon
   }
 
   plan.data = plan.data.filter((d: any) => (d.places || []).length > 0);
-  console.log(`[ai-trip-planner] Location validation: checked=${totalChecked}, replaced=${totalReplaced}, dropped=${totalDropped}`);
+  console.log(`[validate] checked=${totalChecked}, replacedFromAI=${totalReplaced}, replacedFromDB=${totalReplacedFromDb}, dropped=${totalDropped}`);
   return plan;
+}
+
+function collectAllPlanNames(plan: any): string[] {
+  const names: string[] = [];
+  for (const day of plan?.data || []) {
+    for (const p of day.places || []) if (p?.name) names.push(p.name);
+    for (const p of day.backup_places || []) if (p?.name) names.push(p.name);
+  }
+  return names;
 }
 
 async function optimizePlanByProximity(plan: any): Promise<any> {

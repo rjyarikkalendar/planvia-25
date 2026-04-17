@@ -426,6 +426,106 @@ async function geocodePlace(placeName: string, destination: string): Promise<{ l
   }
 }
 
+// Resolve a place name to a Google place_id (text search)
+async function findGooglePlaceId(placeName: string, locationCtx?: LocationContext): Promise<string | null> {
+  if (!GOOGLE_PLACES_API_KEY || !placeName) return null;
+  try {
+    const ctxBits = [locationCtx?.city, locationCtx?.region, locationCtx?.country].filter(Boolean).join(", ");
+    const query = ctxBits ? `${placeName}, ${ctxBits}` : placeName;
+    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+    const r = await fetch(url);
+    const d = await r.json();
+    return d.candidates?.[0]?.place_id || null;
+  } catch {
+    return null;
+  }
+}
+
+function isRepeatablePlace(name: string, types: string[] = []): boolean {
+  const lower = (name || "").toLowerCase();
+  const tl = (types || []).map(t => t.toLowerCase());
+  const kws = [
+    "restaurant","cafe","coffee","bar","pub","bistro","eatery","diner","grill","kitchen","pizzeria",
+    "bakery","buffet","tavern","food court","beach","shore","coast","seaside","playa",
+    "ресторан","кафе","бар","паб","бистро","столовая","пляж","берег"
+  ];
+  const repTypes = ["restaurant","cafe","food","bar","bakery","meal_takeaway","beach"];
+  return kws.some(k => lower.includes(k)) || tl.some(t => repTypes.includes(t));
+}
+
+/**
+ * For each day, verify each main place is inside locationCtx. If not, replace with the
+ * first valid backup place from the same day's "backup_places" array.
+ * If no backup is valid, drop the place.
+ */
+async function validateAndReplaceWithBackups(plan: any, locationCtx: LocationContext): Promise<any> {
+  if (!plan?.data) return plan;
+
+  let totalChecked = 0;
+  let totalReplaced = 0;
+  let totalDropped = 0;
+
+  for (const day of plan.data) {
+    const validatedPlaces: any[] = [];
+    const backups: any[] = Array.isArray(day.backup_places) ? [...day.backup_places] : [];
+    const usedBackupNames = new Set<string>();
+
+    for (const place of day.places || []) {
+      totalChecked++;
+      const repeatable = isRepeatablePlace(place.name, place.types || []);
+      const skipCityCheck = repeatable && locationCtx.type === "city";
+
+      if (skipCityCheck) {
+        validatedPlaces.push(place);
+        continue;
+      }
+
+      const gid = await findGooglePlaceId(place.name, locationCtx);
+      if (!gid) {
+        validatedPlaces.push(place); // fail-open
+        continue;
+      }
+
+      const verdict = await verifyPlaceInLocation(gid, locationCtx);
+      if (verdict.ok) {
+        validatedPlaces.push(place);
+        continue;
+      }
+
+      console.log(`[ai-trip-planner] Day ${day.day} — invalid place "${place.name}": ${verdict.reason}. Trying backups...`);
+
+      let replaced = false;
+      for (const bp of backups) {
+        if (!bp?.name || usedBackupNames.has(bp.name)) continue;
+        const bgid = await findGooglePlaceId(bp.name, locationCtx);
+        if (!bgid) continue;
+        const bv = await verifyPlaceInLocation(bgid, locationCtx);
+        if (!bv.ok) {
+          console.log(`[ai-trip-planner]  └ backup "${bp.name}" rejected: ${bv.reason}`);
+          continue;
+        }
+        usedBackupNames.add(bp.name);
+        validatedPlaces.push({ name: bp.name, types: bp.types || place.types, description: bp.description || "" });
+        replaced = true;
+        totalReplaced++;
+        console.log(`[ai-trip-planner]  └ replaced with backup "${bp.name}"`);
+        break;
+      }
+
+      if (!replaced) {
+        totalDropped++;
+        console.log(`[ai-trip-planner]  └ no valid backup, dropped "${place.name}"`);
+      }
+    }
+
+    day.places = validatedPlaces;
+  }
+
+  plan.data = plan.data.filter((d: any) => (d.places || []).length > 0);
+  console.log(`[ai-trip-planner] Location validation: checked=${totalChecked}, replaced=${totalReplaced}, dropped=${totalDropped}`);
+  return plan;
+}
+
 async function optimizePlanByProximity(plan: any): Promise<any> {
   const destination = plan.title || "";
   console.log("Starting proximity optimization for plan:", destination);

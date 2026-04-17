@@ -22,6 +22,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
+import AddPlacesDialog, { PlaceCategory } from "@/components/AddPlacesDialog";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -35,6 +36,9 @@ const Index = () => {
   const [addingAttractions, setAddingAttractions] = useState(false);
   const [deleteDayDialogOpen, setDeleteDayDialogOpen] = useState(false);
   const [dayToDelete, setDayToDelete] = useState<number | null>(null);
+  const [addPlacesDialogOpen, setAddPlacesDialogOpen] = useState(false);
+  const [addPlacesDay, setAddPlacesDay] = useState<number | null>(null);
+  const [addingPlaces, setAddingPlaces] = useState(false);
 
   const handleRouteClick = () => {
     navigate(`/route/${currentTripId}`, { state: { tripId: currentTripId } });
@@ -242,6 +246,39 @@ const Index = () => {
     }
   }, [tripPlan, days, currentTripId, language, refetch, t]);
 
+  // Open Add Places dialog for a specific day
+  const handleOpenAddPlaces = useCallback((dayNumber: number) => {
+    setAddPlacesDay(dayNumber);
+    setAddPlacesDialogOpen(true);
+  }, []);
+
+  const handleConfirmAddPlaces = useCallback(async (categories: PlaceCategory[], count: number) => {
+    if (!tripPlan || addPlacesDay === null) return;
+    setAddingPlaces(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("add-places-to-day", {
+        body: {
+          tripPlanId: currentTripId,
+          dayNumber: addPlacesDay,
+          categories,
+          count,
+          language,
+        },
+      });
+      if (error) throw new Error(error.message);
+      if (!data?.success) throw new Error(data?.error || "Failed");
+      await refetch();
+      toast.success(t("placesAdded"));
+      setAddPlacesDialogOpen(false);
+      setAddPlacesDay(null);
+    } catch (e: any) {
+      console.error("Add places error:", e);
+      toast.error(t("addPlacesError"));
+    } finally {
+      setAddingPlaces(false);
+    }
+  }, [tripPlan, addPlacesDay, currentTripId, language, refetch, t]);
+
   const [extraDays, setExtraDays] = useState<number[]>([]);
   const allDays = [...new Set([...days, ...extraDays])].sort((a, b) => a - b);
   const displayDays = allDays.filter(d => eventsByDay[d]?.length > 0 || extraDays.includes(d));
@@ -321,6 +358,7 @@ const Index = () => {
                 }}
                 onDeletePlace={handleDeletePlace}
                 onDeleteDay={handleDeleteDayRequest}
+                onAddPlaces={handleOpenAddPlaces}
               />
             ))}
           </DragDropContext>

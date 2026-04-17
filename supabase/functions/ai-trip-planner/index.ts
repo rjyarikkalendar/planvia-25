@@ -374,78 +374,80 @@ async function callDashScope(prompt: string, language: string) {
   }
 }
 
-// ── Prompt ───────────────────────────────────────────────────
-function formatTripPlanningPrompt(
-  filters: any,
-  language: string,
-  existingPlaceNames: string[] = [],
-  locationCtx?: LocationContext,
-) {
-  const destinations = typeof filters.destinations === 'string'
+// ── Prompt (batch-aware) ────────────────────────────────────
+function formatBatchPrompt(opts: {
+  filters: any;
+  language: string;
+  locationCtx?: LocationContext;
+  dayStart: number;
+  dayEnd: number;
+  totalDays: number;
+  existingPlaceNames: string[];
+  isFirstBatch: boolean;
+  planTitle?: string;
+}) {
+  const { filters, language, locationCtx, dayStart, dayEnd, totalDays, existingPlaceNames, isFirstBatch, planTitle } = opts;
+
+  const destinations = typeof filters.destinations === "string"
     ? filters.destinations
     : (filters.destinations?.join(", ") || "any interesting place");
   const activities = filters.activities?.join(", ") || "various";
-  const duration = getDurationInDays(filters.duration?.[0] || "week");
   const budget = filters.budget?.join(", ") || "medium";
-
   const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
 
   const exclusionBlock = existingPlaceNames.length > 0
-    ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them. Suggest completely different, new places:\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
+    ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in this trip plan (other days). Do NOT include any of them. Suggest completely different, new places:\n${existingPlaceNames.slice(0, 200).map(n => `  • "${n}"`).join("\n")}\n`
     : "";
 
   const locationClause = locationCtx ? locationPromptClause(locationCtx) : "";
 
+  const batchSize = dayEnd - dayStart + 1;
+  const titleLine = isFirstBatch
+    ? `- The plan title should clearly describe the entire ${totalDays}-day trip (e.g. "${totalDays} days in Madrid: Culture & Food")`
+    : `- Plan title is already "${planTitle || ""}". Use the SAME title in your response.`;
+
   return `
-Create a trip plan to "${destinations}". Include interesting attractions and activities on these themes: ${activities}.
+You are generating a CONTIGUOUS BATCH of days (${dayStart}-${dayEnd}) of a longer ${totalDays}-day trip plan to "${destinations}". Themes: ${activities}.
 
 ${locationClause}
 
 Requirements:
+- Generate EXACTLY ${batchSize} days numbered ${dayStart}, ${dayStart + 1}, ..., ${dayEnd}.
 - 3 to 5 places per day (mix of attractions, restaurants/cafes, and experiences)
 - Each day MUST have exactly 1 restaurant or cafe
 - The remaining 2-4 places should be: museums, landmarks, parks, markets, attractions, aquariums, zoos, viewpoints, neighborhoods, etc.
-- IMPORTANT: Unique attractions rule — museums, landmarks, parks, markets, attractions, aquariums, zoos and similar sightseeing places MUST NOT repeat across different days. Each such place should appear only once in the entire plan. Beaches and restaurants/cafes CAN repeat.
-- IMPORTANT: Geographic proximity rule — within each day, all places MUST be within 30 km of each other (preferably within walking/short-ride distance). Do NOT mix places from opposite sides of the city in the same day.${exclusionBlock}
-- Total days in plan: ${duration}
+- IMPORTANT: Unique attractions rule — museums, landmarks, parks, markets, attractions, aquariums, zoos and similar sightseeing places MUST NOT repeat across different days. Each such place should appear only once. Beaches and restaurants/cafes CAN repeat.
+- IMPORTANT: Geographic proximity rule — within each day, all places MUST be within 30 km of each other. Do NOT mix places from opposite sides of the city in the same day.${exclusionBlock}
 - Budget level: ${budget}
 - Keep descriptions short (1-2 sentences)
-- The plan title should clearly describe the trip (e.g. "7 days in Madrid: Culture & Food")
+${titleLine}
 - Use REAL, existing place names that can be found on Google Maps
 - Order places within each day in a logical walking/visiting sequence (morning to evening)
 
-CRITICAL — BACKUP PLACES: For EACH day, also provide a "backup_places" array with EXACTLY 5 additional REAL alternatives that satisfy ALL the same rules (location, proximity, type, uniqueness). They are used to replace any main place that fails our location/quality verification. Do NOT duplicate names between "places" and "backup_places" within the same day, and do NOT duplicate them across days unless they are restaurants/cafes/beaches.
+CRITICAL — BACKUP PLACES: For EACH day, also provide a "backup_places" array with EXACTLY 5 additional REAL alternatives that satisfy ALL the same rules. They are used to replace any main place that fails our location/quality verification. Do NOT duplicate names between "places" and "backup_places" within the same day.
 
 ALL text content (title, description, place names, place descriptions) MUST be in ${langName} language.
 
 Respond ONLY in JSON format using exactly this structure:
 
 {
-  "title": "Trip plan title in ${langName}",
+  "title": "${isFirstBatch ? `Trip plan title in ${langName}` : (planTitle || "")}",
   "description": "Brief trip description in ${langName}",
   "type": "plan",
   "data": [
     {
-      "day": 1,
+      "day": ${dayStart},
       "places": [
-        {
-          "name": "Exact real place name in ${langName}",
-          "types": ["tourist_attraction"],
-          "description": "Short description in ${langName}"
-        }
+        { "name": "Exact real place name in ${langName}", "types": ["tourist_attraction"], "description": "Short description in ${langName}" }
       ],
       "backup_places": [
-        {
-          "name": "Exact real backup place name in ${langName}",
-          "types": ["tourist_attraction"],
-          "description": "Short description in ${langName}"
-        }
+        { "name": "Exact real backup place name in ${langName}", "types": ["tourist_attraction"], "description": "Short description in ${langName}" }
       ]
     }
   ]
 }
 
-Make sure JSON is valid. Create a separate object for each day with the day number and list of places. Use only real place names.
+Make sure JSON is valid and contains exactly ${batchSize} day objects with consecutive day numbers ${dayStart}..${dayEnd}.
 `;
 }
 

@@ -51,11 +51,15 @@ export interface TripPlan {
   access?: string;
   expires_at?: string;
   user_id?: string;
+  generation_status?: "pending" | "streaming" | "done" | "failed";
+  total_days_planned?: number | null;
+  days_generated?: number | null;
+  generation_error?: string | null;
 }
 
 export const useTripPlan = (tripPlanId: string) => {
   const { language } = useLanguage();
-  
+
   return useQuery({
     queryKey: ['tripPlan', tripPlanId, language],
     queryFn: async (): Promise<TripPlan> => {
@@ -64,6 +68,16 @@ export const useTripPlan = (tripPlanId: string) => {
         throw new Error(response.error || 'Failed to fetch trip plan');
       }
       return response.data;
-    }
+    },
+    // Poll while plan is still streaming
+    refetchInterval: (query) => {
+      const data = query.state.data as TripPlan | undefined;
+      if (!data) return false;
+      if (data.generation_status === "streaming" || data.generation_status === "pending") {
+        return 3000; // 3 seconds
+      }
+      return false;
+    },
+    refetchOnWindowFocus: false,
   });
 };

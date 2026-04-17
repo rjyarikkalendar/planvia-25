@@ -485,13 +485,26 @@ function formatAlternativePlacesPrompt(
   place: { name: string; types?: string[]; description?: string },
   destination: string,
   language: string,
-  existingPlaceNames: string[]
+  existingPlaceNames: string[],
+  city = "",
+  country = "",
+  reason: "duplicate" | "wrong_location" = "duplicate"
 ) {
   const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
   const typeHint = place.types?.length ? place.types.join(", ") : "tourist_attraction";
 
+  const reasonLine = reason === "wrong_location"
+    ? `The place "${place.name}" is forbidden because it is NOT located in ${city || destination}${country ? `, ${country}` : ""}.`
+    : `The place "${place.name}" for destination "${destination}" is forbidden because it already exists in the current trip plan or resolves to the same Google place ID.`;
+
+  const locationLine = city || country
+    ? `STRICT LOCATION REQUIREMENT: Every alternative MUST be physically located in ${city ? `the city of ${city}` : ""}${city && country ? ", " : ""}${country || ""}. Do NOT suggest places from any other city or country.`
+    : `STRICT LOCATION REQUIREMENT: Every alternative MUST be physically located in "${destination}".`;
+
   return `
-The place "${place.name}" for destination "${destination}" is forbidden because it already exists in the current trip plan or resolves to the same Google place ID.
+${reasonLine}
+
+${locationLine}
 
 Suggest EXACTLY 5 different REAL alternatives that are searchable on Google Maps and are NOT in the exclusion list.
 
@@ -505,7 +518,7 @@ ${existingPlaceNames.map((name) => `- "${name}"`).join("\n")}
 
 Requirements:
 - Return 5 DIFFERENT alternatives
-- Every alternative must be a REAL place on Google Maps
+- Every alternative must be a REAL place on Google Maps located in ${city || destination}
 - Every alternative must be clearly different from every forbidden place above
 - Keep the same general category as the original place
 - Do NOT return markdown
@@ -527,9 +540,15 @@ async function requestAlternativePlaces(
   place: { name: string; types?: string[]; description?: string },
   destination: string,
   language: string,
-  existingPlaceNames: string[]
+  existingPlaceNames: string[],
+  city = "",
+  country = "",
+  reason: "duplicate" | "wrong_location" = "duplicate"
 ): Promise<any[]> {
-  const aiResponse = await callOpenAI(formatAlternativePlacesPrompt(place, destination, language, existingPlaceNames), language);
+  const aiResponse = await callOpenAI(
+    formatAlternativePlacesPrompt(place, destination, language, existingPlaceNames, city, country, reason),
+    language
+  );
 
   if (!aiResponse.success) return [];
 

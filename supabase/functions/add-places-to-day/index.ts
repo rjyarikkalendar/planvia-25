@@ -61,9 +61,11 @@ serve(async (req) => {
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
     const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
 
-    // Load trip plan
+    // Load trip plan (with location context)
     const { data: plan, error: planErr } = await supabase
-      .from("trip_plans").select("id, name, location").eq("id", tripPlanId).maybeSingle();
+      .from("trip_plans")
+      .select("id, name, location, location_type, location_region, location_radius_km")
+      .eq("id", tripPlanId).maybeSingle();
     if (planErr || !plan) {
       return new Response(JSON.stringify({ success: false, error: "Trip plan not found" }), {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -71,7 +73,8 @@ serve(async (req) => {
     }
 
     const cityName = extractCity(plan.location, plan.name);
-    console.log(`[add-places-to-day] plan=${tripPlanId} day=${dayNumber} city="${cityName}" cats=${safeCats.join(",") || "ANY"} count=${safeCount}`);
+    const locCtx: LocationContext = buildLocationContext(plan);
+    console.log(`[add-places-to-day] plan=${tripPlanId} day=${dayNumber} city="${cityName}" locType=${locCtx.type} cats=${safeCats.join(",") || "ANY"} count=${safeCount}`);
 
     // Existing places in this plan
     const { data: existingLinks } = await supabase

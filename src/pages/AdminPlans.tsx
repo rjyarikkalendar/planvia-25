@@ -12,6 +12,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import MainNav from "@/components/MainNav";
 import { WarmCachePlansButton } from "@/components/WarmCachePlansButton";
 import { LiveGenerationStatus } from "@/components/LiveGenerationStatus";
+import { LiveCitySyncStatus } from "@/components/LiveCitySyncStatus";
 
 interface PlaceRow {
   id: string;

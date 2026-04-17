@@ -153,11 +153,23 @@ const Index = () => {
     setDeleteDayDialogOpen(false);
     setDayToDelete(null);
 
-    const newEventsByDay = { ...eventsByDay };
-    delete newEventsByDay[dayNumber];
+    // Build new map: drop the deleted day and shift later days down by 1
+    const newEventsByDay: Record<number, any[]> = {};
+    Object.keys(eventsByDay)
+      .map(Number)
+      .sort((a, b) => a - b)
+      .forEach((d) => {
+        if (d === dayNumber) return; // places of this day are removed
+        const newKey = d > dayNumber ? d - 1 : d;
+        newEventsByDay[newKey] = [...eventsByDay[d]];
+      });
 
-    // Also remove extra days
-    setExtraDays(prev => prev.filter(d => d !== dayNumber));
+    // Shift extra (empty) days too, and drop the deleted one
+    setExtraDays((prev) =>
+      prev
+        .filter((d) => d !== dayNumber)
+        .map((d) => (d > dayNumber ? d - 1 : d))
+    );
 
     const daysPayload = buildDaysPayload(newEventsByDay);
 

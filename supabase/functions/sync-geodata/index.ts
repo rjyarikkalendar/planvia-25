@@ -590,17 +590,17 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
           }
         }));
 
-        console.log(`Inserting final batch of ${citiesToInsert.length} cities for ${country.code}...`);
+        console.log(`Upserting final batch of ${citiesToInsert.length} cities for ${country.code}...`);
         const { error } = await supabase
           .from('geo_cities')
-          .insert(citiesToInsert);
+          .upsert(citiesToInsert, { onConflict: 'id', ignoreDuplicates: true });
 
         if (error) {
-          console.error(`Error inserting final batch for ${country.code}: ${error.message}`);
+          console.error(`Error upserting final batch for ${country.code}: ${error.message}`);
         } else {
           totalCities += citiesToInsert.length;
           for (const c of bufferNew) existingIds.add(String(c.id));
-          console.log(`✓ Inserted final ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
+          console.log(`✓ Upserted final ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
         }
       }
 

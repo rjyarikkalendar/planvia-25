@@ -762,6 +762,7 @@ async function saveTripPlanToDatabase(
   location?: any,
   locationType?: string,
   locationRadiusKm?: number,
+  statusFields?: { generation_status?: string; total_days_planned?: number; days_generated?: number },
 ) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error("Supabase configuration is missing");

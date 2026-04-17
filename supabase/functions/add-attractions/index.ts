@@ -80,7 +80,7 @@ serve(async (req) => {
       try {
         parsedContent = await optimizePlanByProximity(parsedContent);
       } catch (err) {
-        console.warn("[add-attractions] Proximity optimization failed:", err.message);
+        console.warn("[add-attractions] Proximity optimization failed:", getErrorMessage(err));
       }
     }
 
@@ -206,7 +206,7 @@ serve(async (req) => {
         // Replace places without photos
         await replacePlacesWithoutPhotos(supabase, tripPlanId, destination || '', language, storageBaseUrl);
       } catch (err) {
-        console.warn("[add-attractions] Enrichment failed (non-blocking):", err.message);
+        console.warn("[add-attractions] Enrichment failed (non-blocking):", getErrorMessage(err));
       }
     }
 
@@ -223,7 +223,7 @@ serve(async (req) => {
       });
       await translateRes.json();
     } catch (err) {
-      console.warn("[add-attractions] Translation failed:", err.message);
+      console.warn("[add-attractions] Translation failed:", getErrorMessage(err));
     }
 
     return new Response(JSON.stringify({
@@ -236,7 +236,7 @@ serve(async (req) => {
   } catch (error) {
     console.error("[add-attractions] Error:", error);
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ success: false, error: getErrorMessage(error) }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
@@ -366,7 +366,7 @@ async function findGooglePlaceId(placeName: string, destination: string): Promis
     const data = await response.json();
     return data.candidates?.[0]?.place_id || null;
   } catch (error) {
-    console.warn(`[add-attractions] Failed to resolve google_place_id for "${placeName}":`, error.message);
+    console.warn(`[add-attractions] Failed to resolve google_place_id for "${placeName}":`, getErrorMessage(error));
     return null;
   }
 }
@@ -743,7 +743,7 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
     await supabase.from("places").update(updateData).eq("id", placeId);
     console.log(`[add-attractions][enrich] ✅ "${place.name}" enriched with ${validPhotos.length} photos`);
   } catch (err) {
-    console.warn(`[add-attractions][enrich] Error for ${placeId}:`, err.message);
+    console.warn(`[add-attractions][enrich] Error for ${placeId}:`, getErrorMessage(err));
   }
 }
 

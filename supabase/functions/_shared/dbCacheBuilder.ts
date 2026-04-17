@@ -6,8 +6,10 @@
 //   2. Pull all `places` rows in radius (haversine, post-filter — DB has no geo extension here).
 //   3. Filter by quality (rating >= 4.0, has photos, has coordinates).
 //   4. Match user-selected `activities` (culture/food/beach/nature/...) against `types`.
-//   5. Pack into days of 5 places each, mixing categories so each day has variety.
-//   6. Sort places within each day via nearest-neighbor for walkability.
+//   5. Split into ANCHORS (museums, landmarks — stable across seeds) and VARIATORS
+//      (food, entertainment — rotated by `cacheSeed` so two plans for the same city differ).
+//   6. Pack into days of 5 places each, mixing categories so each day has variety.
+//   7. Sort places within each day via nearest-neighbor for walkability.
 //
 // Returns null when not enough places — caller falls back to AI generation.
 
@@ -27,16 +29,17 @@ const ACTIVITY_TYPES: Record<string, string[]> = {
   nature: ["park", "natural_feature", "campground", "zoo", "aquarium"],
   shopping: ["shopping_mall", "store", "department_store", "clothing_store"],
   nightlife: ["bar", "night_club", "casino"],
-  // "Индустрия развлечений" — broader than nightlife: includes nightclubs/casinos but also
-  // amusement parks, bowling, cinemas, concert venues — "evening + weekend fun" bucket.
   entertainment: ["night_club", "casino", "bar", "amusement_park", "bowling_alley", "movie_theater", "stadium"],
   family: ["amusement_park", "zoo", "aquarium", "park", "tourist_attraction"],
   adventure: ["amusement_park", "stadium", "gym", "natural_feature"],
 };
 
-// Categorise a place by its types into one of the buckets we care about.
+// "Variator" buckets — these get rotated by seed (so each plan differs).
+// "Anchor" buckets stay stable (top museums = the same in every plan).
+const VARIATOR_BUCKETS = new Set(["food", "nightlife", "entertainment", "shopping"]);
+
 function categorisePlace(types: string[] | null): string[] {
-  if (!types || types.length === 0) return ["culture"]; // default bucket
+  if (!types || types.length === 0) return ["culture"];
   const tl = types.map((t) => t.toLowerCase());
   const buckets = new Set<string>();
   for (const [activity, typeList] of Object.entries(ACTIVITY_TYPES)) {
@@ -44,6 +47,10 @@ function categorisePlace(types: string[] | null): string[] {
   }
   if (buckets.size === 0) buckets.add("culture");
   return Array.from(buckets);
+}
+
+function isVariator(buckets: string[]): boolean {
+  return buckets.some((b) => VARIATOR_BUCKETS.has(b));
 }
 
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -54,6 +61,18 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
   const a = Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+// Deterministic hash for seed-based shuffling.
+// FNV-1a 32-bit — fast, well-distributed, no deps.
+function seedHash(id: string, seed: number): number {
+  let h = 2166136261 ^ seed;
+  const s = `${seed}:${id}`;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
 }
 
 interface CandidatePlace {
@@ -68,7 +87,6 @@ interface CandidatePlace {
 }
 
 export interface CacheBatchResult {
-  // Same shape as AI batch content — drop-in replacement for saveTripPlanToDatabase
   batchContent: {
     type: "plan";
     title: string;
@@ -84,8 +102,6 @@ async function getLocationCenter(
   supabase: ReturnType<typeof createClient>,
   ctx: LocationContext,
 ): Promise<{ lat: number; lng: number; radiusKm: number } | null> {
-  // Resolution per type. We over-provision radius (cities = 30km, countries = 200km) and rely on
-  // post-filtering by exact address match for narrower contexts.
   if (ctx.type === "city" && ctx.city) {
     const { data } = await supabase
       .from("geo_cities")
@@ -115,6 +131,9 @@ async function getLocationCenter(
  * Build a batch of cached days. Returns null if we can't reach MIN_DAYS_FROM_CACHE.
  *
  * @param excludeNames lowercased set of place names to skip (already in plan / forbidden)
+ * @param totalDaysWanted upper bound on days to produce
+ * @param cacheSeed integer ≥ 0. Same seed → same plan. Different seeds rotate the variator bucket
+ *                  (food/nightlife/entertainment/shopping) so two plans for the same city differ.
  */
 export async function buildBatchFromCache(
   supabaseUrl: string,
@@ -123,6 +142,7 @@ export async function buildBatchFromCache(
   activities: string[] = [],
   excludeNames: string[] = [],
   totalDaysWanted = MAX_DAYS_FROM_CACHE,
+  cacheSeed = 0,
 ): Promise<CacheBatchResult | null> {
   const supabase = createClient(supabaseUrl, serviceRoleKey);
   const t0 = performance.now();
@@ -132,19 +152,15 @@ export async function buildBatchFromCache(
     return null;
   }
 
-  // 1. Resolve center coordinates for the locality.
   const center = await getLocationCenter(supabase, ctx);
   if (!center) {
     console.log(`[dbCache] couldn't resolve center for ${ctx.type}=${ctx.city || ctx.country}`);
     return null;
   }
-  console.log(`[dbCache] center: ${center.lat.toFixed(3)},${center.lng.toFixed(3)} radius=${center.radiusKm}km`);
+  console.log(`[dbCache] center: ${center.lat.toFixed(3)},${center.lng.toFixed(3)} radius=${center.radiusKm}km seed=${cacheSeed}`);
 
-  // 2. Pull candidate places. We over-fetch (1000 max) and post-filter — the address LIKE keeps
-  //    the result set small for any specific destination.
   const cityToken = ctx.city || "";
   const countryToken = ctx.country || "";
-  // Build OR filter for address — match either city or country name.
   const orParts: string[] = [];
   if (cityToken) orParts.push(`address.ilike.%${cityToken}%`);
   if (countryToken && ctx.type === "country") orParts.push(`address.ilike.%${countryToken}%`);
@@ -162,13 +178,11 @@ export async function buildBatchFromCache(
     console.warn("[dbCache] query failed:", error.message);
     return null;
   }
-
   if (!rows || rows.length === 0) {
     console.log("[dbCache] no candidate places in DB for this location");
     return null;
   }
 
-  // 3. Post-filter by radius and photos array length.
   const excludeLower = new Set(excludeNames.map((n) => n.toLowerCase().trim()));
   const candidates: CandidatePlace[] = [];
   for (const r of rows as any[]) {
@@ -194,33 +208,65 @@ export async function buildBatchFromCache(
 
   console.log(`[dbCache] candidates after filter: ${candidates.length} (from ${rows.length} rows)`);
 
-  // 4. Match against requested activities. If user picked activities, prioritise matching ones
-  //    but still keep variety (we don't want a 5-day food-only plan).
+  // Activity preference filter — prioritize matching ones but don't drop the rest entirely.
   const wantedBuckets = new Set(activities.map((a) => a.toLowerCase()));
-  if (wantedBuckets.size > 0) {
-    candidates.sort((a, b) => {
-      const aMatches = a.buckets.some((b1) => wantedBuckets.has(b1)) ? 1 : 0;
-      const bMatches = b.buckets.some((b1) => wantedBuckets.has(b1)) ? 1 : 0;
-      if (aMatches !== bMatches) return bMatches - aMatches;
-      return b.rating - a.rating;
-    });
-  } else {
-    candidates.sort((a, b) => b.rating - a.rating);
-  }
 
-  // 5. Determine how many days we can actually fill.
-  const maxDaysPossible = Math.floor(candidates.length / PLACES_PER_DAY);
+  // ── Anchors vs Variators split ──────────────────────────────────────────────
+  // ANCHORS: museums/landmarks/parks — sorted by rating, stable across seeds.
+  // VARIATORS: food/nightlife/entertainment/shopping — sorted by seed-hash, so two plans differ.
+  const anchors = candidates.filter((c) => !isVariator(c.buckets));
+  const variators = candidates.filter((c) => isVariator(c.buckets));
+
+  // Anchors: prefer wanted activities, then by rating (deterministic).
+  anchors.sort((a, b) => {
+    if (wantedBuckets.size > 0) {
+      const aM = a.buckets.some((b1) => wantedBuckets.has(b1)) ? 1 : 0;
+      const bM = b.buckets.some((b1) => wantedBuckets.has(b1)) ? 1 : 0;
+      if (aM !== bM) return bM - aM;
+    }
+    return b.rating - a.rating;
+  });
+
+  // Variators: prefer wanted activities, then shuffle by seed-hash (rating tie-break inside hash).
+  variators.sort((a, b) => {
+    if (wantedBuckets.size > 0) {
+      const aM = a.buckets.some((b1) => wantedBuckets.has(b1)) ? 1 : 0;
+      const bM = b.buckets.some((b1) => wantedBuckets.has(b1)) ? 1 : 0;
+      if (aM !== bM) return bM - aM;
+    }
+    return seedHash(a.id, cacheSeed) - seedHash(b.id, cacheSeed);
+  });
+
+  // Mix: target ~60% anchors, ~40% variators per day. With PLACES_PER_DAY=5 → 3 anchors + 2 variators.
+  const ANCHORS_PER_DAY = 3;
+  const VARIATORS_PER_DAY = PLACES_PER_DAY - ANCHORS_PER_DAY;
+
+  const maxDaysByAnchors = Math.floor(anchors.length / ANCHORS_PER_DAY);
+  const maxDaysByVariators = variators.length > 0
+    ? Math.floor(variators.length / Math.max(VARIATORS_PER_DAY, 1))
+    : 0;
+  // If we have no variators, we can still build a plan from anchors only (degraded mode).
+  const maxDaysPossible = variators.length === 0
+    ? Math.floor(anchors.length / PLACES_PER_DAY)
+    : Math.min(maxDaysByAnchors, maxDaysByVariators);
+
   const targetDays = Math.min(totalDaysWanted, MAX_DAYS_FROM_CACHE, maxDaysPossible);
   if (targetDays < MIN_DAYS_FROM_CACHE) {
-    console.log(`[dbCache] not enough places for ${MIN_DAYS_FROM_CACHE} days (have ${candidates.length}, need ${MIN_DAYS_FROM_CACHE * PLACES_PER_DAY})`);
+    console.log(`[dbCache] not enough places for ${MIN_DAYS_FROM_CACHE} days (anchors=${anchors.length}, variators=${variators.length})`);
     return null;
   }
 
-  const totalNeeded = targetDays * PLACES_PER_DAY;
-  const selected = candidates.slice(0, totalNeeded);
+  // Build the selected pool: take needed anchors + needed variators.
+  const selected: CandidatePlace[] = variators.length === 0
+    ? anchors.slice(0, targetDays * PLACES_PER_DAY)
+    : [
+      ...anchors.slice(0, targetDays * ANCHORS_PER_DAY),
+      ...variators.slice(0, targetDays * VARIATORS_PER_DAY),
+    ];
 
-  // 6. Cluster into days by geographic proximity (k-means-lite: pick `targetDays` seed places
-  //    spread far apart, then assign each remaining place to the nearest seed).
+  console.log(`[dbCache] selected: ${selected.length} (anchors taken=${Math.min(anchors.length, targetDays * ANCHORS_PER_DAY)}, variators taken=${Math.min(variators.length, targetDays * VARIATORS_PER_DAY)})`);
+
+  // ── Geographic clustering into days (k-means-lite) ──────────────────────────
   const seeds: CandidatePlace[] = [selected[0]];
   while (seeds.length < targetDays) {
     let best: CandidatePlace | null = null;
@@ -239,14 +285,12 @@ export async function buildBatchFromCache(
 
   const dayBuckets: CandidatePlace[][] = seeds.map((s) => [s]);
   const remaining = selected.filter((c) => !seeds.includes(c));
-  // Sort remaining by their distance to the closest seed (most "obvious" assignments first)
   remaining.sort((a, b) => {
     const da = Math.min(...seeds.map((s) => haversineKm(s.latitude, s.longitude, a.latitude, a.longitude)));
     const db = Math.min(...seeds.map((s) => haversineKm(s.latitude, s.longitude, b.latitude, b.longitude)));
     return da - db;
   });
   for (const c of remaining) {
-    // Pick the day whose seed is nearest AND that still has room.
     const ranked = seeds
       .map((s, i) => ({ i, dist: haversineKm(s.latitude, s.longitude, c.latitude, c.longitude) }))
       .sort((a, b) => a.dist - b.dist);
@@ -258,7 +302,7 @@ export async function buildBatchFromCache(
     }
   }
 
-  // 7. Within each day, nearest-neighbor sort starting from the seed.
+  // Nearest-neighbor sort within each day.
   for (let i = 0; i < dayBuckets.length; i++) {
     const bucket = dayBuckets[i];
     if (bucket.length < 2) continue;
@@ -280,7 +324,6 @@ export async function buildBatchFromCache(
     dayBuckets[i] = ordered;
   }
 
-  // 8. Build response shape compatible with saveTripPlanToDatabase.
   const data = dayBuckets.map((bucket, idx) => ({
     day: idx + 1,
     places: bucket.map((p) => ({ name: p.name, types: p.types, description: p.description })),
@@ -289,7 +332,7 @@ export async function buildBatchFromCache(
 
   const locName = ctx.city || ctx.country || "your destination";
   const dt = Math.round(performance.now() - t0);
-  console.log(`[dbCache] ✓ built ${targetDays} days from cache in ${dt}ms (${selected.length} places, ${candidates.length} candidates)`);
+  console.log(`[dbCache] ✓ built ${targetDays} days from cache in ${dt}ms (${selected.length} places, seed=${cacheSeed})`);
 
   return {
     batchContent: {

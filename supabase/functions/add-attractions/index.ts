@@ -2,6 +2,12 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
+import {
+  type LocationContext,
+  type LocationType,
+  verifyPlaceInLocation,
+  locationPromptClause,
+} from "../_shared/locationValidator.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const GOOGLE_PLACES_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
@@ -32,19 +38,29 @@ serve(async (req) => {
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
     const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
 
-    // Load real location from trip_plans (city/country) — more reliable than the plan name
+    // Load real location + type from trip_plans
     const { data: planRow } = await supabase
       .from("trip_plans")
-      .select("location, name")
+      .select("location, name, location_type, location_radius_km, location_region")
       .eq("id", tripPlanId)
       .maybeSingle();
 
-    const loc = (planRow?.location || {}) as { city?: string; country?: string; continent?: string };
+    const loc = (planRow?.location || {}) as { city?: string; country?: string; continent?: string; region?: string };
     const cityName = (loc.city || "").trim();
     const countryName = (loc.country || "").trim();
-    const locationLabel = [cityName, countryName].filter(Boolean).join(", ") || destination || planRow?.name || "";
+    const continentName = (loc.continent || "").trim();
+    const regionName = (planRow?.location_region || loc.region || "").trim();
+    const locationLabel = [cityName, regionName, countryName].filter(Boolean).join(", ") || destination || planRow?.name || "";
     const effectiveDestination = locationLabel || destination || "";
-    console.log(`[add-attractions] Effective destination: "${effectiveDestination}" (city="${cityName}", country="${countryName}")`);
+
+    const locationCtx: LocationContext = {
+      type: (planRow?.location_type as LocationType) || (cityName ? "city" : countryName ? "country" : continentName ? "continent" : "unknown"),
+      city: cityName || undefined,
+      region: regionName || undefined,
+      country: countryName || undefined,
+      continent: continentName || undefined,
+    };
+    console.log(`[add-attractions] Effective destination: "${effectiveDestination}", ctx:`, locationCtx);
 
     const tripPlanContext = await getTripPlanContext(supabase, tripPlanId, effectiveDestination, existingPlaceNames);
 
@@ -53,7 +69,7 @@ serve(async (req) => {
     );
 
     // Generate new places via AI
-    const prompt = formatPrompt(effectiveDestination, language, tripPlanContext.existingPlaceNames, daysToAdd, cityName, countryName);
+    const prompt = formatPrompt(effectiveDestination, language, tripPlanContext.existingPlaceNames, daysToAdd, locationCtx);
     const aiResponse = await callOpenAI(prompt, language);
 
     if (!aiResponse.success) {
@@ -79,8 +95,7 @@ serve(async (req) => {
 
     parsedContent = await ensureUniqueAttractions(parsedContent, {
       destination: effectiveDestination,
-      city: cityName,
-      country: countryName,
+      locationCtx,
       language,
       existingPlaceNames: tripPlanContext.existingPlaceNames,
       existingGooglePlaceIds: tripPlanContext.existingGooglePlaceIds,
@@ -260,16 +275,15 @@ serve(async (req) => {
 });
 
 // ── Prompt ───────────────────────────────────────────────────
-function formatPrompt(destination: string, language: string, existingPlaceNames: string[], daysToAdd: number, city = "", country = "") {
+function formatPrompt(destination: string, language: string, existingPlaceNames: string[], daysToAdd: number, locationCtx: LocationContext) {
   const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
 
   const exclusionBlock = existingPlaceNames.length > 0
-    ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them (except restaurants/cafes/beaches which CAN repeat). These exact place names are forbidden and must be treated as an exclusion list. Suggest only completely different, new places:\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
+    ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them (except restaurants/cafes/beaches which CAN repeat):\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
     : "";
 
-  const locationLine = city || country
-    ? `STRICT LOCATION REQUIREMENT: Every place MUST be physically located in ${city ? `the city of ${city}` : ""}${city && country ? ", " : ""}${country || ""}. DO NOT suggest places from any other city, region or country. If you are unsure whether a place is located in ${city || country}, DO NOT include it.`
-    : `STRICT LOCATION REQUIREMENT: Every place MUST be physically located in "${destination}". DO NOT suggest places from any other city or country.`;
+  const locationLine = locationPromptClause(locationCtx)
+    || `STRICT LOCATION REQUIREMENT: Every place MUST be physically located in "${destination}".`;
 
   return `
 Create ${daysToAdd} additional days for a trip to "${destination}". Include interesting NEW attractions that are not yet in the plan.
@@ -281,11 +295,13 @@ Requirements:
 - Each day MUST have exactly 1 restaurant or cafe
 - The remaining 2-4 places should be: museums, landmarks, parks, markets, attractions, aquariums, zoos, viewpoints, neighborhoods, etc.
 - IMPORTANT: Unique attractions rule — museums, landmarks, parks MUST NOT repeat. Beaches and restaurants/cafes CAN repeat.
-- IMPORTANT: Geographic proximity rule — within each day, all places MUST be close to each other geographically.${exclusionBlock}
+- IMPORTANT: Geographic proximity rule — within each day, all places MUST be within 30 km of each other.${exclusionBlock}
 - Total days: ${daysToAdd}
 - Keep descriptions short (1-2 sentences)
 - Use REAL, existing place names that can be found on Google Maps
 - Order places logically (morning to evening)
+
+CRITICAL — BACKUP PLACES: For EACH day, also provide a "backup_places" array with EXACTLY 5 additional REAL alternatives that satisfy ALL the same rules. They will be used to replace any main place that fails our location/quality verification.
 
 ALL text content MUST be in ${langName} language.
 
@@ -296,11 +312,10 @@ Respond ONLY in JSON:
     {
       "day": 1,
       "places": [
-        {
-          "name": "Exact real place name in ${langName}",
-          "types": ["tourist_attraction"],
-          "description": "Short description in ${langName}"
-        }
+        { "name": "Exact real place name in ${langName}", "types": ["tourist_attraction"], "description": "Short description in ${langName}" }
+      ],
+      "backup_places": [
+        { "name": "Exact real backup place name in ${langName}", "types": ["tourist_attraction"], "description": "Short description in ${langName}" }
       ]
     }
   ]
@@ -573,8 +588,7 @@ async function ensureUniqueAttractions(
   parsedContent: any,
   options: {
     destination: string;
-    city?: string;
-    country?: string;
+    locationCtx: LocationContext;
     language: string;
     existingPlaceNames: string[];
     existingGooglePlaceIds: Set<string>;
@@ -582,8 +596,8 @@ async function ensureUniqueAttractions(
 ) {
   const blockedNames = new Set(options.existingPlaceNames.map((name) => normalizePlaceName(name)).filter(Boolean));
   const blockedGooglePlaceIds = new Set(options.existingGooglePlaceIds);
-  const city = options.city || "";
-  const country = options.country || "";
+  const city = options.locationCtx.city || "";
+  const country = options.locationCtx.country || "";
   const dedupedDays: any[] = [];
   let duplicateCount = 0;
   let wrongLocationCount = 0;
@@ -605,7 +619,7 @@ async function ensureUniqueAttractions(
       // Verify city/country match (skip for repeatables since they're generic)
       const inCity = repeatable
         ? true
-        : (resolvedGooglePlaceId ? await verifyPlaceInCity(resolvedGooglePlaceId, city, country) : true);
+        : (resolvedGooglePlaceId ? (await verifyPlaceInLocation(resolvedGooglePlaceId, options.locationCtx)).ok : true);
 
       const isDuplicate = !repeatable && (
         blockedNames.has(normalizedName) ||
@@ -661,8 +675,8 @@ async function ensureUniqueAttractions(
           if (!alternativeGooglePlaceId) continue;
           if (blockedGooglePlaceIds.has(alternativeGooglePlaceId)) continue;
 
-          // Verify city for alternative
-          const altInCity = await verifyPlaceInCity(alternativeGooglePlaceId, city, country);
+          // Verify location for alternative (city/region/country/continent depending on plan type)
+          const altInCity = (await verifyPlaceInLocation(alternativeGooglePlaceId, options.locationCtx)).ok;
           if (!altInCity) {
             console.log(`[add-attractions] Alternative "${alternativeName}" rejected — not in ${city}/${country}`);
             continue;

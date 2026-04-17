@@ -2,6 +2,12 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
+import {
+  type LocationContext,
+  type LocationType,
+  verifyPlaceInLocation,
+  locationPromptClause,
+} from "../_shared/locationValidator.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const DASHSCOPE_API_KEY = Deno.env.get("DASHSCOPE_API_KEY");
@@ -26,8 +32,18 @@ serve(async (req) => {
     const { filters, aiModel = "openai", language = "en", userId, location, locationType, locationRadiusKm, existingPlaceNames = [] } = await req.json();
     console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location, "locationType:", locationType, "radiusKm:", locationRadiusKm, "existingPlaceNames:", existingPlaceNames?.length);
 
-    const prompt = formatTripPlanningPrompt(filters, language, existingPlaceNames);
-    
+    // Build location context for strict validation
+    const locationCtx: LocationContext = {
+      type: (locationType as LocationType) || (location?.type) || "unknown",
+      city: location?.city || undefined,
+      region: location?.region || undefined,
+      country: location?.country || undefined,
+      continent: location?.continent || undefined,
+    };
+    console.log("Location context:", locationCtx);
+
+    const prompt = formatTripPlanningPrompt(filters, language, existingPlaceNames, locationCtx);
+
     let aiResponse;
     if (aiModel === "dashscope" && DASHSCOPE_API_KEY) {
       aiResponse = await callDashScope(prompt, language);
@@ -104,6 +120,20 @@ serve(async (req) => {
       if (removedCount > 0) {
         console.log(`Filtered out ${removedCount} duplicate places that were already in the plan`);
       }
+    }
+
+    // ── Strict location validation: replace invalid places with backups ──
+    if (GOOGLE_PLACES_API_KEY && locationCtx.type !== "unknown") {
+      try {
+        parsedContent = await validateAndReplaceWithBackups(parsedContent, locationCtx);
+      } catch (err) {
+        console.warn("Location validation failed (non-blocking):", err instanceof Error ? err.message : String(err));
+      }
+    }
+
+    // Strip backup_places from final response (no longer needed downstream)
+    for (const day of parsedContent.data || []) {
+      delete day.backup_places;
     }
 
     if (GOOGLE_PLACES_API_KEY) {
@@ -275,7 +305,12 @@ async function callDashScope(prompt: string, language: string) {
 }
 
 // ── Prompt ───────────────────────────────────────────────────
-function formatTripPlanningPrompt(filters: any, language: string, existingPlaceNames: string[] = []) {
+function formatTripPlanningPrompt(
+  filters: any,
+  language: string,
+  existingPlaceNames: string[] = [],
+  locationCtx?: LocationContext,
+) {
   const destinations = typeof filters.destinations === 'string'
     ? filters.destinations
     : (filters.destinations?.join(", ") || "any interesting place");
@@ -289,21 +324,27 @@ function formatTripPlanningPrompt(filters: any, language: string, existingPlaceN
     ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them. Suggest completely different, new places:\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
     : "";
 
+  const locationClause = locationCtx ? locationPromptClause(locationCtx) : "";
+
   return `
 Create a trip plan to "${destinations}". Include interesting attractions and activities on these themes: ${activities}.
+
+${locationClause}
 
 Requirements:
 - 3 to 5 places per day (mix of attractions, restaurants/cafes, and experiences)
 - Each day MUST have exactly 1 restaurant or cafe
 - The remaining 2-4 places should be: museums, landmarks, parks, markets, attractions, aquariums, zoos, viewpoints, neighborhoods, etc.
 - IMPORTANT: Unique attractions rule — museums, landmarks, parks, markets, attractions, aquariums, zoos and similar sightseeing places MUST NOT repeat across different days. Each such place should appear only once in the entire plan. Beaches and restaurants/cafes CAN repeat.
-- IMPORTANT: Geographic proximity rule — within each day, all places MUST be located close to each other geographically. Group places by neighborhood or district so that a traveler can walk or take a short ride between them. Do NOT mix places from opposite sides of the city in the same day. Think of it as planning a walking route for each day.${exclusionBlock}
+- IMPORTANT: Geographic proximity rule — within each day, all places MUST be within 30 km of each other (preferably within walking/short-ride distance). Do NOT mix places from opposite sides of the city in the same day.${exclusionBlock}
 - Total days in plan: ${duration}
 - Budget level: ${budget}
 - Keep descriptions short (1-2 sentences)
 - The plan title should clearly describe the trip (e.g. "7 days in Madrid: Culture & Food")
 - Use REAL, existing place names that can be found on Google Maps
 - Order places within each day in a logical walking/visiting sequence (morning to evening)
+
+CRITICAL — BACKUP PLACES: For EACH day, also provide a "backup_places" array with EXACTLY 5 additional REAL alternatives that satisfy ALL the same rules (location, proximity, type, uniqueness). They are used to replace any main place that fails our location/quality verification. Do NOT duplicate names between "places" and "backup_places" within the same day, and do NOT duplicate them across days unless they are restaurants/cafes/beaches.
 
 ALL text content (title, description, place names, place descriptions) MUST be in ${langName} language.
 
@@ -319,6 +360,13 @@ Respond ONLY in JSON format using exactly this structure:
       "places": [
         {
           "name": "Exact real place name in ${langName}",
+          "types": ["tourist_attraction"],
+          "description": "Short description in ${langName}"
+        }
+      ],
+      "backup_places": [
+        {
+          "name": "Exact real backup place name in ${langName}",
           "types": ["tourist_attraction"],
           "description": "Short description in ${langName}"
         }
@@ -376,6 +424,106 @@ async function geocodePlace(placeName: string, destination: string): Promise<{ l
     console.warn(`Geocode error for "${placeName}":`, err.message);
     return null;
   }
+}
+
+// Resolve a place name to a Google place_id (text search)
+async function findGooglePlaceId(placeName: string, locationCtx?: LocationContext): Promise<string | null> {
+  if (!GOOGLE_PLACES_API_KEY || !placeName) return null;
+  try {
+    const ctxBits = [locationCtx?.city, locationCtx?.region, locationCtx?.country].filter(Boolean).join(", ");
+    const query = ctxBits ? `${placeName}, ${ctxBits}` : placeName;
+    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+    const r = await fetch(url);
+    const d = await r.json();
+    return d.candidates?.[0]?.place_id || null;
+  } catch {
+    return null;
+  }
+}
+
+function isRepeatablePlace(name: string, types: string[] = []): boolean {
+  const lower = (name || "").toLowerCase();
+  const tl = (types || []).map(t => t.toLowerCase());
+  const kws = [
+    "restaurant","cafe","coffee","bar","pub","bistro","eatery","diner","grill","kitchen","pizzeria",
+    "bakery","buffet","tavern","food court","beach","shore","coast","seaside","playa",
+    "ресторан","кафе","бар","паб","бистро","столовая","пляж","берег"
+  ];
+  const repTypes = ["restaurant","cafe","food","bar","bakery","meal_takeaway","beach"];
+  return kws.some(k => lower.includes(k)) || tl.some(t => repTypes.includes(t));
+}
+
+/**
+ * For each day, verify each main place is inside locationCtx. If not, replace with the
+ * first valid backup place from the same day's "backup_places" array.
+ * If no backup is valid, drop the place.
+ */
+async function validateAndReplaceWithBackups(plan: any, locationCtx: LocationContext): Promise<any> {
+  if (!plan?.data) return plan;
+
+  let totalChecked = 0;
+  let totalReplaced = 0;
+  let totalDropped = 0;
+
+  for (const day of plan.data) {
+    const validatedPlaces: any[] = [];
+    const backups: any[] = Array.isArray(day.backup_places) ? [...day.backup_places] : [];
+    const usedBackupNames = new Set<string>();
+
+    for (const place of day.places || []) {
+      totalChecked++;
+      const repeatable = isRepeatablePlace(place.name, place.types || []);
+      const skipCityCheck = repeatable && locationCtx.type === "city";
+
+      if (skipCityCheck) {
+        validatedPlaces.push(place);
+        continue;
+      }
+
+      const gid = await findGooglePlaceId(place.name, locationCtx);
+      if (!gid) {
+        validatedPlaces.push(place); // fail-open
+        continue;
+      }
+
+      const verdict = await verifyPlaceInLocation(gid, locationCtx);
+      if (verdict.ok) {
+        validatedPlaces.push(place);
+        continue;
+      }
+
+      console.log(`[ai-trip-planner] Day ${day.day} — invalid place "${place.name}": ${verdict.reason}. Trying backups...`);
+
+      let replaced = false;
+      for (const bp of backups) {
+        if (!bp?.name || usedBackupNames.has(bp.name)) continue;
+        const bgid = await findGooglePlaceId(bp.name, locationCtx);
+        if (!bgid) continue;
+        const bv = await verifyPlaceInLocation(bgid, locationCtx);
+        if (!bv.ok) {
+          console.log(`[ai-trip-planner]  └ backup "${bp.name}" rejected: ${bv.reason}`);
+          continue;
+        }
+        usedBackupNames.add(bp.name);
+        validatedPlaces.push({ name: bp.name, types: bp.types || place.types, description: bp.description || "" });
+        replaced = true;
+        totalReplaced++;
+        console.log(`[ai-trip-planner]  └ replaced with backup "${bp.name}"`);
+        break;
+      }
+
+      if (!replaced) {
+        totalDropped++;
+        console.log(`[ai-trip-planner]  └ no valid backup, dropped "${place.name}"`);
+      }
+    }
+
+    day.places = validatedPlaces;
+  }
+
+  plan.data = plan.data.filter((d: any) => (d.places || []).length > 0);
+  console.log(`[ai-trip-planner] Location validation: checked=${totalChecked}, replaced=${totalReplaced}, dropped=${totalDropped}`);
+  return plan;
 }
 
 async function optimizePlanByProximity(plan: any): Promise<any> {

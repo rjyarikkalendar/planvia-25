@@ -122,6 +122,20 @@ serve(async (req) => {
       }
     }
 
+    // ── Strict location validation: replace invalid places with backups ──
+    if (GOOGLE_PLACES_API_KEY && locationCtx.type !== "unknown") {
+      try {
+        parsedContent = await validateAndReplaceWithBackups(parsedContent, locationCtx);
+      } catch (err) {
+        console.warn("Location validation failed (non-blocking):", err instanceof Error ? err.message : String(err));
+      }
+    }
+
+    // Strip backup_places from final response (no longer needed downstream)
+    for (const day of parsedContent.data || []) {
+      delete day.backup_places;
+    }
+
     if (GOOGLE_PLACES_API_KEY) {
       try {
         parsedContent = await optimizePlanByProximity(parsedContent);

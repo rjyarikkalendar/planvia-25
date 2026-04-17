@@ -92,6 +92,8 @@ interface PlaceDetailsResult {
   components: AddressComponent[];
   formatted: string;
   countryCode: string | null;
+  lat: number | null;
+  lng: number | null;
 }
 
 const detailsCache = new Map<string, PlaceDetailsResult | null>();
@@ -101,7 +103,7 @@ export async function fetchPlaceDetails(googlePlaceId: string): Promise<PlaceDet
   if (detailsCache.has(googlePlaceId)) return detailsCache.get(googlePlaceId) || null;
 
   try {
-    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=address_components,formatted_address&key=${GOOGLE_PLACES_API_KEY}`;
+    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=address_components,formatted_address,geometry&key=${GOOGLE_PLACES_API_KEY}`;
     const res = await fetch(url);
     const data = await res.json();
     if (data.status !== "OK" || !data.result) {
@@ -110,10 +112,13 @@ export async function fetchPlaceDetails(googlePlaceId: string): Promise<PlaceDet
     }
     const components: AddressComponent[] = data.result.address_components || [];
     const countryComp = components.find((c) => c.types?.includes("country"));
+    const loc = data.result.geometry?.location;
     const result: PlaceDetailsResult = {
       components,
       formatted: data.result.formatted_address || "",
       countryCode: countryComp?.short_name?.toUpperCase() || null,
+      lat: loc?.lat ?? null,
+      lng: loc?.lng ?? null,
     };
     detailsCache.set(googlePlaceId, result);
     return result;

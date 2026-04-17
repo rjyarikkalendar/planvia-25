@@ -391,6 +391,8 @@ async function generateViaAI(opts: {
   existingNames: string[];
   categories: Category[];
   count: number;
+  bufferCount?: number;
+  locationClause?: string;
 }) {
   if (!OPENAI_API_KEY) {
     console.warn("[add-places-to-day] OPENAI_API_KEY missing — cannot top up via AI");
@@ -412,12 +414,14 @@ async function generateViaAI(opts: {
     ? `\nForbidden (already in plan, do NOT repeat):\n${opts.existingNames.map(n => `- "${n}"`).join("\n")}\n`
     : "";
 
-  // Ask for 2x to leave room for dedup
-  const askCount = Math.max(opts.count * 2, opts.count + 2);
+  // Ask for count + buffer to leave room for dedup AND location-validation rejects
+  const buffer = Math.max(0, opts.bufferCount ?? 5);
+  const askCount = Math.max(opts.count + buffer, opts.count * 2);
+  const locationLine = opts.locationClause ? `\n${opts.locationClause}\n` : "";
 
   const prompt = `Suggest exactly ${askCount} REAL places in/near "${opts.destination}" for a tourist.
 Categories required: ${catDescription}.
-Distribute across the requested categories evenly.${exclusion}
+Distribute across the requested categories evenly.${exclusion}${locationLine}
 Each place must be findable on Google Maps with that exact name.
 All text in ${langName}.
 

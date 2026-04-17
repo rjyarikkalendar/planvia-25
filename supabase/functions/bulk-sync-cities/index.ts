@@ -78,31 +78,37 @@ async function runJob(
   serviceRoleKey: string,
   countries: string[],
   language: string,
+  maxCities: number,
 ) {
   const job = jobs.get(jobId)!;
-  console.log(`[bulk-sync-cities] starting job ${jobId} with ${countries.length} countries`);
-  for (const cp of job.countries) {
-    cp.status = "running";
-    cp.startedAt = Date.now();
-    try {
-      const { count } = await syncOneCountry(supabaseUrl, serviceRoleKey, cp.code, language);
-      cp.cityCount = count;
-      cp.status = "done";
-      cp.finishedAt = Date.now();
-      console.log(`[bulk-sync-cities] ✓ ${cp.code}: +${count} cities`);
-    } catch (e: any) {
-      cp.status = "error";
-      cp.error = e.message;
-      cp.finishedAt = Date.now();
-      console.warn(`[bulk-sync-cities] ✗ ${cp.code}: ${e.message}`);
+  RUNNING_JOB_ID = jobId;
+  console.log(`[bulk-sync-cities] starting job ${jobId} with ${countries.length} countries, maxCities=${maxCities}`);
+  try {
+    for (const cp of job.countries) {
+      cp.status = "running";
+      cp.startedAt = Date.now();
+      try {
+        const { count } = await syncOneCountry(supabaseUrl, serviceRoleKey, cp.code, language, maxCities);
+        cp.cityCount = count;
+        cp.status = "done";
+        cp.finishedAt = Date.now();
+        console.log(`[bulk-sync-cities] ✓ ${cp.code}: +${count} cities`);
+      } catch (e: any) {
+        cp.status = "error";
+        cp.error = e.message;
+        cp.finishedAt = Date.now();
+        console.warn(`[bulk-sync-cities] ✗ ${cp.code}: ${e.message}`);
+      }
+      // Gentle pause to avoid hammering Oxilor.
+      await new Promise((r) => setTimeout(r, 500));
     }
-    // Gentle pause to avoid hammering Oxilor.
-    await new Promise((r) => setTimeout(r, 500));
+    job.done = true;
+    const ok = job.countries.filter((c) => c.status === "done").length;
+    const fail = job.countries.filter((c) => c.status === "error").length;
+    console.log(`[bulk-sync-cities] job ${jobId} finished: ${ok} ok, ${fail} failed`);
+  } finally {
+    if (RUNNING_JOB_ID === jobId) RUNNING_JOB_ID = null;
   }
-  job.done = true;
-  const ok = job.countries.filter((c) => c.status === "done").length;
-  const fail = job.countries.filter((c) => c.status === "error").length;
-  console.log(`[bulk-sync-cities] job ${jobId} finished: ${ok} ok, ${fail} failed`);
 }
 
 Deno.serve(async (req) => {

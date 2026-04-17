@@ -44,9 +44,9 @@ const jobs = new Map<string, {
 // Single-flight: at most one running job per worker instance.
 let RUNNING_JOB_ID: string | null = null;
 
-// Default cap on cities per country to avoid Oxilor pulling 14k+ cities
-// (e.g. France has ~36k communes — useless for tourism). 1500 is plenty.
-const DEFAULT_MAX_CITIES_PER_COUNTRY = 1500;
+// Top-50 cities per country is enough for tourism coverage.
+// Oxilor returns cities sorted by population, so we get the most relevant ones.
+const DEFAULT_MAX_CITIES_PER_COUNTRY = 50;
 
 async function syncOneCountry(
   supabaseUrl: string,

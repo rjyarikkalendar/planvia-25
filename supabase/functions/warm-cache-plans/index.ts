@@ -244,9 +244,9 @@ Deno.serve(async (req) => {
       ? body.countries.map((c: string) => String(c).toUpperCase())
       : TOP_TOURIST_COUNTRIES;
 
-    // mode: "top-tourist" (curated whitelist, ~100 cities) | "top-population" (legacy, ~50 cities)
-    const mode: "top-tourist" | "top-population" = body?.mode === "top-population"
-      ? "top-population"
+    // mode: "top-tourist" (curated whitelist top-2, ~100 cities) | "top-tourist-1" (top-1 only, ~50 cities)
+    const mode: "top-tourist" | "top-tourist-1" = body?.mode === "top-tourist-1"
+      ? "top-tourist-1"
       : "top-tourist";
 
     const cities = await pickCitiesForCountries(supabase, requested, mode);

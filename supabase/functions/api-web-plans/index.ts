@@ -86,7 +86,11 @@ serve(async (req)=>{
       updated_at: row.updated_at ?? null,
       access: row.access ?? null,
       expires_at: row.expires_at ?? null,
-      user_id: row.user_id ?? null
+      user_id: row.user_id ?? null,
+      generation_status: row.generation_status ?? "done",
+      total_days_planned: row.total_days_planned ?? null,
+      days_generated: row.days_generated ?? null,
+      generation_error: row.generation_error ?? null
     };
   }
   // ---------- helpers to build days ----------

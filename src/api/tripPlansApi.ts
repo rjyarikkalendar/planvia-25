@@ -153,7 +153,13 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
         access: data.access,
         expires_at: data.expires_at,
         user_id: data.user_id,
-        places: (data.days || []).flatMap((day: any) => 
+        generation_status: data.generation_status,
+        total_days_planned: data.total_days_planned,
+        days_generated: data.days_generated,
+        generation_error: data.generation_error,
+        photos: data.photos,
+        cover_photo: data.cover_photo,
+        places: (data.days || []).flatMap((day: any) =>
           (day.places || []).map((place: any, placeIndex: number) => ({
             id: place.tpp_id || `${data.id}-${day.day}-${placeIndex}`,
             day_number: day.day,

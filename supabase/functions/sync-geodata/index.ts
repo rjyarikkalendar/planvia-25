@@ -434,8 +434,8 @@ async function syncRegions(supabase: any, countryCode?: string, language: string
   return { success: true, count: totalRegions, updated: totalUpdatedLang, skipped: totalSkipped };
 }
 
-async function syncCities(supabase: any, countryCode?: string, language: string = 'en') {
-  console.log(`Starting cities sync (language: ${language})...`, countryCode ? `for country: ${countryCode}` : 'for all countries');
+async function syncCities(supabase: any, countryCode?: string, language: string = 'en', maxCities?: number) {
+  console.log(`Starting cities sync (language: ${language})...`, countryCode ? `for country: ${countryCode}` : 'for all countries', maxCities ? `maxCities: ${maxCities}` : '');
   
   // Получаем страны из БД
   let query = supabase.from('geo_countries').select('code');

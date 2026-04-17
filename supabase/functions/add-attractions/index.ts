@@ -31,7 +31,22 @@ serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
     const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
-    const tripPlanContext = await getTripPlanContext(supabase, tripPlanId, destination || "", existingPlaceNames);
+
+    // Load real location from trip_plans (city/country) — more reliable than the plan name
+    const { data: planRow } = await supabase
+      .from("trip_plans")
+      .select("location, name")
+      .eq("id", tripPlanId)
+      .maybeSingle();
+
+    const loc = (planRow?.location || {}) as { city?: string; country?: string; continent?: string };
+    const cityName = (loc.city || "").trim();
+    const countryName = (loc.country || "").trim();
+    const locationLabel = [cityName, countryName].filter(Boolean).join(", ") || destination || planRow?.name || "";
+    const effectiveDestination = locationLabel || destination || "";
+    console.log(`[add-attractions] Effective destination: "${effectiveDestination}" (city="${cityName}", country="${countryName}")`);
+
+    const tripPlanContext = await getTripPlanContext(supabase, tripPlanId, effectiveDestination, existingPlaceNames);
 
     console.log(
       `[add-attractions] Adding ${daysToAdd} days to plan ${tripPlanId}, startDay=${startDay}, existingNames=${tripPlanContext.existingPlaceNames.length}, existingGoogleIds=${tripPlanContext.existingGooglePlaceIds.size}`

@@ -224,17 +224,6 @@ function collectPlaceNames(content: any): string[] {
   }
   return names;
 }
-
-function collectPlaceNames(content: any): string[] {
-  const names: string[] = [];
-  for (const day of content?.data || []) {
-    for (const p of day.places || []) {
-      if (p.name) names.push(p.name);
-    }
-  }
-  return names;
-}
-
 // (C) Post-dedupe: drop non-repeatable places whose name was already used in this plan.
 // Mutates a shallow clone of the batch and returns it.
 function dedupeBatchAgainst(batchContent: any, alreadySeenNames: Set<string>): any {

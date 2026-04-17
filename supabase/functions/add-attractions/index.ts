@@ -275,16 +275,15 @@ serve(async (req) => {
 });
 
 // ── Prompt ───────────────────────────────────────────────────
-function formatPrompt(destination: string, language: string, existingPlaceNames: string[], daysToAdd: number, city = "", country = "") {
+function formatPrompt(destination: string, language: string, existingPlaceNames: string[], daysToAdd: number, locationCtx: LocationContext) {
   const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
 
   const exclusionBlock = existingPlaceNames.length > 0
-    ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them (except restaurants/cafes/beaches which CAN repeat). These exact place names are forbidden and must be treated as an exclusion list. Suggest only completely different, new places:\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
+    ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them (except restaurants/cafes/beaches which CAN repeat):\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
     : "";
 
-  const locationLine = city || country
-    ? `STRICT LOCATION REQUIREMENT: Every place MUST be physically located in ${city ? `the city of ${city}` : ""}${city && country ? ", " : ""}${country || ""}. DO NOT suggest places from any other city, region or country. If you are unsure whether a place is located in ${city || country}, DO NOT include it.`
-    : `STRICT LOCATION REQUIREMENT: Every place MUST be physically located in "${destination}". DO NOT suggest places from any other city or country.`;
+  const locationLine = locationPromptClause(locationCtx)
+    || `STRICT LOCATION REQUIREMENT: Every place MUST be physically located in "${destination}".`;
 
   return `
 Create ${daysToAdd} additional days for a trip to "${destination}". Include interesting NEW attractions that are not yet in the plan.
@@ -296,11 +295,13 @@ Requirements:
 - Each day MUST have exactly 1 restaurant or cafe
 - The remaining 2-4 places should be: museums, landmarks, parks, markets, attractions, aquariums, zoos, viewpoints, neighborhoods, etc.
 - IMPORTANT: Unique attractions rule — museums, landmarks, parks MUST NOT repeat. Beaches and restaurants/cafes CAN repeat.
-- IMPORTANT: Geographic proximity rule — within each day, all places MUST be close to each other geographically.${exclusionBlock}
+- IMPORTANT: Geographic proximity rule — within each day, all places MUST be within 30 km of each other.${exclusionBlock}
 - Total days: ${daysToAdd}
 - Keep descriptions short (1-2 sentences)
 - Use REAL, existing place names that can be found on Google Maps
 - Order places logically (morning to evening)
+
+CRITICAL — BACKUP PLACES: For EACH day, also provide a "backup_places" array with EXACTLY 5 additional REAL alternatives that satisfy ALL the same rules. They will be used to replace any main place that fails our location/quality verification.
 
 ALL text content MUST be in ${langName} language.
 
@@ -311,11 +312,10 @@ Respond ONLY in JSON:
     {
       "day": 1,
       "places": [
-        {
-          "name": "Exact real place name in ${langName}",
-          "types": ["tourist_attraction"],
-          "description": "Short description in ${langName}"
-        }
+        { "name": "Exact real place name in ${langName}", "types": ["tourist_attraction"], "description": "Short description in ${langName}" }
+      ],
+      "backup_places": [
+        { "name": "Exact real backup place name in ${langName}", "types": ["tourist_attraction"], "description": "Short description in ${langName}" }
       ]
     }
   ]

@@ -394,6 +394,49 @@ async function findGooglePlaceId(placeName: string, destination: string): Promis
   }
 }
 
+function normalizeForMatch(s: string): string {
+  return (s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9а-яё\s]/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Verify that a Google place is physically located in the expected city/country.
+ * Returns true if location matches OR if we cannot determine (fail-open to avoid false negatives).
+ */
+async function verifyPlaceInCity(googlePlaceId: string, city: string, country: string): Promise<boolean> {
+  if (!GOOGLE_PLACES_API_KEY || !googlePlaceId) return true;
+  if (!city && !country) return true;
+
+  try {
+    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=address_components,formatted_address&key=${GOOGLE_PLACES_API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.status !== "OK" || !data.result) return true;
+
+    const components: any[] = data.result.address_components || [];
+    const formatted: string = (data.result.formatted_address || "").toString();
+
+    const cityNorm = normalizeForMatch(city);
+    const countryNorm = normalizeForMatch(country);
+    const formattedNorm = normalizeForMatch(formatted);
+
+    const componentValues = components.flatMap((c) => [c.long_name, c.short_name]).filter(Boolean).map(normalizeForMatch);
+
+    const cityMatch = !cityNorm || componentValues.some((v) => v === cityNorm || v.includes(cityNorm)) || formattedNorm.includes(cityNorm);
+    const countryMatch = !countryNorm || componentValues.some((v) => v === countryNorm || v.includes(countryNorm)) || formattedNorm.includes(countryNorm);
+
+    return cityMatch && countryMatch;
+  } catch (err) {
+    console.warn(`[add-attractions] verifyPlaceInCity error for ${googlePlaceId}:`, getErrorMessage(err));
+    return true;
+  }
+}
+
 async function getTripPlanContext(supabase: any, tripPlanId: string, destination: string, existingPlaceNames: string[]) {
   const { data: links, error } = await supabase
     .from("trip_plan_places")

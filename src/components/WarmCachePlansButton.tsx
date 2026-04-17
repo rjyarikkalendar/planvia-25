@@ -43,11 +43,11 @@ export const WarmCachePlansButton = () => {
   const [starting, setStarting] = useState(false);
   const pollRef = useRef<number | null>(null);
 
-  const start = async () => {
+  const start = async (mode: "top-tourist" | "top-population") => {
     setStarting(true);
     try {
       const { data, error } = await supabase.functions.invoke("warm-cache-plans", {
-        body: { action: "start" },
+        body: { action: "start", mode },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);

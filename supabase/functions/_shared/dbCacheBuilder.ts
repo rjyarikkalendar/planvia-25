@@ -27,6 +27,9 @@ const ACTIVITY_TYPES: Record<string, string[]> = {
   nature: ["park", "natural_feature", "campground", "zoo", "aquarium"],
   shopping: ["shopping_mall", "store", "department_store", "clothing_store"],
   nightlife: ["bar", "night_club", "casino"],
+  // "Индустрия развлечений" — broader than nightlife: includes nightclubs/casinos but also
+  // amusement parks, bowling, cinemas, concert venues — "evening + weekend fun" bucket.
+  entertainment: ["night_club", "casino", "bar", "amusement_park", "bowling_alley", "movie_theater", "stadium"],
   family: ["amusement_park", "zoo", "aquarium", "park", "tourist_attraction"],
   adventure: ["amusement_park", "stadium", "gym", "natural_feature"],
 };

@@ -335,6 +335,10 @@ async function callOpenAI(prompt: string, language: string) {
   }
 }
 
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function normalizePlaceName(name: string): string {
   return name.toLowerCase().replace(/\s+/g, " ").trim();
 }

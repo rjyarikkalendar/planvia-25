@@ -267,6 +267,23 @@ function extractCity(location: any, fallbackName: string): string {
   return fallbackName || "";
 }
 
+function buildLocationContext(plan: any): LocationContext {
+  const loc = plan?.location && typeof plan.location === "object" ? plan.location : {};
+  const rawType = (plan?.location_type as string | null) || null;
+  const type: LocationType =
+    rawType === "city" || rawType === "country" || rawType === "region" ||
+    rawType === "continent" || rawType === "unknown"
+      ? rawType
+      : (loc.city ? "city" : loc.country ? "country" : loc.continent ? "continent" : "unknown");
+  return {
+    type,
+    city: loc.city || undefined,
+    region: plan?.location_region || loc.region || undefined,
+    country: loc.country || undefined,
+    continent: loc.continent || undefined,
+  };
+}
+
 function categoryOfPlace(types: string[] = []): Category | null {
   const lc = (types || []).map((t) => t.toLowerCase());
   for (const cat of Object.keys(CATEGORY_TYPES) as Category[]) {

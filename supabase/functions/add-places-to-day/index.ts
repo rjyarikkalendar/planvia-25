@@ -133,6 +133,8 @@ serve(async (req) => {
         existingNames,
         categories: missingCats,
         count: remaining,
+        bufferCount: 5, // request +5 backup places to compensate invalid/duplicate
+        locationClause: locationPromptClause(locCtx),
       });
 
       for (const ap of aiPlaces) {
@@ -142,6 +144,15 @@ serve(async (req) => {
         if (resolvedGid && existingGoogleIds.has(resolvedGid)) {
           console.log(`[add-places-to-day] AI duplicate skipped: "${ap.name}"`);
           continue;
+        }
+
+        // Strict location verification (skip if outside expected location)
+        if (resolvedGid && locCtx.type !== "unknown") {
+          const verdict = await verifyPlaceInLocation(resolvedGid, locCtx);
+          if (!verdict.ok) {
+            console.log(`[add-places-to-day] location reject "${ap.name}": ${verdict.reason}`);
+            continue;
+          }
         }
 
         // Find or create place

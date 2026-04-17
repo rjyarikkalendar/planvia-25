@@ -2,6 +2,12 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
+import {
+  type LocationContext,
+  type LocationType,
+  verifyPlaceInLocation,
+  locationPromptClause,
+} from "../_shared/locationValidator.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const GOOGLE_PLACES_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
@@ -32,19 +38,29 @@ serve(async (req) => {
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
     const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
 
-    // Load real location from trip_plans (city/country) — more reliable than the plan name
+    // Load real location + type from trip_plans
     const { data: planRow } = await supabase
       .from("trip_plans")
-      .select("location, name")
+      .select("location, name, location_type, location_radius_km, location_region")
       .eq("id", tripPlanId)
       .maybeSingle();
 
-    const loc = (planRow?.location || {}) as { city?: string; country?: string; continent?: string };
+    const loc = (planRow?.location || {}) as { city?: string; country?: string; continent?: string; region?: string };
     const cityName = (loc.city || "").trim();
     const countryName = (loc.country || "").trim();
-    const locationLabel = [cityName, countryName].filter(Boolean).join(", ") || destination || planRow?.name || "";
+    const continentName = (loc.continent || "").trim();
+    const regionName = (planRow?.location_region || loc.region || "").trim();
+    const locationLabel = [cityName, regionName, countryName].filter(Boolean).join(", ") || destination || planRow?.name || "";
     const effectiveDestination = locationLabel || destination || "";
-    console.log(`[add-attractions] Effective destination: "${effectiveDestination}" (city="${cityName}", country="${countryName}")`);
+
+    const locationCtx: LocationContext = {
+      type: (planRow?.location_type as LocationType) || (cityName ? "city" : countryName ? "country" : continentName ? "continent" : "unknown"),
+      city: cityName || undefined,
+      region: regionName || undefined,
+      country: countryName || undefined,
+      continent: continentName || undefined,
+    };
+    console.log(`[add-attractions] Effective destination: "${effectiveDestination}", ctx:`, locationCtx);
 
     const tripPlanContext = await getTripPlanContext(supabase, tripPlanId, effectiveDestination, existingPlaceNames);
 

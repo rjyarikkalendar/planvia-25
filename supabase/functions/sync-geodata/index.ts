@@ -44,8 +44,8 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { action, countryCode, language = 'en' } = await req.json();
-    console.log(`Received action: ${action}`, countryCode ? `for country: ${countryCode}` : '', `language: ${language}`);
+    const { action, countryCode, language = 'en', maxCities } = await req.json();
+    console.log(`Received action: ${action}`, countryCode ? `for country: ${countryCode}` : '', `language: ${language}`, maxCities ? `maxCities: ${maxCities}` : '');
 
     let result;
     
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
         result = await syncRegions(supabase, countryCode, language);
         break;
       case 'sync-cities':
-        result = await syncCities(supabase, countryCode, language);
+        result = await syncCities(supabase, countryCode, language, maxCities);
         break;
       case 'sync-all':
         result = await syncAll(supabase, language);

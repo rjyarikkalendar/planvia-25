@@ -1221,10 +1221,16 @@ async function enrichSinglePlace(
       return;
     }
 
-    // Skip if already fully enriched (has google_place_id AND photos)
-    if (place.google_place_id && place.photos && place.photos.length > 0) {
+    // Skip only if fully enriched AND all photos are already in our Storage (no external Google URLs)
+    const hasExternalPhotos = (place.photos || []).some((u: string) =>
+      typeof u === "string" && u.includes("maps.googleapis.com")
+    );
+    if (place.google_place_id && place.photos && place.photos.length > 0 && !hasExternalPhotos) {
       console.log(`[enrich] Skipping "${place.name}" (already fully enriched)`);
       return;
+    }
+    if (hasExternalPhotos) {
+      console.log(`[enrich] Re-enriching "${place.name}" (has external Google photo URLs)`);
     }
 
     // Find on Google Places — with locationBias if we have a center
@@ -1370,56 +1376,91 @@ async function enrichSinglePlace(
 
 async function setTripPlanCover(supabase: any, tripPlanId: string, storageBaseUrl: string) {
   try {
-    const { data: firstLink } = await supabase
+    // Skip if cover already set
+    const { data: planRow } = await supabase
+      .from("trip_plans")
+      .select("photos")
+      .eq("id", tripPlanId)
+      .single();
+    if (planRow?.photos && planRow.photos.length > 0) {
+      console.log(`[cover] Plan ${tripPlanId} already has cover, skipping`);
+      return;
+    }
+
+    // Pick cover from the first 5 attractions of the plan, EXCLUDING food/drink venues.
+    const EXCLUDE_TYPES = new Set([
+      "restaurant", "cafe", "bar", "pub", "night_club", "food", "meal_takeaway", "meal_delivery", "bakery",
+    ]);
+
+    const { data: firstFive } = await supabase
       .from("trip_plan_places")
-      .select("place_id, places(address)")
+      .select("day_number, order_number, places(id, name, types, photos)")
       .eq("trip_plan_id", tripPlanId)
       .order("day_number")
       .order("order_number")
-      .limit(1)
-      .single();
+      .limit(5);
 
-    if (!firstLink?.places) return;
+    if (!firstFive || firstFive.length === 0) {
+      console.log(`[cover] Plan ${tripPlanId}: no places found`);
+      return;
+    }
 
-    const cityQuery = (firstLink.places as any).address
-      ? (firstLink.places as any).address.split(",").slice(-2).join(",").trim()
-      : null;
-    if (!cityQuery) return;
+    const candidate = (firstFive as any[]).find((row) => {
+      const p = row.places;
+      if (!p) return false;
+      const types: string[] = p.types || [];
+      const isExcluded = types.some((t) => EXCLUDE_TYPES.has(t));
+      if (isExcluded) return false;
+      return Array.isArray(p.photos) && p.photos.length > 0;
+    });
 
-    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(cityQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
-    const findRes = await fetch(findUrl);
-    const findData = await findRes.json();
-    if (!findData.candidates?.[0]?.place_id) return;
+    if (!candidate?.places) {
+      console.log(`[cover] Plan ${tripPlanId}: no eligible attraction with photos in first 5 places`);
+      return;
+    }
 
-    const detUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${findData.candidates[0].place_id}&fields=photos&key=${GOOGLE_PLACES_API_KEY}`;
-    const detRes = await fetch(detUrl);
-    const detData = await detRes.json();
-    const photos = detData.result?.photos?.slice(0, 3) || [];
-    if (photos.length === 0) return;
+    const place = candidate.places as any;
+    const sourcePhotos: string[] = (place.photos || []).slice(0, 3);
+    console.log(`[cover] Plan ${tripPlanId}: using "${place.name}" (${sourcePhotos.length} photos)`);
 
-    const photoUrls = await Promise.all(
-      photos.map(async (photo: any, idx: number) => {
-        try {
-          const url = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=1200&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`;
-          const res = await fetch(url);
-          if (!res.ok) return null;
-          const ct = res.headers.get("content-type") || "image/jpeg";
-          const blob = await res.blob();
-          const buffer = new Uint8Array(await blob.arrayBuffer());
-          const fileName = `trip_plans/${tripPlanId}/${idx + 1}.jpg`;
-          await supabase.storage.from("images").upload(fileName, buffer, { contentType: ct, upsert: true });
-          return `${storageBaseUrl}/${fileName}`;
-        } catch { return null; }
-      })
-    );
+    // Copy each photo into trip_plans/<id>/ folder of Storage. If already a Storage URL, just reuse.
+    const finalUrls: string[] = [];
+    for (let i = 0; i < sourcePhotos.length; i++) {
+      const src = sourcePhotos[i];
+      try {
+        if (src.includes("/storage/v1/object/public/images/")) {
+          // Already in our storage — reuse directly
+          finalUrls.push(src);
+          continue;
+        }
+        // External URL (e.g. Google Places) — download & re-upload
+        const res = await fetch(src);
+        if (!res.ok) continue;
+        const ct = res.headers.get("content-type") || "image/jpeg";
+        const ext = ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : "jpg";
+        const buffer = new Uint8Array(await (await res.blob()).arrayBuffer());
+        const fileName = `trip_plans/${tripPlanId}/${i + 1}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from("images")
+          .upload(fileName, buffer, { contentType: ct, upsert: true });
+        if (upErr) {
+          console.warn(`[cover] upload failed: ${upErr.message}`);
+          continue;
+        }
+        finalUrls.push(`${storageBaseUrl}/${fileName}`);
+      } catch (e) {
+        console.warn(`[cover] photo ${i} error:`, (e as Error).message);
+      }
+    }
 
-    const valid = photoUrls.filter(Boolean);
-    if (valid.length > 0) {
-      await supabase.from("trip_plans").update({ photos: valid }).eq("id", tripPlanId);
-      console.log(`[enrich] ✅ Trip plan cover set with ${valid.length} photos`);
+    if (finalUrls.length > 0) {
+      await supabase.from("trip_plans").update({ photos: finalUrls }).eq("id", tripPlanId);
+      console.log(`[cover] ✅ Trip plan cover set with ${finalUrls.length} photos from "${place.name}"`);
+    } else {
+      console.warn(`[cover] No photos could be uploaded for plan ${tripPlanId}`);
     }
   } catch (err) {
-    console.warn("[enrich] Cover photo error:", err.message);
+    console.warn("[cover] Error:", (err as Error).message);
   }
 }
 

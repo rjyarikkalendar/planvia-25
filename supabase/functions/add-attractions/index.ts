@@ -29,13 +29,16 @@ serve(async (req) => {
       });
     }
 
-    console.log(`[add-attractions] Adding ${daysToAdd} days to plan ${tripPlanId}, startDay=${startDay}, existing=${existingPlaceNames.length}`);
-
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
     const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
+    const tripPlanContext = await getTripPlanContext(supabase, tripPlanId, destination || "", existingPlaceNames);
+
+    console.log(
+      `[add-attractions] Adding ${daysToAdd} days to plan ${tripPlanId}, startDay=${startDay}, existingNames=${tripPlanContext.existingPlaceNames.length}, existingGoogleIds=${tripPlanContext.existingGooglePlaceIds.size}`
+    );
 
     // Generate new places via AI
-    const prompt = formatPrompt(destination, language, existingPlaceNames, daysToAdd);
+    const prompt = formatPrompt(destination, language, tripPlanContext.existingPlaceNames, daysToAdd);
     const aiResponse = await callOpenAI(prompt, language);
 
     if (!aiResponse.success) {
@@ -59,35 +62,15 @@ serve(async (req) => {
       });
     }
 
-    // Filter duplicates (but allow restaurants/cafes/beaches)
-    if (existingPlaceNames.length > 0) {
-      const existingNamesLower = new Set(existingPlaceNames.map((n: string) => n.toLowerCase().trim()));
-      const isRepeatableType = (name: string): boolean => {
-        const lower = name.toLowerCase();
-        const keywords = [
-          'restaurant', 'cafe', 'coffee', 'bar', 'pub', 'bistro', 'eatery', 'diner', 'grill',
-          'kitchen', 'pizzeria', 'bakery', 'buffet', 'canteen', 'tavern', 'food court',
-          'beach', 'shore', 'coast', 'seaside', 'playa',
-          'ресторан', 'кафе', 'бар', 'паб', 'бистро', 'столовая', 'пляж', 'берег', 'побережье'
-        ];
-        return keywords.some(kw => lower.includes(kw));
-      };
-
-      let removedCount = 0;
-      for (const day of parsedContent.data) {
-        const before = day.places.length;
-        day.places = day.places.filter((p: any) => {
-          if (isRepeatableType(p.name || '')) return true;
-          return !existingNamesLower.has(p.name?.toLowerCase().trim());
-        });
-        removedCount += before - day.places.length;
-      }
-      parsedContent.data = parsedContent.data.filter((d: any) => d.places.length > 0);
-      if (removedCount > 0) console.log(`[add-attractions] Filtered ${removedCount} duplicates`);
-    }
+    parsedContent = await ensureUniqueAttractions(parsedContent, {
+      destination: destination || "",
+      language,
+      existingPlaceNames: tripPlanContext.existingPlaceNames,
+      existingGooglePlaceIds: tripPlanContext.existingGooglePlaceIds,
+    });
 
     if (parsedContent.data.length === 0) {
-      return new Response(JSON.stringify({ success: false, error: "All suggested places were duplicates" }), {
+      return new Response(JSON.stringify({ success: false, error: "All suggested places were duplicates or no valid alternatives were found" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -104,20 +87,46 @@ serve(async (req) => {
     // Insert places directly into the existing plan (NO new plan created)
     const allPlaceIds = new Set<string>();
     const addedPlaces: { name: string; dayNumber: number }[] = [];
+    const currentPlanGooglePlaceIds = new Set(tripPlanContext.existingGooglePlaceIds);
+    const currentPlanPlaceIds = new Set(tripPlanContext.existingPlanPlaceIds);
 
     for (const dayData of parsedContent.data) {
       const actualDay = startDay + (dayData.day - 1);
 
       for (let i = 0; i < dayData.places.length; i++) {
         const placeData = dayData.places[i];
+        const isRepeatable = isRepeatableType(placeData.name || "", placeData.types || []);
+        const resolvedGooglePlaceId = placeData.resolved_google_place_id || await findGooglePlaceId(placeData.name, destination || "");
+
+        if (!isRepeatable && resolvedGooglePlaceId && currentPlanGooglePlaceIds.has(resolvedGooglePlaceId)) {
+          console.log(`[add-attractions] Skipping duplicate after fallback: "${placeData.name}" (${resolvedGooglePlaceId})`);
+          continue;
+        }
 
         // Find or create place
         let placeId: string;
-        const { data: existing } = await supabase
-          .from('places')
-          .select('id, google_place_id, photos')
-          .eq('name', placeData.name)
-          .maybeSingle();
+        let existing: { id: string; google_place_id: string | null; photos: string[] | null } | null = null;
+
+        if (resolvedGooglePlaceId) {
+          const { data: existingByGoogleId } = await supabase
+            .from('places')
+            .select('id, google_place_id, photos')
+            .eq('google_place_id', resolvedGooglePlaceId)
+            .maybeSingle();
+          existing = existingByGoogleId;
+        }
+
+        if (!existing) {
+          const { data: existingByName } = await supabase
+            .from('places')
+            .select('id, google_place_id, photos')
+            .eq('name', placeData.name)
+            .maybeSingle();
+
+          if (existingByName && (!resolvedGooglePlaceId || !existingByName.google_place_id || existingByName.google_place_id === resolvedGooglePlaceId)) {
+            existing = existingByName;
+          }
+        }
 
         if (existing) {
           placeId = existing.id;
@@ -135,6 +144,7 @@ serve(async (req) => {
           const { data: newPlace, error } = await supabase
             .from('places')
             .insert({
+              google_place_id: resolvedGooglePlaceId,
               name: placeData.name,
               types: placeData.types || [],
               description: placeData.description || '',
@@ -157,6 +167,11 @@ serve(async (req) => {
           }
         }
 
+        if (!isRepeatable && currentPlanPlaceIds.has(placeId)) {
+          console.log(`[add-attractions] Skipping existing linked place: "${placeData.name}" (${placeId})`);
+          continue;
+        }
+
         // Link to existing plan
         const { error: linkError } = await supabase
           .from('trip_plan_places')
@@ -171,6 +186,10 @@ serve(async (req) => {
           console.warn(`[add-attractions] Link error for "${placeData.name}": ${linkError.message}`);
         } else {
           addedPlaces.push({ name: placeData.name, dayNumber: actualDay });
+          if (!isRepeatable) {
+            currentPlanPlaceIds.add(placeId);
+            if (resolvedGooglePlaceId) currentPlanGooglePlaceIds.add(resolvedGooglePlaceId);
+          }
         }
       }
     }
@@ -228,7 +247,7 @@ function formatPrompt(destination: string, language: string, existingPlaceNames:
   const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
 
   const exclusionBlock = existingPlaceNames.length > 0
-    ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them (except restaurants/cafes/beaches which CAN repeat). Suggest completely different, new places:\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
+    ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them (except restaurants/cafes/beaches which CAN repeat). These exact place names are forbidden and must be treated as an exclusion list. Suggest only completely different, new places:\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
     : "";
 
   return `
@@ -314,6 +333,245 @@ async function callOpenAI(prompt: string, language: string) {
   } catch {
     return { success: true, content, model: "gpt-4o-mini" };
   }
+}
+
+function normalizePlaceName(name: string): string {
+  return name.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function isRepeatableType(name: string, types: string[] = []): boolean {
+  const lower = name.toLowerCase();
+  const typeList = types.map((type) => type.toLowerCase());
+  const keywords = [
+    "restaurant", "cafe", "coffee", "bar", "pub", "bistro", "eatery", "diner", "grill",
+    "kitchen", "pizzeria", "bakery", "buffet", "canteen", "tavern", "food court",
+    "beach", "shore", "coast", "seaside", "playa",
+    "ресторан", "кафе", "бар", "паб", "бистро", "столовая", "пляж", "берег", "побережье",
+  ];
+  const repeatableTypes = ["restaurant", "cafe", "food", "bar", "bakery", "meal_takeaway", "beach"];
+  return keywords.some((kw) => lower.includes(kw)) || typeList.some((type) => repeatableTypes.includes(type));
+}
+
+async function findGooglePlaceId(placeName: string, destination: string): Promise<string | null> {
+  if (!GOOGLE_PLACES_API_KEY || !placeName) return null;
+
+  try {
+    const query = destination ? `${placeName}, ${destination}` : placeName;
+    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+    const response = await fetch(url);
+    const data = await response.json();
+    return data.candidates?.[0]?.place_id || null;
+  } catch (error) {
+    console.warn(`[add-attractions] Failed to resolve google_place_id for "${placeName}":`, error.message);
+    return null;
+  }
+}
+
+async function getTripPlanContext(supabase: any, tripPlanId: string, destination: string, existingPlaceNames: string[]) {
+  const { data: links, error } = await supabase
+    .from("trip_plan_places")
+    .select("place_id, places(id, name, google_place_id, types)")
+    .eq("trip_plan_id", tripPlanId);
+
+  if (error) {
+    throw new Error(`Failed to load existing trip plan places: ${error.message}`);
+  }
+
+  const mergedNames = new Map<string, string>();
+  const existingGooglePlaceIds = new Set<string>();
+  const existingPlanPlaceIds = new Set<string>();
+
+  for (const name of existingPlaceNames) {
+    if (!name) continue;
+    mergedNames.set(normalizePlaceName(name), name.trim());
+  }
+
+  for (const link of links || []) {
+    if (link.place_id) existingPlanPlaceIds.add(link.place_id);
+    const place = link.places;
+    if (!place?.name) continue;
+
+    mergedNames.set(normalizePlaceName(place.name), place.name);
+
+    if (place.google_place_id) {
+      existingGooglePlaceIds.add(place.google_place_id);
+      continue;
+    }
+
+    if (!isRepeatableType(place.name, place.types || [])) {
+      const resolvedGooglePlaceId = await findGooglePlaceId(place.name, destination);
+      if (resolvedGooglePlaceId) existingGooglePlaceIds.add(resolvedGooglePlaceId);
+    }
+  }
+
+  return {
+    existingPlaceNames: Array.from(mergedNames.values()),
+    existingGooglePlaceIds,
+    existingPlanPlaceIds,
+  };
+}
+
+function formatAlternativePlacesPrompt(
+  place: { name: string; types?: string[]; description?: string },
+  destination: string,
+  language: string,
+  existingPlaceNames: string[]
+) {
+  const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
+  const typeHint = place.types?.length ? place.types.join(", ") : "tourist_attraction";
+
+  return `
+The place "${place.name}" for destination "${destination}" is forbidden because it already exists in the current trip plan or resolves to the same Google place ID.
+
+Suggest EXACTLY 5 different REAL alternatives that are searchable on Google Maps and are NOT in the exclusion list.
+
+Original place:
+- Name: "${place.name}"
+- Preferred type: ${typeHint}
+- Existing description: "${place.description || ""}"
+
+Forbidden existing place names in the current trip plan:
+${existingPlaceNames.map((name) => `- "${name}"`).join("\n")}
+
+Requirements:
+- Return 5 DIFFERENT alternatives
+- Every alternative must be a REAL place on Google Maps
+- Every alternative must be clearly different from every forbidden place above
+- Keep the same general category as the original place
+- Do NOT return markdown
+- All text must be in ${langName}
+
+Respond ONLY in valid JSON:
+{
+  "alternatives": [
+    {
+      "name": "Exact real place name in ${langName}",
+      "types": ["tourist_attraction"],
+      "description": "Short description in ${langName}"
+    }
+  ]
+}`;
+}
+
+async function requestAlternativePlaces(
+  place: { name: string; types?: string[]; description?: string },
+  destination: string,
+  language: string,
+  existingPlaceNames: string[]
+): Promise<any[]> {
+  const aiResponse = await callOpenAI(formatAlternativePlacesPrompt(place, destination, language, existingPlaceNames), language);
+
+  if (!aiResponse.success) return [];
+
+  const content = aiResponse.content;
+  const alternatives = Array.isArray(content?.alternatives)
+    ? content.alternatives
+    : Array.isArray(content)
+      ? content
+      : [];
+
+  return alternatives
+    .filter((item: any) => item?.name)
+    .slice(0, 5)
+    .map((item: any) => ({
+      name: item.name,
+      types: Array.isArray(item.types) ? item.types : [],
+      description: item.description || "",
+    }));
+}
+
+async function ensureUniqueAttractions(
+  parsedContent: any,
+  options: {
+    destination: string;
+    language: string;
+    existingPlaceNames: string[];
+    existingGooglePlaceIds: Set<string>;
+  }
+) {
+  const blockedNames = new Set(options.existingPlaceNames.map((name) => normalizePlaceName(name)).filter(Boolean));
+  const blockedGooglePlaceIds = new Set(options.existingGooglePlaceIds);
+  const dedupedDays: any[] = [];
+  let duplicateCount = 0;
+  let replacedCount = 0;
+  let removedCount = 0;
+
+  for (const day of parsedContent.data || []) {
+    const uniquePlaces: any[] = [];
+
+    for (const place of day.places || []) {
+      const placeName = place?.name || "";
+      if (!placeName) continue;
+
+      const repeatable = isRepeatableType(placeName, place.types || []);
+      const normalizedName = normalizePlaceName(placeName);
+
+      if (repeatable) {
+        uniquePlaces.push(place);
+        continue;
+      }
+
+      const resolvedGooglePlaceId = await findGooglePlaceId(placeName, options.destination);
+      const isDuplicate = blockedNames.has(normalizedName) || (!!resolvedGooglePlaceId && blockedGooglePlaceIds.has(resolvedGooglePlaceId));
+
+      if (!isDuplicate) {
+        uniquePlaces.push({ ...place, resolved_google_place_id: resolvedGooglePlaceId });
+        blockedNames.add(normalizedName);
+        if (resolvedGooglePlaceId) blockedGooglePlaceIds.add(resolvedGooglePlaceId);
+        continue;
+      }
+
+      duplicateCount += 1;
+      console.log(`[add-attractions] Duplicate detected for "${placeName}"${resolvedGooglePlaceId ? ` (${resolvedGooglePlaceId})` : ""}, requesting 5 alternatives`);
+
+      const alternatives = await requestAlternativePlaces(
+        place,
+        options.destination,
+        options.language,
+        Array.from(blockedNames).map((name) => options.existingPlaceNames.find((original) => normalizePlaceName(original) === name) || name)
+      );
+
+      let selectedAlternative: any = null;
+
+      for (const alternative of alternatives) {
+        if (!alternative?.name) continue;
+
+        const alternativeName = alternative.name;
+        const alternativeNormalizedName = normalizePlaceName(alternativeName);
+        if (blockedNames.has(alternativeNormalizedName)) continue;
+
+        const alternativeGooglePlaceId = await findGooglePlaceId(alternativeName, options.destination);
+        if (!alternativeGooglePlaceId) continue;
+        if (blockedGooglePlaceIds.has(alternativeGooglePlaceId)) continue;
+
+        selectedAlternative = {
+          ...alternative,
+          resolved_google_place_id: alternativeGooglePlaceId,
+        };
+        break;
+      }
+
+      if (!selectedAlternative) {
+        removedCount += 1;
+        console.log(`[add-attractions] No unique alternative found for "${placeName}"`);
+        continue;
+      }
+
+      uniquePlaces.push(selectedAlternative);
+      blockedNames.add(normalizePlaceName(selectedAlternative.name));
+      blockedGooglePlaceIds.add(selectedAlternative.resolved_google_place_id);
+      replacedCount += 1;
+      console.log(`[add-attractions] Replaced duplicate "${placeName}" -> "${selectedAlternative.name}"`);
+    }
+
+    if (uniquePlaces.length > 0) {
+      dedupedDays.push({ ...day, places: uniquePlaces });
+    }
+  }
+
+  parsedContent.data = dedupedDays;
+  console.log(`[add-attractions] Deduplication summary: duplicates=${duplicateCount}, replacements=${replacedCount}, removed=${removedCount}`);
+  return parsedContent;
 }
 
 // ── Geocoding ────────────────────────────────────────────────

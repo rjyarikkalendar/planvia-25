@@ -23,8 +23,8 @@ serve(async (req) => {
   }
 
   try {
-    const { filters, aiModel = "openai", language = "en", userId, location, existingPlaceNames = [] } = await req.json();
-    console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location, "existingPlaceNames:", existingPlaceNames?.length);
+    const { filters, aiModel = "openai", language = "en", userId, location, locationType, locationRadiusKm, existingPlaceNames = [] } = await req.json();
+    console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location, "locationType:", locationType, "radiusKm:", locationRadiusKm, "existingPlaceNames:", existingPlaceNames?.length);
 
     const prompt = formatTripPlanningPrompt(filters, language, existingPlaceNames);
     
@@ -116,7 +116,7 @@ serve(async (req) => {
       console.warn("GOOGLE_PLACES_API_KEY not set, skipping proximity optimization");
     }
 
-    const savedTripPlan = await saveTripPlanToDatabase(parsedContent, userId, language, location);
+    const savedTripPlan = await saveTripPlanToDatabase(parsedContent, userId, language, location, locationType, locationRadiusKm);
 
     // Enrich places inline (parallel, with concurrency limit)
     if (savedTripPlan.placeIds.length > 0) {
@@ -535,7 +535,14 @@ async function optimizePlanByProximity(plan: any): Promise<any> {
 }
 
 // ── Database ─────────────────────────────────────────────────
-async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, language: string, location?: any) {
+async function saveTripPlanToDatabase(
+  tripPlanData: any,
+  userId: string | null,
+  language: string,
+  location?: any,
+  locationType?: string,
+  locationRadiusKm?: number,
+) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error("Supabase configuration is missing");
   }
@@ -557,6 +564,11 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
     };
   }
 
+  // Derive location_type if not provided
+  const derivedType = locationType
+    || (location?.type)
+    || (location?.city ? 'city' : location?.country ? 'country' : location?.continent ? 'continent' : 'unknown');
+
   const insertData: any = {
     name: planName,
     description: planDescription,
@@ -565,10 +577,15 @@ async function saveTripPlanToDatabase(tripPlanData: any, userId: string | null, 
     access,
     user_id: userId || null,
     expires_at: expiresAt,
+    location_type: derivedType,
+    location_radius_km: locationRadiusKm ?? 30,
   };
 
   if (location) {
     insertData.location = location;
+  }
+  if (location?.region) {
+    insertData.location_region = location.region;
   }
 
   const { data: tripPlan, error: tripPlanError } = await supabase

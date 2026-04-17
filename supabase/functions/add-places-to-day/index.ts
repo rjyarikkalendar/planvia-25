@@ -1,6 +1,12 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
+import {
+  verifyPlaceInLocation,
+  locationPromptClause,
+  type LocationContext,
+  type LocationType,
+} from "../_shared/locationValidator.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const GOOGLE_PLACES_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
@@ -55,9 +61,11 @@ serve(async (req) => {
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
     const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
 
-    // Load trip plan
+    // Load trip plan (with location context)
     const { data: plan, error: planErr } = await supabase
-      .from("trip_plans").select("id, name, location").eq("id", tripPlanId).maybeSingle();
+      .from("trip_plans")
+      .select("id, name, location, location_type, location_region, location_radius_km")
+      .eq("id", tripPlanId).maybeSingle();
     if (planErr || !plan) {
       return new Response(JSON.stringify({ success: false, error: "Trip plan not found" }), {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -65,7 +73,8 @@ serve(async (req) => {
     }
 
     const cityName = extractCity(plan.location, plan.name);
-    console.log(`[add-places-to-day] plan=${tripPlanId} day=${dayNumber} city="${cityName}" cats=${safeCats.join(",") || "ANY"} count=${safeCount}`);
+    const locCtx: LocationContext = buildLocationContext(plan);
+    console.log(`[add-places-to-day] plan=${tripPlanId} day=${dayNumber} city="${cityName}" locType=${locCtx.type} cats=${safeCats.join(",") || "ANY"} count=${safeCount}`);
 
     // Existing places in this plan
     const { data: existingLinks } = await supabase
@@ -124,6 +133,8 @@ serve(async (req) => {
         existingNames,
         categories: missingCats,
         count: remaining,
+        bufferCount: 5, // request +5 backup places to compensate invalid/duplicate
+        locationClause: locationPromptClause(locCtx),
       });
 
       for (const ap of aiPlaces) {
@@ -133,6 +144,15 @@ serve(async (req) => {
         if (resolvedGid && existingGoogleIds.has(resolvedGid)) {
           console.log(`[add-places-to-day] AI duplicate skipped: "${ap.name}"`);
           continue;
+        }
+
+        // Strict location verification (skip if outside expected location)
+        if (resolvedGid && locCtx.type !== "unknown") {
+          const verdict = await verifyPlaceInLocation(resolvedGid, locCtx);
+          if (!verdict.ok) {
+            console.log(`[add-places-to-day] location reject "${ap.name}": ${verdict.reason}`);
+            continue;
+          }
         }
 
         // Find or create place
@@ -245,6 +265,23 @@ function extractCity(location: any, fallbackName: string): string {
     return (location.city || location.name || location.destination || "").toString().trim() || fallbackName || "";
   }
   return fallbackName || "";
+}
+
+function buildLocationContext(plan: any): LocationContext {
+  const loc = plan?.location && typeof plan.location === "object" ? plan.location : {};
+  const rawType = (plan?.location_type as string | null) || null;
+  const type: LocationType =
+    rawType === "city" || rawType === "country" || rawType === "region" ||
+    rawType === "continent" || rawType === "unknown"
+      ? rawType
+      : (loc.city ? "city" : loc.country ? "country" : loc.continent ? "continent" : "unknown");
+  return {
+    type,
+    city: loc.city || undefined,
+    region: plan?.location_region || loc.region || undefined,
+    country: loc.country || undefined,
+    continent: loc.continent || undefined,
+  };
 }
 
 function categoryOfPlace(types: string[] = []): Category | null {
@@ -371,6 +408,8 @@ async function generateViaAI(opts: {
   existingNames: string[];
   categories: Category[];
   count: number;
+  bufferCount?: number;
+  locationClause?: string;
 }) {
   if (!OPENAI_API_KEY) {
     console.warn("[add-places-to-day] OPENAI_API_KEY missing — cannot top up via AI");
@@ -392,12 +431,14 @@ async function generateViaAI(opts: {
     ? `\nForbidden (already in plan, do NOT repeat):\n${opts.existingNames.map(n => `- "${n}"`).join("\n")}\n`
     : "";
 
-  // Ask for 2x to leave room for dedup
-  const askCount = Math.max(opts.count * 2, opts.count + 2);
+  // Ask for count + buffer to leave room for dedup AND location-validation rejects
+  const buffer = Math.max(0, opts.bufferCount ?? 5);
+  const askCount = Math.max(opts.count + buffer, opts.count * 2);
+  const locationLine = opts.locationClause ? `\n${opts.locationClause}\n` : "";
 
   const prompt = `Suggest exactly ${askCount} REAL places in/near "${opts.destination}" for a tourist.
 Categories required: ${catDescription}.
-Distribute across the requested categories evenly.${exclusion}
+Distribute across the requested categories evenly.${exclusion}${locationLine}
 Each place must be findable on Google Maps with that exact name.
 All text in ${langName}.
 

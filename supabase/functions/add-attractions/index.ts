@@ -53,7 +53,7 @@ serve(async (req) => {
     );
 
     // Generate new places via AI
-    const prompt = formatPrompt(destination, language, tripPlanContext.existingPlaceNames, daysToAdd);
+    const prompt = formatPrompt(effectiveDestination, language, tripPlanContext.existingPlaceNames, daysToAdd, cityName, countryName);
     const aiResponse = await callOpenAI(prompt, language);
 
     if (!aiResponse.success) {
@@ -78,7 +78,9 @@ serve(async (req) => {
     }
 
     parsedContent = await ensureUniqueAttractions(parsedContent, {
-      destination: destination || "",
+      destination: effectiveDestination,
+      city: cityName,
+      country: countryName,
       language,
       existingPlaceNames: tripPlanContext.existingPlaceNames,
       existingGooglePlaceIds: tripPlanContext.existingGooglePlaceIds,

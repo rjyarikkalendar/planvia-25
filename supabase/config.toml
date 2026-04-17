@@ -28,3 +28,9 @@ verify_jwt = false
 
 [functions.translate-plan]
 verify_jwt = false
+
+[functions.bulk-sync-cities]
+verify_jwt = false
+
+[functions.warm-cache-plans]
+verify_jwt = false

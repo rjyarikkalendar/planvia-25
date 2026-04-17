@@ -23,13 +23,20 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Helper: timing log
+const T0 = () => performance.now();
+const dt = (start: number) => `${Math.round(performance.now() - start)}ms`;
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const tStart = T0();
+
   try {
     const { filters, aiModel = "openai", language = "en", userId, location, locationType, locationRadiusKm, existingPlaceNames = [] } = await req.json();
+    console.log("[timing] request received");
     console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location, "locationType:", locationType, "radiusKm:", locationRadiusKm, "existingPlaceNames:", existingPlaceNames?.length);
 
     // Build location context for strict validation
@@ -44,12 +51,14 @@ serve(async (req) => {
 
     const prompt = formatTripPlanningPrompt(filters, language, existingPlaceNames, locationCtx);
 
+    const tAi = T0();
     let aiResponse;
     if (aiModel === "dashscope" && DASHSCOPE_API_KEY) {
       aiResponse = await callDashScope(prompt, language);
     } else {
       aiResponse = await callOpenAI(prompt, language);
     }
+    console.log(`[timing] AI generation: ${dt(tAi)}`);
 
     if (!aiResponse.success) {
       return new Response(JSON.stringify(aiResponse), {
@@ -64,9 +73,9 @@ serve(async (req) => {
         parsedContent = JSON.parse(parsedContent);
       } catch (e) {
         console.error("Failed to parse AI response string:", e);
-        return new Response(JSON.stringify({ 
-          success: false, 
-          error: "Failed to parse AI response as JSON" 
+        return new Response(JSON.stringify({
+          success: false,
+          error: "Failed to parse AI response as JSON"
         }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -77,9 +86,9 @@ serve(async (req) => {
     // Validate plan is not empty
     if (!parsedContent?.data || !Array.isArray(parsedContent.data) || parsedContent.data.length === 0) {
       console.error("AI returned empty plan:", JSON.stringify(parsedContent).substring(0, 200));
-      return new Response(JSON.stringify({ 
-        success: false, 
-        error: "AI generated an empty trip plan. Please try again." 
+      return new Response(JSON.stringify({
+        success: false,
+        error: "AI generated an empty trip plan. Please try again."
       }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -89,8 +98,6 @@ serve(async (req) => {
     // ── Filter out duplicates from existing plan ─────────────
     if (existingPlaceNames.length > 0) {
       const existingNamesLower = new Set(existingPlaceNames.map((n: string) => n.toLowerCase().trim()));
-      
-      // Helper: Check if place is a restaurant/cafe/beach (can be repeated)
       const isRepeatableType = (placeName: string): boolean => {
         const lower = placeName.toLowerCase();
         const repeatableKeywords = [
@@ -102,20 +109,17 @@ serve(async (req) => {
         ];
         return repeatableKeywords.some(kw => lower.includes(kw));
       };
-      
+
       let removedCount = 0;
       for (const day of parsedContent.data) {
         const before = day.places.length;
         day.places = day.places.filter((p: any) => {
           const name = p.name?.toLowerCase().trim();
-          // Allow repeatable types (restaurants, cafes, beaches)
           if (isRepeatableType(p.name || '')) return true;
-          // Filter out duplicates
           return !existingNamesLower.has(name);
         });
         removedCount += before - day.places.length;
       }
-      // Remove empty days
       parsedContent.data = parsedContent.data.filter((d: any) => d.places.length > 0);
       if (removedCount > 0) {
         console.log(`Filtered out ${removedCount} duplicate places that were already in the plan`);
@@ -124,21 +128,25 @@ serve(async (req) => {
 
     // ── Strict location validation: replace invalid places with backups ──
     if (GOOGLE_PLACES_API_KEY && locationCtx.type !== "unknown") {
+      const tValidate = T0();
       try {
         parsedContent = await validateAndReplaceWithBackups(parsedContent, locationCtx);
+        console.log(`[timing] location validation: ${dt(tValidate)}`);
       } catch (err) {
         console.warn("Location validation failed (non-blocking):", err instanceof Error ? err.message : String(err));
       }
     }
 
-    // Strip backup_places from final response (no longer needed downstream)
+    // Strip backup_places from final response
     for (const day of parsedContent.data || []) {
       delete day.backup_places;
     }
 
     if (GOOGLE_PLACES_API_KEY) {
+      const tProx = T0();
       try {
         parsedContent = await optimizePlanByProximity(parsedContent);
+        console.log(`[timing] proximity optimization: ${dt(tProx)}`);
       } catch (err) {
         console.warn("Proximity optimization failed, using original plan:", err.message);
       }
@@ -146,39 +154,63 @@ serve(async (req) => {
       console.warn("GOOGLE_PLACES_API_KEY not set, skipping proximity optimization");
     }
 
+    const tSave = T0();
     const savedTripPlan = await saveTripPlanToDatabase(parsedContent, userId, language, location, locationType, locationRadiusKm);
+    console.log(`[timing] save to DB + geocode: ${dt(tSave)}`);
 
-    // Enrich places inline (parallel, with concurrency limit)
-    if (savedTripPlan.placeIds.length > 0) {
-      console.log(`Starting inline enrichment for ${savedTripPlan.placeIds.length} places...`);
+    // ── Move enrichment + photo replacement + translation to BACKGROUND ──
+    // User no longer waits for these steps. Frontend will show photos/translations
+    // appearing as polling refreshes the plan.
+    const backgroundWork = async () => {
+      const tBg = T0();
       try {
-        await enrichPlacesInline(savedTripPlan.placeIds, savedTripPlan.tripPlanId);
-        console.log("Enrichment completed successfully");
+        if (savedTripPlan.placeIds.length > 0) {
+          console.log(`[bg] Starting inline enrichment for ${savedTripPlan.placeIds.length} places...`);
+          const tEnrich = T0();
+          await enrichPlacesInline(savedTripPlan.placeIds, savedTripPlan.tripPlanId);
+          console.log(`[bg][timing] enrichment: ${dt(tEnrich)}`);
 
-        // Replace places that still have no photos after enrichment
-        await replacePlacesWithoutPhotos(savedTripPlan.tripPlanId, parsedContent, language);
+          const tReplace = T0();
+          await replacePlacesWithoutPhotos(savedTripPlan.tripPlanId, parsedContent, language);
+          console.log(`[bg][timing] replacePhotos: ${dt(tReplace)}`);
+        }
       } catch (enrichErr) {
-        console.warn("Enrichment failed (non-blocking):", enrichErr.message);
+        console.warn("[bg] Enrichment failed (non-blocking):", enrichErr instanceof Error ? enrichErr.message : String(enrichErr));
       }
+
+      // Translate plan to all supported languages
+      try {
+        const tTrans = T0();
+        console.log(`[bg] Starting translation for plan ${savedTripPlan.tripPlanId}...`);
+        const translateUrl = `${SUPABASE_URL}/functions/v1/translate-plan`;
+        const translateRes = await fetch(translateUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          },
+          body: JSON.stringify({ planId: savedTripPlan.tripPlanId }),
+        });
+        const translateData = await translateRes.json();
+        console.log(`[bg][timing] translation: ${dt(tTrans)}`, "result:", JSON.stringify(translateData).substring(0, 200));
+      } catch (translateErr) {
+        console.warn("[bg] Translation failed (non-blocking):", translateErr instanceof Error ? translateErr.message : String(translateErr));
+      }
+
+      console.log(`[bg][timing] total background: ${dt(tBg)}`);
+    };
+
+    // Schedule background work without blocking the response
+    // @ts-ignore: EdgeRuntime is a Deno-Deploy / Supabase Edge global
+    if (typeof EdgeRuntime !== "undefined" && (EdgeRuntime as any).waitUntil) {
+      // @ts-ignore
+      (EdgeRuntime as any).waitUntil(backgroundWork());
+    } else {
+      // Fallback for local dev: run async but do NOT await
+      backgroundWork().catch((e) => console.warn("[bg] error:", e));
     }
 
-    // Translate plan to all supported languages (non-blocking)
-    try {
-      console.log(`Starting translation for plan ${savedTripPlan.tripPlanId}...`);
-      const translateUrl = `${SUPABASE_URL}/functions/v1/translate-plan`;
-      const translateRes = await fetch(translateUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-        },
-        body: JSON.stringify({ planId: savedTripPlan.tripPlanId }),
-      });
-      const translateData = await translateRes.json();
-      console.log("Translation result:", JSON.stringify(translateData));
-    } catch (translateErr) {
-      console.warn("Translation failed (non-blocking):", translateErr.message);
-    }
+    console.log(`[timing] TOTAL until response: ${dt(tStart)}`);
 
     return new Response(JSON.stringify({
       success: true,
@@ -192,7 +224,7 @@ serve(async (req) => {
   } catch (error) {
     console.error("Error in AI trip planner function:", error);
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ success: false, error: error instanceof Error ? error.message : String(error) }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

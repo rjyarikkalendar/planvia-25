@@ -369,8 +369,11 @@ export type Database = {
         Row: {
           access: Database["public"]["Enums"]["access"] | null
           created_at: string | null
+          days_generated: number
           description: string | null
           expires_at: string | null
+          generation_error: string | null
+          generation_status: string
           id: string
           location: Json | null
           location_radius_km: number
@@ -379,14 +382,18 @@ export type Database = {
           multilingual: Json | null
           name: string
           photos: string[] | null
+          total_days_planned: number | null
           updated_at: string | null
           user_id: string | null
         }
         Insert: {
           access?: Database["public"]["Enums"]["access"] | null
           created_at?: string | null
+          days_generated?: number
           description?: string | null
           expires_at?: string | null
+          generation_error?: string | null
+          generation_status?: string
           id?: string
           location?: Json | null
           location_radius_km?: number
@@ -395,14 +402,18 @@ export type Database = {
           multilingual?: Json | null
           name: string
           photos?: string[] | null
+          total_days_planned?: number | null
           updated_at?: string | null
           user_id?: string | null
         }
         Update: {
           access?: Database["public"]["Enums"]["access"] | null
           created_at?: string | null
+          days_generated?: number
           description?: string | null
           expires_at?: string | null
+          generation_error?: string | null
+          generation_status?: string
           id?: string
           location?: Json | null
           location_radius_km?: number
@@ -411,6 +422,7 @@ export type Database = {
           multilingual?: Json | null
           name?: string
           photos?: string[] | null
+          total_days_planned?: number | null
           updated_at?: string | null
           user_id?: string | null
         }

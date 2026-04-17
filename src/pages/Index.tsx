@@ -171,7 +171,25 @@ const Index = () => {
         .map((d) => (d > dayNumber ? d - 1 : d))
     );
 
-    const daysPayload = buildDaysPayload(newEventsByDay);
+    // Normalize: ensure days are sequential starting from 1
+    const normalizeDays = (dayMap: Record<number, any[]>): Record<number, any[]> => {
+      const sortedDays = Object.keys(dayMap).map(Number).sort((a, b) => a - b);
+      const normalized: Record<number, any[]> = {};
+      let expectedDay = 1;
+      
+      for (const day of sortedDays) {
+        if (dayMap[day] && dayMap[day].length > 0) {
+          normalized[expectedDay] = dayMap[day];
+          expectedDay++;
+        }
+      }
+      
+      return normalized;
+    };
+
+    const normalizedEventsByDay = normalizeDays(newEventsByDay);
+
+    const daysPayload = buildDaysPayload(normalizedEventsByDay);
 
     try {
       const response = await api.tripPlans.reorderPlaces(currentTripId, daysPayload);

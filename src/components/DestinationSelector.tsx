@@ -63,6 +63,7 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           cityId: selectedCity,
           displayName: `${city.name[language]}, ${country.name[language]}`,
           location: {
+            type: 'city',
             city: city.name.en,
             country: country.name.en,
             continent: continent.name.en,
@@ -80,6 +81,7 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           countryId: selectedCountry,
           displayName: country.name[language],
           location: {
+            type: 'country',
             country: country.name.en,
             continent: continent.name.en,
           }
@@ -94,6 +96,7 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           continentId: selectedContinent,
           displayName: continent.name[language],
           location: {
+            type: 'continent',
             continent: continent.name.en,
           }
         };

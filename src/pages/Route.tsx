@@ -111,6 +111,13 @@ const RouteView = () => {
             showTabs={true}
             tripId={currentTripId}
           />
+          {tripPlan?.generation_status === "streaming" && (
+            <div className="bg-primary/10 text-primary text-xs text-center py-1.5 border-b border-primary/20">
+              {isRu
+                ? `AI генерирует план... ${tripPlan.days_generated || 0}/${tripPlan.total_days_planned || "?"} дней готово`
+                : `AI is generating your plan... ${tripPlan.days_generated || 0}/${tripPlan.total_days_planned || "?"} days ready`}
+            </div>
+          )}
         </div>
         <div className="flex-1 flex overflow-hidden">
           {/* Side panel */}

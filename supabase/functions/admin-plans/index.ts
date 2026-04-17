@@ -23,9 +23,20 @@ serve(async (req) => {
       return await fixAllExternalImages(supabase, limit || 20);
     }
 
+    if (action === "fix_all_covers") {
+      return await fixAllMissingCovers(supabase, limit || 20);
+    }
+
     if (!planId) {
       return new Response(JSON.stringify({ error: "planId required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "auto_cover") {
+      const result = await autoSetCoverFromAttractions(supabase, planId);
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 

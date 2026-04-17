@@ -1202,7 +1202,13 @@ async function enrichPlacesInline(placeIds: string[], tripPlanId: string) {
   await setTripPlanCover(supabase, tripPlanId, storageBaseUrl);
 }
 
-async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl: string) {
+async function enrichSinglePlace(
+  supabase: any,
+  placeId: string,
+  storageBaseUrl: string,
+  cityCenter?: CityCenter | null,
+  planLocCtx?: LocationContext | null,
+) {
   try {
     const { data: place } = await supabase
       .from("places")
@@ -1221,14 +1227,16 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
       return;
     }
 
-    // Find on Google Places
-    const searchQuery = `${place.name} ${place.address || ""}`.trim();
-    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(searchQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+    // Find on Google Places — with locationBias if we have a center
+    const ctxBits = [planLocCtx?.city, planLocCtx?.region, planLocCtx?.country].filter(Boolean).join(", ");
+    const baseQuery = ctxBits ? `${place.name}, ${ctxBits}` : `${place.name} ${place.address || ""}`.trim();
+    const bias = buildLocationBias(cityCenter ?? null);
+    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(baseQuery)}&inputtype=textquery&fields=place_id${bias ? `&${bias}` : ""}&key=${GOOGLE_PLACES_API_KEY}`;
     const findRes = await fetch(findUrl);
     const findData = await findRes.json();
 
     if (!findData.candidates?.[0]?.place_id) {
-      console.warn(`[enrich] No Google result for "${searchQuery}"`);
+      console.warn(`[enrich] No Google result for "${baseQuery}"`);
       return;
     }
 
@@ -1244,22 +1252,20 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
 
     if (existingWithGpid) {
       console.log(`[enrich] google_place_id ${googlePlaceId} already belongs to "${existingWithGpid.name}" (${existingWithGpid.id}). Repointing trip_plan_places...`);
-      // Repoint all trip_plan_places from duplicate to existing place
       await supabase
         .from("trip_plan_places")
         .update({ place_id: existingWithGpid.id })
         .eq("place_id", placeId);
-      // Delete the duplicate place
       await supabase.from("places").delete().eq("id", placeId);
       console.log(`[enrich] ✅ Merged duplicate "${place.name}" -> "${existingWithGpid.name}"`);
       return;
     }
 
-    // Fetch details in all languages in parallel
+    // Fetch details in all languages in parallel (en includes address_components for country code)
     const languages = ["en", "ru", "es"];
     const detailsPromises = languages.map(async (lang) => {
       const fields = lang === "en"
-        ? "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary"
+        ? "name,formatted_address,address_components,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary"
         : "name,formatted_address,editorial_summary";
       const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
       const res = await fetch(url);
@@ -1306,23 +1312,57 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
     );
     const validPhotos = photoUrls.filter(Boolean) as string[];
 
+    const finalLat = mainDetails.geometry?.location?.lat || place.latitude;
+    const finalLng = mainDetails.geometry?.location?.lng || place.longitude;
+    const finalAddress = mainDetails.formatted_address || place.address;
+    const finalName = mainDetails.name || place.name;
+    const finalTypes = mainDetails.types || place.types || [];
+
     const updateData: any = {
       google_place_id: googlePlaceId,
-      latitude: mainDetails.geometry?.location?.lat || place.latitude,
-      longitude: mainDetails.geometry?.location?.lng || place.longitude,
+      latitude: finalLat,
+      longitude: finalLng,
       phone: mainDetails.formatted_phone_number || place.phone,
       website: mainDetails.website || place.website,
       rating: mainDetails.rating || place.rating,
-      types: mainDetails.types || place.types,
+      types: finalTypes,
       multilingual,
-      address: mainDetails.formatted_address || place.address,
-      name: mainDetails.name || place.name,
+      address: finalAddress,
+      name: finalName,
       needs_geocoding: false,
     };
     if (validPhotos.length > 0) updateData.photos = validPhotos;
 
     await supabase.from("places").update(updateData).eq("id", placeId);
     console.log(`[enrich] ✅ "${place.name}" enriched with ${validPhotos.length} photos`);
+
+    // Side-effect: feed the long-term backup_places pool with this validated place.
+    // Skip restaurants/cafes (too volatile, not useful as backup attractions).
+    const isRepeatable = isRepeatablePlace(finalName, finalTypes);
+    if (!isRepeatable) {
+      const components = (mainDetails.address_components || []) as Array<{ long_name: string; short_name: string; types: string[] }>;
+      const countryComp = components.find((c) => c.types?.includes("country"));
+      const cityComp = components.find((c) =>
+        c.types?.includes("locality") ||
+        c.types?.includes("postal_town") ||
+        c.types?.includes("administrative_area_level_2")
+      );
+      // Best-effort fire-and-forget — don't await to keep enrichment latency unchanged.
+      upsertBackupPlace(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, {
+        google_place_id: googlePlaceId,
+        name: finalName,
+        address: finalAddress,
+        latitude: finalLat,
+        longitude: finalLng,
+        city: cityComp?.long_name || planLocCtx?.city || null,
+        country: countryComp?.long_name || planLocCtx?.country || null,
+        country_code: countryComp?.short_name?.toUpperCase() || null,
+        types: finalTypes,
+        rating: mainDetails.rating ?? null,
+        photos: validPhotos,
+        place_details: { source: "ai-trip-planner-enrich", ts: new Date().toISOString() },
+      }).catch(() => { /* swallow */ });
+    }
   } catch (err) {
     console.warn(`[enrich] Error for ${placeId}:`, err.message);
   }

@@ -588,13 +588,18 @@ async function geocodePlace(placeName: string, destination: string): Promise<{ l
   }
 }
 
-// Resolve a place name to a Google place_id (text search)
-async function findGooglePlaceId(placeName: string, locationCtx?: LocationContext): Promise<string | null> {
+// Resolve a place name to a Google place_id (text search), with optional locationBias.
+async function findGooglePlaceId(
+  placeName: string,
+  locationCtx?: LocationContext,
+  cityCenter?: CityCenter | null,
+): Promise<string | null> {
   if (!GOOGLE_PLACES_API_KEY || !placeName) return null;
   try {
     const ctxBits = [locationCtx?.city, locationCtx?.region, locationCtx?.country].filter(Boolean).join(", ");
     const query = ctxBits ? `${placeName}, ${ctxBits}` : placeName;
-    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
+    const bias = buildLocationBias(cityCenter ?? null);
+    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id${bias ? `&${bias}` : ""}&key=${GOOGLE_PLACES_API_KEY}`;
     const r = await fetch(url);
     const d = await r.json();
     return d.candidates?.[0]?.place_id || null;

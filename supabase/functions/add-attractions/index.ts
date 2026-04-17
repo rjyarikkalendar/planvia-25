@@ -113,7 +113,7 @@ serve(async (req) => {
       for (let i = 0; i < dayData.places.length; i++) {
         const placeData = dayData.places[i];
         const isRepeatable = isRepeatableType(placeData.name || "", placeData.types || []);
-        const resolvedGooglePlaceId = placeData.resolved_google_place_id || await findGooglePlaceId(placeData.name, destination || "");
+        const resolvedGooglePlaceId = placeData.resolved_google_place_id || await findGooglePlaceId(placeData.name, effectiveDestination);
 
         if (!isRepeatable && resolvedGooglePlaceId && currentPlanGooglePlaceIds.has(resolvedGooglePlaceId)) {
           console.log(`[add-attractions] Skipping duplicate after fallback: "${placeData.name}" (${resolvedGooglePlaceId})`);

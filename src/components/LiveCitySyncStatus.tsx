@@ -61,31 +61,34 @@ export const LiveCitySyncStatus = () => {
 
   const fetchData = async () => {
     try {
-      // 1) List all jobs to find the most relevant one.
-      const { data: list } = await supabase.functions.invoke(
-        "bulk-sync-cities",
-        { body: { action: "status" } },
-      );
-      const jobs = (list?.jobs || []) as BulkJobSummary[];
+      // Read directly from bulk_sync_jobs — bypasses edge worker
+      // load-balancer (in-memory was not visible across worker instances).
+      const { data: rows, error } = await supabase
+        .from("bulk_sync_jobs" as any)
+        .select("id, started_at, done, total, countries")
+        .order("started_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      const jobs = (rows || []) as any[];
       setHasAny(jobs.length > 0);
       if (jobs.length === 0) {
         setJob(null);
         setLoading(false);
         return;
       }
-      // Prefer running job; fall back to most recent.
       const running = jobs.filter((j) => !j.done);
-      const target = (running.length > 0 ? running : jobs).sort(
-        (a, b) => b.startedAt - a.startedAt,
-      )[0];
-      // 2) Fetch detail for that job.
-      const { data: detail } = await supabase.functions.invoke(
-        "bulk-sync-cities",
-        { body: { action: "status", jobId: target.jobId } },
-      );
-      if (detail && !detail.error) {
-        setJob(detail as BulkJobDetail);
-      }
+      const target = running.length > 0 ? running[0] : jobs[0];
+      const countries = (target.countries || []) as BulkJobCountry[];
+      const completed = countries.filter(
+        (c) => c.status === "done" || c.status === "error",
+      ).length;
+      setJob({
+        jobId: target.id,
+        done: target.done,
+        total: target.total,
+        completed,
+        countries,
+      });
     } catch (e) {
       console.warn("[LiveCitySyncStatus] poll failed", e);
     } finally {

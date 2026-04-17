@@ -110,6 +110,45 @@ export type Database = {
         }
         Relationships: []
       }
+      bulk_sync_jobs: {
+        Row: {
+          countries: Json
+          current_country: string | null
+          done: boolean
+          finished_at: string | null
+          id: string
+          language: string | null
+          max_cities: number | null
+          started_at: string
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          countries?: Json
+          current_country?: string | null
+          done?: boolean
+          finished_at?: string | null
+          id: string
+          language?: string | null
+          max_cities?: number | null
+          started_at?: string
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          countries?: Json
+          current_country?: string | null
+          done?: boolean
+          finished_at?: string | null
+          id?: string
+          language?: string | null
+          max_cities?: number | null
+          started_at?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       geo_cities: {
         Row: {
           country_code: string

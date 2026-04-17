@@ -1,11 +1,6 @@
 // Bulk-sync cities for the top-50 tourist countries.
-// Iterates over a hardcoded list, calls sync-geodata one country at a time,
-// runs in the background via EdgeRuntime.waitUntil so the HTTP response
-// returns immediately. Progress is tracked in-memory for the current invocation
-// and surfaced via logs (visible in the Supabase dashboard).
-//
-// Returns 202 Accepted with the queued list. Clients can poll progress by
-// calling this function with action='status' or just watch the logs.
+// Persists progress to public.bulk_sync_jobs so the live admin panel can read
+// status reliably across edge worker instances (in-memory was lost on cold-starts).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
 
@@ -14,8 +9,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Top-50 tourist countries by international arrivals + sensible coverage.
-// Codes are ISO 3166-1 alpha-2.
 const TOP_TOURIST_COUNTRIES: string[] = [
   "FR", "ES", "US", "CN", "IT", "TR", "MX", "DE", "TH", "GB",
   "AT", "JP", "GR", "MY", "PT", "NL", "HK", "SA", "HU", "CA",
@@ -24,8 +17,6 @@ const TOP_TOURIST_COUNTRIES: string[] = [
   "IN", "AR", "BR", "CL", "PE", "ZA", "KE", "PH", "HR", "IS",
 ];
 
-// Simple in-process registry. Edge function instances are short-lived but
-// background tasks share this map until the runtime evicts the worker.
 type JobStatus = "queued" | "running" | "done" | "error";
 interface CountryProgress {
   code: string;
@@ -35,17 +26,7 @@ interface CountryProgress {
   startedAt?: number;
   finishedAt?: number;
 }
-const jobs = new Map<string, {
-  startedAt: number;
-  countries: CountryProgress[];
-  done: boolean;
-}>();
 
-// Single-flight: at most one running job per worker instance.
-let RUNNING_JOB_ID: string | null = null;
-
-// Top-50 cities per country is enough for tourism coverage.
-// Oxilor returns cities sorted by population, so we get the most relevant ones.
 const DEFAULT_MAX_CITIES_PER_COUNTRY = 50;
 
 async function syncOneCountry(
@@ -55,7 +36,6 @@ async function syncOneCountry(
   language: string,
   maxCities: number,
 ): Promise<{ count: number }> {
-  // Call sync-geodata with action=sync-cities for a single country.
   const res = await fetch(`${supabaseUrl}/functions/v1/sync-geodata`, {
     method: "POST",
     headers: {
@@ -72,21 +52,37 @@ async function syncOneCountry(
   return { count: Number(data?.count ?? 0) };
 }
 
+async function persist(
+  supabase: any,
+  jobId: string,
+  countries: CountryProgress[],
+  currentCountry: string | null,
+  done: boolean,
+) {
+  await supabase.from("bulk_sync_jobs").update({
+    countries,
+    current_country: currentCountry,
+    done,
+    finished_at: done ? new Date().toISOString() : null,
+    updated_at: new Date().toISOString(),
+  }).eq("id", jobId);
+}
+
 async function runJob(
   jobId: string,
   supabaseUrl: string,
   serviceRoleKey: string,
-  countries: string[],
+  countries: CountryProgress[],
   language: string,
   maxCities: number,
 ) {
-  const job = jobs.get(jobId)!;
-  RUNNING_JOB_ID = jobId;
+  const supabase = createClient(supabaseUrl, serviceRoleKey);
   console.log(`[bulk-sync-cities] starting job ${jobId} with ${countries.length} countries, maxCities=${maxCities}`);
   try {
-    for (const cp of job.countries) {
+    for (const cp of countries) {
       cp.status = "running";
       cp.startedAt = Date.now();
+      await persist(supabase, jobId, countries, cp.code, false);
       try {
         const { count } = await syncOneCountry(supabaseUrl, serviceRoleKey, cp.code, language, maxCities);
         cp.cityCount = count;
@@ -99,15 +95,16 @@ async function runJob(
         cp.finishedAt = Date.now();
         console.warn(`[bulk-sync-cities] ✗ ${cp.code}: ${e.message}`);
       }
-      // Gentle pause to avoid hammering Oxilor.
+      await persist(supabase, jobId, countries, cp.code, false);
       await new Promise((r) => setTimeout(r, 500));
     }
-    job.done = true;
-    const ok = job.countries.filter((c) => c.status === "done").length;
-    const fail = job.countries.filter((c) => c.status === "error").length;
+    await persist(supabase, jobId, countries, null, true);
+    const ok = countries.filter((c) => c.status === "done").length;
+    const fail = countries.filter((c) => c.status === "error").length;
     console.log(`[bulk-sync-cities] job ${jobId} finished: ${ok} ok, ${fail} failed`);
-  } finally {
-    if (RUNNING_JOB_ID === jobId) RUNNING_JOB_ID = null;
+  } catch (e: any) {
+    console.error(`[bulk-sync-cities] job ${jobId} crashed:`, e);
+    await persist(supabase, jobId, countries, null, true);
   }
 }
 
@@ -118,6 +115,7 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabase = createClient(supabaseUrl, serviceRoleKey);
 
   try {
     const body = await req.json().catch(() => ({}));
@@ -128,59 +126,76 @@ Deno.serve(async (req) => {
     if (action === "status") {
       const jobId = body?.jobId;
       if (!jobId) {
-        // List all jobs.
-        const all = Array.from(jobs.entries()).map(([id, j]) => ({
-          jobId: id,
-          startedAt: j.startedAt,
+        const { data: rows } = await supabase
+          .from("bulk_sync_jobs")
+          .select("id, started_at, done, total, countries")
+          .order("started_at", { ascending: false })
+          .limit(20);
+        const all = (rows || []).map((j: any) => ({
+          jobId: j.id,
+          startedAt: new Date(j.started_at).getTime(),
           done: j.done,
-          total: j.countries.length,
-          completed: j.countries.filter((c) => c.status === "done" || c.status === "error").length,
+          total: j.total,
+          completed: (j.countries || []).filter(
+            (c: any) => c.status === "done" || c.status === "error",
+          ).length,
         }));
         return new Response(JSON.stringify({ jobs: all }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const job = jobs.get(jobId);
-      if (!job) {
-        return new Response(JSON.stringify({ error: "job not found (worker may have been recycled)" }), {
+      const { data: row } = await supabase
+        .from("bulk_sync_jobs")
+        .select("*")
+        .eq("id", jobId)
+        .maybeSingle();
+      if (!row) {
+        return new Response(JSON.stringify({ error: "job not found" }), {
           status: 404,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const completed = job.countries.filter((c) => c.status === "done" || c.status === "error").length;
+      const countries = (row.countries || []) as CountryProgress[];
+      const completed = countries.filter(
+        (c) => c.status === "done" || c.status === "error",
+      ).length;
       return new Response(
         JSON.stringify({
-          jobId,
-          done: job.done,
-          total: job.countries.length,
+          jobId: row.id,
+          done: row.done,
+          total: row.total,
           completed,
-          countries: job.countries,
+          countries,
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
     // ---- start ----
-    // Single-flight guard: refuse to start if a job is still running on this worker.
-    if (RUNNING_JOB_ID) {
-      const running = jobs.get(RUNNING_JOB_ID);
-      const completed = running?.countries.filter((c) => c.status === "done" || c.status === "error").length ?? 0;
-      console.log(`[bulk-sync-cities] refusing new start, job ${RUNNING_JOB_ID} still running (${completed}/${running?.countries.length})`);
+    // Refuse if any non-done job exists in DB (real single-flight, cross-worker).
+    const { data: running } = await supabase
+      .from("bulk_sync_jobs")
+      .select("id, total, countries")
+      .eq("done", false)
+      .order("started_at", { ascending: false })
+      .limit(1);
+    if (running && running.length > 0) {
+      const r = running[0];
+      const completed = (r.countries || []).filter(
+        (c: any) => c.status === "done" || c.status === "error",
+      ).length;
       return new Response(
         JSON.stringify({
-          jobId: RUNNING_JOB_ID,
+          jobId: r.id,
           alreadyRunning: true,
           completed,
-          total: running?.countries.length ?? 0,
-          message: "A bulk sync is already running on this worker. Returning existing jobId.",
+          total: r.total,
+          message: "A bulk sync is already running. Returning existing jobId.",
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    // Verify which countries actually have 0 cities so we don't re-sync the
-    // already-populated ones (RU, ES, AF, AE, AD).
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
     const requested: string[] = Array.isArray(body?.countries) && body.countries.length > 0
       ? body.countries.map((c: string) => String(c).toUpperCase())
       : TOP_TOURIST_COUNTRIES;
@@ -195,15 +210,18 @@ Deno.serve(async (req) => {
     const maxCities = Number(body?.maxCities) > 0 ? Number(body.maxCities) : DEFAULT_MAX_CITIES_PER_COUNTRY;
 
     const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    jobs.set(jobId, {
-      startedAt: Date.now(),
-      done: false,
-      countries: todo.map((code) => ({ code, status: "queued" as JobStatus })),
+    const countries: CountryProgress[] = todo.map((code) => ({ code, status: "queued" as JobStatus }));
+
+    await supabase.from("bulk_sync_jobs").insert({
+      id: jobId,
+      total: todo.length,
+      countries,
+      language,
+      max_cities: maxCities,
     });
 
-    // Run in background — response returns immediately.
     // @ts-ignore EdgeRuntime is provided by Supabase
-    EdgeRuntime.waitUntil(runJob(jobId, supabaseUrl, serviceRoleKey, todo, language, maxCities));
+    EdgeRuntime.waitUntil(runJob(jobId, supabaseUrl, serviceRoleKey, countries, language, maxCities));
 
     return new Response(
       JSON.stringify({
@@ -212,12 +230,9 @@ Deno.serve(async (req) => {
         skipped: requested.length - todo.length,
         countries: todo,
         maxCities,
-        message: `Started bulk sync for ${todo.length} countries (max ${maxCities} cities each). Poll with action='status' & jobId.`,
+        message: `Started bulk sync for ${todo.length} countries (max ${maxCities} cities each).`,
       }),
-      {
-        status: 202,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
+      { status: 202, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e: any) {
     console.error("[bulk-sync-cities] error:", e);

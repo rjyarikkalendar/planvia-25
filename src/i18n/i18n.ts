@@ -83,7 +83,20 @@ const translations = {
     deleteDayConfirmMessage: "Are you sure you want to delete this day with all its attractions?",
     dayDeleted: "Day deleted",
     placeDeleted: "Place deleted",
-    deleteError: "Error deleting"
+    deleteError: "Error deleting",
+    addPlacesToDay: "Add places to day {day}",
+    addPlacesDialogDescription: "Choose categories and the number of places. Leave categories empty for a mixed pick.",
+    placeCategories: "Categories",
+    categoriesHint: "Optional. Picking N categories sets the minimum to N.",
+    categoryGastronomic: "Gastronomic",
+    categoryCultural: "Cultural",
+    categoryNature: "Nature",
+    categoryNightlife: "Nightlife",
+    placesCount: "Number of places",
+    add: "Add",
+    adding: "Adding...",
+    placesAdded: "Places added",
+    addPlacesError: "Failed to add places"
   },
   es: {
     home: "Inicio",
@@ -164,7 +177,20 @@ const translations = {
     deleteDayConfirmMessage: "¿Estás seguro de que quieres eliminar este día con todas sus atracciones?",
     dayDeleted: "Día eliminado",
     placeDeleted: "Lugar eliminado",
-    deleteError: "Error al eliminar"
+    deleteError: "Error al eliminar",
+    addPlacesToDay: "Añadir lugares al día {day}",
+    addPlacesDialogDescription: "Elige categorías y cantidad. Deja vacío para una selección mixta.",
+    placeCategories: "Categorías",
+    categoriesHint: "Opcional. Si eliges N categorías, el mínimo será N.",
+    categoryGastronomic: "Gastronómico",
+    categoryCultural: "Cultural",
+    categoryNature: "Naturaleza",
+    categoryNightlife: "Vida nocturna",
+    placesCount: "Cantidad de lugares",
+    add: "Añadir",
+    adding: "Añadiendo...",
+    placesAdded: "Lugares añadidos",
+    addPlacesError: "Error al añadir lugares"
   },
   ru: {
     home: "Главная",
@@ -245,7 +271,20 @@ const translations = {
     deleteDayConfirmMessage: "Вы точно хотите удалить день со всеми его достопримечательностями?",
     dayDeleted: "День удалён",
     placeDeleted: "Место удалено",
-    deleteError: "Ошибка при удалении"
+    deleteError: "Ошибка при удалении",
+    addPlacesToDay: "Добавить места в день {day}",
+    addPlacesDialogDescription: "Выберите категории и количество мест. Без категорий — смешанная подборка.",
+    placeCategories: "Категории",
+    categoriesHint: "Необязательно. Если выбрано N категорий, минимум будет N.",
+    categoryGastronomic: "Гастрономия",
+    categoryCultural: "Культура",
+    categoryNature: "Природа",
+    categoryNightlife: "Ночная жизнь",
+    placesCount: "Количество мест",
+    add: "Добавить",
+    adding: "Добавляем...",
+    placesAdded: "Места добавлены",
+    addPlacesError: "Не удалось добавить места"
   }
 };
 

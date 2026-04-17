@@ -27,6 +27,8 @@ const corsHeaders = {
 const T0 = () => performance.now();
 const dt = (start: number) => `${Math.round(performance.now() - start)}ms`;
 
+const BATCH_SIZE = 5; // days per AI call
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -39,7 +41,8 @@ serve(async (req) => {
     console.log("[timing] request received");
     console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location, "locationType:", locationType, "radiusKm:", locationRadiusKm, "existingPlaceNames:", existingPlaceNames?.length);
 
-    // Build location context for strict validation
+    const totalDays = getDurationInDays(filters?.duration?.[0] || "week");
+
     const locationCtx: LocationContext = {
       type: (locationType as LocationType) || (location?.type) || "unknown",
       city: location?.city || undefined,
@@ -48,165 +51,113 @@ serve(async (req) => {
       continent: location?.continent || undefined,
     };
     console.log("Location context:", locationCtx);
+    console.log(`[stream] total days: ${totalDays}, batch size: ${BATCH_SIZE}, batches: ${Math.ceil(totalDays / BATCH_SIZE)}`);
 
-    const prompt = formatTripPlanningPrompt(filters, language, existingPlaceNames, locationCtx);
+    // ── BATCH 1: synchronous ─────────────────────────────────
+    const tBatch1 = T0();
+    const batch1End = Math.min(BATCH_SIZE, totalDays);
+    const batch1 = await generateBatch({
+      filters, language, aiModel, locationCtx,
+      dayStart: 1, dayEnd: batch1End, totalDays,
+      existingPlaceNames, isFirstBatch: true,
+    });
+    console.log(`[timing] batch 1 (days 1-${batch1End}): ${dt(tBatch1)}`);
 
-    const tAi = T0();
-    let aiResponse;
-    if (aiModel === "dashscope" && DASHSCOPE_API_KEY) {
-      aiResponse = await callDashScope(prompt, language);
-    } else {
-      aiResponse = await callOpenAI(prompt, language);
-    }
-    console.log(`[timing] AI generation: ${dt(tAi)}`);
-
-    if (!aiResponse.success) {
-      return new Response(JSON.stringify(aiResponse), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Ensure content is parsed JSON
-    let parsedContent = aiResponse.content;
-    if (typeof parsedContent === "string") {
-      try {
-        parsedContent = JSON.parse(parsedContent);
-      } catch (e) {
-        console.error("Failed to parse AI response string:", e);
-        return new Response(JSON.stringify({
-          success: false,
-          error: "Failed to parse AI response as JSON"
-        }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-    }
-
-    // Validate plan is not empty
-    if (!parsedContent?.data || !Array.isArray(parsedContent.data) || parsedContent.data.length === 0) {
-      console.error("AI returned empty plan:", JSON.stringify(parsedContent).substring(0, 200));
+    if (!batch1.success || !batch1.content?.data?.length) {
       return new Response(JSON.stringify({
         success: false,
-        error: "AI generated an empty trip plan. Please try again."
-      }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // ── Filter out duplicates from existing plan ─────────────
-    if (existingPlaceNames.length > 0) {
-      const existingNamesLower = new Set(existingPlaceNames.map((n: string) => n.toLowerCase().trim()));
-      const isRepeatableType = (placeName: string): boolean => {
-        const lower = placeName.toLowerCase();
-        const repeatableKeywords = [
-          'restaurant', 'cafe', 'coffee', 'bar', 'pub', 'bistro', 'eatery', 'diner', 'grill',
-          'kitchen', 'pizzeria', 'bakery', 'buffet', 'canteen', 'tavern', 'food court',
-          'beach', 'shore', 'coast', 'seaside', 'playa',
-          'ресторан', 'кафе', 'бар', 'паб', 'бистро', 'столовая', 'кухня', 'пиццерия', 'пекарня',
-          'пляж', 'берег', 'побережье'
-        ];
-        return repeatableKeywords.some(kw => lower.includes(kw));
-      };
-
-      let removedCount = 0;
-      for (const day of parsedContent.data) {
-        const before = day.places.length;
-        day.places = day.places.filter((p: any) => {
-          const name = p.name?.toLowerCase().trim();
-          if (isRepeatableType(p.name || '')) return true;
-          return !existingNamesLower.has(name);
-        });
-        removedCount += before - day.places.length;
-      }
-      parsedContent.data = parsedContent.data.filter((d: any) => d.places.length > 0);
-      if (removedCount > 0) {
-        console.log(`Filtered out ${removedCount} duplicate places that were already in the plan`);
-      }
-    }
-
-    // ── Strict location validation: replace invalid places with backups ──
-    if (GOOGLE_PLACES_API_KEY && locationCtx.type !== "unknown") {
-      const tValidate = T0();
-      try {
-        parsedContent = await validateAndReplaceWithBackups(parsedContent, locationCtx);
-        console.log(`[timing] location validation: ${dt(tValidate)}`);
-      } catch (err) {
-        console.warn("Location validation failed (non-blocking):", err instanceof Error ? err.message : String(err));
-      }
-    }
-
-    // Strip backup_places from final response
-    for (const day of parsedContent.data || []) {
-      delete day.backup_places;
-    }
-
-    if (GOOGLE_PLACES_API_KEY) {
-      const tProx = T0();
-      try {
-        parsedContent = await optimizePlanByProximity(parsedContent);
-        console.log(`[timing] proximity optimization: ${dt(tProx)}`);
-      } catch (err) {
-        console.warn("Proximity optimization failed, using original plan:", err.message);
-      }
-    } else {
-      console.warn("GOOGLE_PLACES_API_KEY not set, skipping proximity optimization");
+        error: batch1.error || "AI generated an empty trip plan. Please try again.",
+      }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const tSave = T0();
-    const savedTripPlan = await saveTripPlanToDatabase(parsedContent, userId, language, location, locationType, locationRadiusKm);
-    console.log(`[timing] save to DB + geocode: ${dt(tSave)}`);
+    const savedTripPlan = await saveTripPlanToDatabase(
+      batch1.content, userId, language, location, locationType, locationRadiusKm,
+      {
+        generation_status: totalDays > batch1End ? "streaming" : "done",
+        total_days_planned: totalDays,
+        days_generated: batch1End,
+      },
+    );
+    console.log(`[timing] save batch 1 to DB + geocode: ${dt(tSave)}`);
 
-    // ── Move enrichment + photo replacement + translation to BACKGROUND ──
-    // User no longer waits for these steps. Frontend will show photos/translations
-    // appearing as polling refreshes the plan.
+    const planId = savedTripPlan.tripPlanId;
+    const batch1PlaceIds = savedTripPlan.placeIds;
+    const batch1PlaceNames = collectPlaceNames(batch1.content);
+
     const backgroundWork = async () => {
       const tBg = T0();
+      const allPlaceIds = new Set<string>(batch1PlaceIds);
+      const allPlaceNames = new Set<string>(batch1PlaceNames);
+
       try {
-        if (savedTripPlan.placeIds.length > 0) {
-          console.log(`[bg] Starting inline enrichment for ${savedTripPlan.placeIds.length} places...`);
+        for (let dayStart = batch1End + 1; dayStart <= totalDays; dayStart += BATCH_SIZE) {
+          const dayEnd = Math.min(dayStart + BATCH_SIZE - 1, totalDays);
+          const tBatch = T0();
+          console.log(`[bg] generating batch days ${dayStart}-${dayEnd}...`);
+
+          const batch = await generateBatch({
+            filters, language, aiModel, locationCtx,
+            dayStart, dayEnd, totalDays,
+            existingPlaceNames: [...existingPlaceNames, ...Array.from(allPlaceNames)],
+            isFirstBatch: false,
+            planTitle: batch1.content.title,
+          });
+          console.log(`[bg][timing] batch ${dayStart}-${dayEnd}: ${dt(tBatch)}`);
+
+          if (!batch.success || !batch.content?.data?.length) {
+            console.warn(`[bg] batch ${dayStart}-${dayEnd} produced no data, skipping`);
+            await markPlanProgress(planId, dayEnd);
+            continue;
+          }
+
+          const appendRes = await appendBatchToPlan(planId, batch.content);
+          for (const id of appendRes.placeIds) allPlaceIds.add(id);
+          for (const name of collectPlaceNames(batch.content)) allPlaceNames.add(name);
+          await markPlanProgress(planId, dayEnd);
+
+          console.log(`[bg] appended batch, days_generated=${dayEnd}, total places now: ${allPlaceIds.size}`);
+        }
+
+        await markPlanStatus(planId, "done", null);
+        console.log(`[bg] generation marked done`);
+
+        if (allPlaceIds.size > 0) {
           const tEnrich = T0();
-          await enrichPlacesInline(savedTripPlan.placeIds, savedTripPlan.tripPlanId);
+          await enrichPlacesInline(Array.from(allPlaceIds), planId);
           console.log(`[bg][timing] enrichment: ${dt(tEnrich)}`);
 
           const tReplace = T0();
-          await replacePlacesWithoutPhotos(savedTripPlan.tripPlanId, parsedContent, language);
+          const fullPlan = await loadFullPlanForReplace(planId);
+          await replacePlacesWithoutPhotos(planId, fullPlan, language);
           console.log(`[bg][timing] replacePhotos: ${dt(tReplace)}`);
         }
-      } catch (enrichErr) {
-        console.warn("[bg] Enrichment failed (non-blocking):", enrichErr instanceof Error ? enrichErr.message : String(enrichErr));
+      } catch (err) {
+        console.error("[bg] generation failed:", err instanceof Error ? err.message : String(err));
+        await markPlanStatus(planId, "failed", err instanceof Error ? err.message : String(err));
       }
 
-      // Translate plan to all supported languages
       try {
         const tTrans = T0();
-        console.log(`[bg] Starting translation for plan ${savedTripPlan.tripPlanId}...`);
-        const translateUrl = `${SUPABASE_URL}/functions/v1/translate-plan`;
-        const translateRes = await fetch(translateUrl, {
+        const translateRes = await fetch(`${SUPABASE_URL}/functions/v1/translate-plan`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-          },
-          body: JSON.stringify({ planId: savedTripPlan.tripPlanId }),
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+          body: JSON.stringify({ planId }),
         });
         const translateData = await translateRes.json();
         console.log(`[bg][timing] translation: ${dt(tTrans)}`, "result:", JSON.stringify(translateData).substring(0, 200));
       } catch (translateErr) {
-        console.warn("[bg] Translation failed (non-blocking):", translateErr instanceof Error ? translateErr.message : String(translateErr));
+        console.warn("[bg] translation failed:", translateErr instanceof Error ? translateErr.message : String(translateErr));
       }
 
       console.log(`[bg][timing] total background: ${dt(tBg)}`);
     };
 
-    // Schedule background work without blocking the response
-    // @ts-ignore: EdgeRuntime is a Deno-Deploy / Supabase Edge global
+    // @ts-ignore: EdgeRuntime is a Supabase Edge global
     if (typeof EdgeRuntime !== "undefined" && (EdgeRuntime as any).waitUntil) {
       // @ts-ignore
       (EdgeRuntime as any).waitUntil(backgroundWork());
     } else {
-      // Fallback for local dev: run async but do NOT await
       backgroundWork().catch((e) => console.warn("[bg] error:", e));
     }
 
@@ -214,13 +165,14 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({
       success: true,
-      content: parsedContent,
-      tripPlanId: savedTripPlan.tripPlanId,
-      placeIds: savedTripPlan.placeIds,
-      model: aiResponse.model,
-    }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+      content: batch1.content,
+      tripPlanId: planId,
+      placeIds: batch1PlaceIds,
+      model: batch1.model,
+      generation_status: totalDays > batch1End ? "streaming" : "done",
+      total_days_planned: totalDays,
+      days_generated: batch1End,
+    }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error) {
     console.error("Error in AI trip planner function:", error);
     return new Response(
@@ -229,6 +181,92 @@ serve(async (req) => {
     );
   }
 });
+
+// ── Helpers ─────────────────────────────────────────────────
+function collectPlaceNames(content: any): string[] {
+  const names: string[] = [];
+  for (const day of content?.data || []) {
+    for (const p of day.places || []) {
+      if (p.name) names.push(p.name);
+    }
+  }
+  return names;
+}
+
+async function markPlanStatus(planId: string, status: "done" | "failed" | "streaming", error: string | null) {
+  const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+  const update: any = { generation_status: status };
+  if (error !== undefined) update.generation_error = error;
+  await supabase.from("trip_plans").update(update).eq("id", planId);
+}
+
+async function markPlanProgress(planId: string, daysGenerated: number) {
+  const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+  await supabase.from("trip_plans").update({ days_generated: daysGenerated }).eq("id", planId);
+}
+
+async function loadFullPlanForReplace(planId: string): Promise<any> {
+  const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+  const { data } = await supabase.from("trip_plans").select("name").eq("id", planId).single();
+  return { title: data?.name || "" };
+}
+
+async function generateBatch(opts: {
+  filters: any; language: string; aiModel: string; locationCtx: LocationContext;
+  dayStart: number; dayEnd: number; totalDays: number;
+  existingPlaceNames: string[]; isFirstBatch: boolean; planTitle?: string;
+}): Promise<{ success: boolean; content?: any; model?: string; error?: string }> {
+  const prompt = formatBatchPrompt(opts);
+
+  let aiResponse;
+  try {
+    if (opts.aiModel === "dashscope" && DASHSCOPE_API_KEY) {
+      aiResponse = await callDashScope(prompt, opts.language);
+    } else {
+      aiResponse = await callOpenAI(prompt, opts.language);
+    }
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : String(err) };
+  }
+
+  if (!aiResponse.success) return aiResponse as any;
+
+  let parsed: any = aiResponse.content;
+  if (typeof parsed === "string") {
+    try { parsed = JSON.parse(parsed); } catch { return { success: false, error: "Failed to parse AI JSON" }; }
+  }
+  if (!parsed?.data || !Array.isArray(parsed.data) || parsed.data.length === 0) {
+    return { success: false, error: "Empty batch" };
+  }
+
+  // Force day numbers to match requested range, in case AI returns 1..N instead of dayStart..dayEnd
+  parsed.data = parsed.data.map((d: any, i: number) => ({ ...d, day: opts.dayStart + i }));
+
+  // Filter duplicates from existingPlaceNames
+  if (opts.existingPlaceNames.length > 0) {
+    const existingLower = new Set(opts.existingPlaceNames.map((n: string) => n.toLowerCase().trim()));
+    for (const day of parsed.data) {
+      day.places = (day.places || []).filter((p: any) => {
+        if (isRepeatablePlace(p.name || "", p.types || [])) return true;
+        return !existingLower.has((p.name || "").toLowerCase().trim());
+      });
+    }
+    parsed.data = parsed.data.filter((d: any) => (d.places || []).length > 0);
+  }
+
+  if (GOOGLE_PLACES_API_KEY && opts.locationCtx.type !== "unknown") {
+    try { parsed = await validateAndReplaceWithBackups(parsed, opts.locationCtx); }
+    catch (err) { console.warn("[batch] validation failed:", err instanceof Error ? err.message : String(err)); }
+  }
+  for (const day of parsed.data || []) delete day.backup_places;
+
+  if (GOOGLE_PLACES_API_KEY) {
+    try { parsed = await optimizePlanByProximity(parsed); }
+    catch (err) { console.warn("[batch] proximity failed:", err instanceof Error ? err.message : String(err)); }
+  }
+
+  return { success: true, content: parsed, model: aiResponse.model };
+}
 
 // ── System prompt by language ────────────────────────────────
 function getSystemPrompt(language: string): string {

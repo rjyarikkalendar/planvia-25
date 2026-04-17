@@ -12,6 +12,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import MainNav from "@/components/MainNav";
 import { WarmCachePlansButton } from "@/components/WarmCachePlansButton";
 import { LiveGenerationStatus } from "@/components/LiveGenerationStatus";
+import { LiveCitySyncStatus } from "@/components/LiveCitySyncStatus";
 
 interface PlaceRow {
   id: string;
@@ -435,6 +436,7 @@ const AdminPlans = () => {
       <MainNav />
       <div className="container mx-auto py-8 px-4 max-w-5xl space-y-4">
         <LiveGenerationStatus />
+        <LiveCitySyncStatus />
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

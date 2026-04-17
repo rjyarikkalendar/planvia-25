@@ -154,7 +154,7 @@ serve(async (req) => {
           let lat: number | null = null;
           let lng: number | null = null;
           if (GOOGLE_PLACES_API_KEY) {
-            const coords = await geocodePlace(placeData.name, destination || '');
+            const coords = await geocodePlace(placeData.name, effectiveDestination);
             if (coords) { lat = coords.lat; lng = coords.lng; }
           }
 

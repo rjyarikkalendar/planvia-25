@@ -588,8 +588,7 @@ async function ensureUniqueAttractions(
   parsedContent: any,
   options: {
     destination: string;
-    city?: string;
-    country?: string;
+    locationCtx: LocationContext;
     language: string;
     existingPlaceNames: string[];
     existingGooglePlaceIds: Set<string>;
@@ -597,8 +596,8 @@ async function ensureUniqueAttractions(
 ) {
   const blockedNames = new Set(options.existingPlaceNames.map((name) => normalizePlaceName(name)).filter(Boolean));
   const blockedGooglePlaceIds = new Set(options.existingGooglePlaceIds);
-  const city = options.city || "";
-  const country = options.country || "";
+  const city = options.locationCtx.city || "";
+  const country = options.locationCtx.country || "";
   const dedupedDays: any[] = [];
   let duplicateCount = 0;
   let wrongLocationCount = 0;

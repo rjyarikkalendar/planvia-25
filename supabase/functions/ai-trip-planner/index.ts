@@ -8,6 +8,7 @@ import {
   verifyPlaceInLocation,
   locationPromptClause,
 } from "../_shared/locationValidator.ts";
+import { buildBatchFromCache } from "../_shared/dbCacheBuilder.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const DASHSCOPE_API_KEY = Deno.env.get("DASHSCOPE_API_KEY");

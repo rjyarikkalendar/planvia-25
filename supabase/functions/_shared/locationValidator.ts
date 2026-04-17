@@ -1,0 +1,205 @@
+// Shared location validation utilities for AI-generated places.
+// Used by ai-trip-planner, add-attractions, add-places-to-day.
+//
+// Strategy:
+// - Resolve a Google place_id → fetch address_components
+// - Match expected location (continent | country | region | city) against components
+// - Fail-open on transient errors (return true) to avoid false negatives
+
+const GOOGLE_PLACES_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
+
+export type LocationType = "continent" | "country" | "region" | "city" | "unknown";
+
+export interface LocationContext {
+  type: LocationType;
+  city?: string;
+  region?: string;   // state/province/oblast
+  country?: string;
+  continent?: string;
+}
+
+// ISO 3166-1 alpha-2 country code → continent code matching geo_continents.code
+// Source: standard UN M49 mapping (compact subset; missing countries default to "unknown")
+const COUNTRY_TO_CONTINENT: Record<string, string> = {
+  // Europe
+  AD:"EU",AL:"EU",AT:"EU",BA:"EU",BE:"EU",BG:"EU",BY:"EU",CH:"EU",CY:"EU",CZ:"EU",
+  DE:"EU",DK:"EU",EE:"EU",ES:"EU",FI:"EU",FO:"EU",FR:"EU",GB:"EU",GE:"EU",GG:"EU",
+  GI:"EU",GR:"EU",HR:"EU",HU:"EU",IE:"EU",IM:"EU",IS:"EU",IT:"EU",JE:"EU",LI:"EU",
+  LT:"EU",LU:"EU",LV:"EU",MC:"EU",MD:"EU",ME:"EU",MK:"EU",MT:"EU",NL:"EU",NO:"EU",
+  PL:"EU",PT:"EU",RO:"EU",RS:"EU",RU:"EU",SE:"EU",SI:"EU",SK:"EU",SM:"EU",UA:"EU",
+  VA:"EU",XK:"EU",
+  // Asia
+  AE:"AS",AF:"AS",AM:"AS",AZ:"AS",BD:"AS",BH:"AS",BN:"AS",BT:"AS",CN:"AS",HK:"AS",
+  ID:"AS",IL:"AS",IN:"AS",IQ:"AS",IR:"AS",JO:"AS",JP:"AS",KG:"AS",KH:"AS",KP:"AS",
+  KR:"AS",KW:"AS",KZ:"AS",LA:"AS",LB:"AS",LK:"AS",MM:"AS",MN:"AS",MO:"AS",MV:"AS",
+  MY:"AS",NP:"AS",OM:"AS",PH:"AS",PK:"AS",PS:"AS",QA:"AS",SA:"AS",SG:"AS",SY:"AS",
+  TH:"AS",TJ:"AS",TL:"AS",TM:"AS",TR:"AS",TW:"AS",UZ:"AS",VN:"AS",YE:"AS",
+  // Africa
+  AO:"AF",BF:"AF",BI:"AF",BJ:"AF",BW:"AF",CD:"AF",CF:"AF",CG:"AF",CI:"AF",CM:"AF",
+  CV:"AF",DJ:"AF",DZ:"AF",EG:"AF",EH:"AF",ER:"AF",ET:"AF",GA:"AF",GH:"AF",GM:"AF",
+  GN:"AF",GQ:"AF",GW:"AF",KE:"AF",KM:"AF",LR:"AF",LS:"AF",LY:"AF",MA:"AF",MG:"AF",
+  ML:"AF",MR:"AF",MU:"AF",MW:"AF",MZ:"AF",NA:"AF",NE:"AF",NG:"AF",RE:"AF",RW:"AF",
+  SC:"AF",SD:"AF",SH:"AF",SL:"AF",SN:"AF",SO:"AF",SS:"AF",ST:"AF",SZ:"AF",TD:"AF",
+  TG:"AF",TN:"AF",TZ:"AF",UG:"AF",YT:"AF",ZA:"AF",ZM:"AF",ZW:"AF",
+  // North America
+  AG:"NA",AI:"NA",AW:"NA",BB:"NA",BL:"NA",BM:"NA",BS:"NA",BZ:"NA",CA:"NA",CR:"NA",
+  CU:"NA",CW:"NA",DM:"NA",DO:"NA",GD:"NA",GL:"NA",GP:"NA",GT:"NA",HN:"NA",HT:"NA",
+  JM:"NA",KN:"NA",KY:"NA",LC:"NA",MF:"NA",MQ:"NA",MS:"NA",MX:"NA",NI:"NA",PA:"NA",
+  PM:"NA",PR:"NA",SV:"NA",SX:"NA",TC:"NA",TT:"NA",US:"NA",VC:"NA",VG:"NA",VI:"NA",
+  // South America
+  AR:"SA",BO:"SA",BR:"SA",CL:"SA",CO:"SA",EC:"SA",FK:"SA",GF:"SA",GY:"SA",PE:"SA",
+  PY:"SA",SR:"SA",UY:"SA",VE:"SA",
+  // Oceania
+  AS:"OC",AU:"OC",CK:"OC",FJ:"OC",FM:"OC",GU:"OC",KI:"OC",MH:"OC",MP:"OC",NC:"OC",
+  NF:"OC",NR:"OC",NU:"OC",NZ:"OC",PF:"OC",PG:"OC",PW:"OC",SB:"OC",TK:"OC",TO:"OC",
+  TV:"OC",VU:"OC",WF:"OC",WS:"OC",
+  // Antarctica
+  AQ:"AN",
+};
+
+const CONTINENT_NAMES_TO_CODE: Record<string, string> = {
+  europe: "EU", european: "EU",
+  asia: "AS", asian: "AS",
+  africa: "AF", african: "AF",
+  "north america": "NA", "northern america": "NA",
+  "south america": "SA",
+  oceania: "OC", australia: "OC",
+  antarctica: "AN",
+};
+
+export function continentNameToCode(name?: string): string | null {
+  if (!name) return null;
+  return CONTINENT_NAMES_TO_CODE[name.trim().toLowerCase()] || null;
+}
+
+export function normalize(s: string): string {
+  return (s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9а-яё\s]/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+interface AddressComponent {
+  long_name: string;
+  short_name: string;
+  types: string[];
+}
+
+interface PlaceDetailsResult {
+  components: AddressComponent[];
+  formatted: string;
+  countryCode: string | null;
+}
+
+const detailsCache = new Map<string, PlaceDetailsResult | null>();
+
+export async function fetchPlaceDetails(googlePlaceId: string): Promise<PlaceDetailsResult | null> {
+  if (!GOOGLE_PLACES_API_KEY || !googlePlaceId) return null;
+  if (detailsCache.has(googlePlaceId)) return detailsCache.get(googlePlaceId) || null;
+
+  try {
+    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=address_components,formatted_address&key=${GOOGLE_PLACES_API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.status !== "OK" || !data.result) {
+      detailsCache.set(googlePlaceId, null);
+      return null;
+    }
+    const components: AddressComponent[] = data.result.address_components || [];
+    const countryComp = components.find((c) => c.types?.includes("country"));
+    const result: PlaceDetailsResult = {
+      components,
+      formatted: data.result.formatted_address || "",
+      countryCode: countryComp?.short_name?.toUpperCase() || null,
+    };
+    detailsCache.set(googlePlaceId, result);
+    return result;
+  } catch (err) {
+    console.warn(`[locationValidator] details fetch failed for ${googlePlaceId}:`, String(err));
+    return null;
+  }
+}
+
+/**
+ * Verify a Google place is inside the expected location context.
+ * Returns true on success OR when we cannot determine (fail-open).
+ */
+export async function verifyPlaceInLocation(
+  googlePlaceId: string,
+  ctx: LocationContext,
+): Promise<{ ok: boolean; reason?: string }> {
+  if (!GOOGLE_PLACES_API_KEY || !googlePlaceId) return { ok: true };
+  if (ctx.type === "unknown") return { ok: true };
+
+  const details = await fetchPlaceDetails(googlePlaceId);
+  if (!details) return { ok: true }; // fail-open
+
+  const formattedNorm = normalize(details.formatted);
+  const componentValues = details.components
+    .flatMap((c) => [c.long_name, c.short_name])
+    .filter(Boolean)
+    .map(normalize);
+
+  const matchToken = (target?: string) =>
+    !target || componentValues.some((v) => v === normalize(target) || v.includes(normalize(target))) ||
+    formattedNorm.includes(normalize(target));
+
+  // Country check (always required when type >= country)
+  if (ctx.type === "country" || ctx.type === "region" || ctx.type === "city") {
+    if (ctx.country && !matchToken(ctx.country)) {
+      return { ok: false, reason: `country mismatch: expected "${ctx.country}", got "${details.formatted}"` };
+    }
+  }
+
+  // City check
+  if (ctx.type === "city") {
+    if (ctx.city && !matchToken(ctx.city)) {
+      return { ok: false, reason: `city mismatch: expected "${ctx.city}", got "${details.formatted}"` };
+    }
+  }
+
+  // Region check (administrative_area_level_1 / state / oblast)
+  if (ctx.type === "region") {
+    if (ctx.region && !matchToken(ctx.region)) {
+      // soft check — also try formatted
+      if (!formattedNorm.includes(normalize(ctx.region))) {
+        return { ok: false, reason: `region mismatch: expected "${ctx.region}", got "${details.formatted}"` };
+      }
+    }
+  }
+
+  // Continent check
+  if (ctx.type === "continent") {
+    const expectedCode = continentNameToCode(ctx.continent);
+    const cc = details.countryCode;
+    const actualContinent = cc ? COUNTRY_TO_CONTINENT[cc] : null;
+    if (expectedCode && actualContinent && actualContinent !== expectedCode) {
+      return { ok: false, reason: `continent mismatch: expected ${expectedCode}, got ${actualContinent} (${cc})` };
+    }
+  }
+
+  return { ok: true };
+}
+
+/**
+ * Build a strict location requirement clause for AI prompts.
+ */
+export function locationPromptClause(ctx: LocationContext): string {
+  if (ctx.type === "city" && ctx.city) {
+    return `STRICT LOCATION REQUIREMENT: Every place MUST be physically located IN THE CITY of ${ctx.city}${ctx.country ? `, ${ctx.country}` : ""}. Do NOT include places from other cities, suburbs more than 30 km from the city center, or other countries. If you are unsure whether a place is in ${ctx.city}, DO NOT include it.`;
+  }
+  if (ctx.type === "region" && (ctx.region || ctx.city)) {
+    const ref = ctx.region || `${ctx.city} region`;
+    return `STRICT LOCATION REQUIREMENT: Every place MUST be in the region/area of ${ref}${ctx.country ? `, ${ctx.country}` : ""}. Within a single day, all places MUST be within 30 km of each other.`;
+  }
+  if (ctx.type === "country" && ctx.country) {
+    return `STRICT LOCATION REQUIREMENT: Every place MUST be physically located IN THE COUNTRY of ${ctx.country}. Each day's places must be within 30 km of each other (one city or close cluster per day).`;
+  }
+  if (ctx.type === "continent" && ctx.continent) {
+    return `STRICT LOCATION REQUIREMENT: Every place MUST be in the continent of ${ctx.continent}. Within a single day, ALL places MUST be within 30 km of each other (one city/area per day). Different days can be in different countries on this continent.`;
+  }
+  return "";
+}

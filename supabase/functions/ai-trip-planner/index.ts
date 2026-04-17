@@ -89,6 +89,7 @@ serve(async (req) => {
         filters, language, aiModel, locationCtx,
         dayStart: 1, dayEnd: batch1End, totalDays,
         existingPlaceNames, isFirstBatch: true,
+        locationRadiusKm: locationRadiusKm ?? 30,
       });
       console.log(`[timing] batch 1 AI (days 1-${batch1End}): ${dt(tBatch1)}`);
     }
@@ -184,6 +185,7 @@ serve(async (req) => {
               existingPlaceNames: exclusionSnapshot,
               isFirstBatch: false,
               planTitle: batch1.content.title,
+              locationRadiusKm: locationRadiusKm ?? 30,
             }).then(res => ({ dayStart, dayEnd, res }))
           ));
           console.log(`[bg][timing] pair ${pair.map(r => `${r.dayStart}-${r.dayEnd}`).join(" + ")}: ${dt(tPair)}`);

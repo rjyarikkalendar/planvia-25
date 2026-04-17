@@ -31,14 +31,29 @@ serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
     const storageBaseUrl = `${SUPABASE_URL}/storage/v1/object/public/images`;
-    const tripPlanContext = await getTripPlanContext(supabase, tripPlanId, destination || "", existingPlaceNames);
+
+    // Load real location from trip_plans (city/country) — more reliable than the plan name
+    const { data: planRow } = await supabase
+      .from("trip_plans")
+      .select("location, name")
+      .eq("id", tripPlanId)
+      .maybeSingle();
+
+    const loc = (planRow?.location || {}) as { city?: string; country?: string; continent?: string };
+    const cityName = (loc.city || "").trim();
+    const countryName = (loc.country || "").trim();
+    const locationLabel = [cityName, countryName].filter(Boolean).join(", ") || destination || planRow?.name || "";
+    const effectiveDestination = locationLabel || destination || "";
+    console.log(`[add-attractions] Effective destination: "${effectiveDestination}" (city="${cityName}", country="${countryName}")`);
+
+    const tripPlanContext = await getTripPlanContext(supabase, tripPlanId, effectiveDestination, existingPlaceNames);
 
     console.log(
       `[add-attractions] Adding ${daysToAdd} days to plan ${tripPlanId}, startDay=${startDay}, existingNames=${tripPlanContext.existingPlaceNames.length}, existingGoogleIds=${tripPlanContext.existingGooglePlaceIds.size}`
     );
 
     // Generate new places via AI
-    const prompt = formatPrompt(destination, language, tripPlanContext.existingPlaceNames, daysToAdd);
+    const prompt = formatPrompt(effectiveDestination, language, tripPlanContext.existingPlaceNames, daysToAdd, cityName, countryName);
     const aiResponse = await callOpenAI(prompt, language);
 
     if (!aiResponse.success) {
@@ -63,7 +78,9 @@ serve(async (req) => {
     }
 
     parsedContent = await ensureUniqueAttractions(parsedContent, {
-      destination: destination || "",
+      destination: effectiveDestination,
+      city: cityName,
+      country: countryName,
       language,
       existingPlaceNames: tripPlanContext.existingPlaceNames,
       existingGooglePlaceIds: tripPlanContext.existingGooglePlaceIds,
@@ -96,7 +113,7 @@ serve(async (req) => {
       for (let i = 0; i < dayData.places.length; i++) {
         const placeData = dayData.places[i];
         const isRepeatable = isRepeatableType(placeData.name || "", placeData.types || []);
-        const resolvedGooglePlaceId = placeData.resolved_google_place_id || await findGooglePlaceId(placeData.name, destination || "");
+        const resolvedGooglePlaceId = placeData.resolved_google_place_id || await findGooglePlaceId(placeData.name, effectiveDestination);
 
         if (!isRepeatable && resolvedGooglePlaceId && currentPlanGooglePlaceIds.has(resolvedGooglePlaceId)) {
           console.log(`[add-attractions] Skipping duplicate after fallback: "${placeData.name}" (${resolvedGooglePlaceId})`);
@@ -137,7 +154,7 @@ serve(async (req) => {
           let lat: number | null = null;
           let lng: number | null = null;
           if (GOOGLE_PLACES_API_KEY) {
-            const coords = await geocodePlace(placeData.name, destination || '');
+            const coords = await geocodePlace(placeData.name, effectiveDestination);
             if (coords) { lat = coords.lat; lng = coords.lng; }
           }
 
@@ -204,7 +221,7 @@ serve(async (req) => {
         await enrichPlacesInline(supabase, placeIdsArr, storageBaseUrl);
 
         // Replace places without photos
-        await replacePlacesWithoutPhotos(supabase, tripPlanId, destination || '', language, storageBaseUrl);
+        await replacePlacesWithoutPhotos(supabase, tripPlanId, effectiveDestination, language, storageBaseUrl);
       } catch (err) {
         console.warn("[add-attractions] Enrichment failed (non-blocking):", getErrorMessage(err));
       }
@@ -243,15 +260,21 @@ serve(async (req) => {
 });
 
 // ── Prompt ───────────────────────────────────────────────────
-function formatPrompt(destination: string, language: string, existingPlaceNames: string[], daysToAdd: number) {
+function formatPrompt(destination: string, language: string, existingPlaceNames: string[], daysToAdd: number, city = "", country = "") {
   const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
 
   const exclusionBlock = existingPlaceNames.length > 0
     ? `\n- CRITICAL EXCLUSION RULE: The following places are ALREADY in the plan. Do NOT include any of them (except restaurants/cafes/beaches which CAN repeat). These exact place names are forbidden and must be treated as an exclusion list. Suggest only completely different, new places:\n${existingPlaceNames.map(n => `  • "${n}"`).join("\n")}\n`
     : "";
 
+  const locationLine = city || country
+    ? `STRICT LOCATION REQUIREMENT: Every place MUST be physically located in ${city ? `the city of ${city}` : ""}${city && country ? ", " : ""}${country || ""}. DO NOT suggest places from any other city, region or country. If you are unsure whether a place is located in ${city || country}, DO NOT include it.`
+    : `STRICT LOCATION REQUIREMENT: Every place MUST be physically located in "${destination}". DO NOT suggest places from any other city or country.`;
+
   return `
 Create ${daysToAdd} additional days for a trip to "${destination}". Include interesting NEW attractions that are not yet in the plan.
+
+${locationLine}
 
 Requirements:
 - 3 to 5 places per day (mix of attractions, restaurants/cafes, and experiences)
@@ -371,6 +394,49 @@ async function findGooglePlaceId(placeName: string, destination: string): Promis
   }
 }
 
+function normalizeForMatch(s: string): string {
+  return (s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9а-яё\s]/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Verify that a Google place is physically located in the expected city/country.
+ * Returns true if location matches OR if we cannot determine (fail-open to avoid false negatives).
+ */
+async function verifyPlaceInCity(googlePlaceId: string, city: string, country: string): Promise<boolean> {
+  if (!GOOGLE_PLACES_API_KEY || !googlePlaceId) return true;
+  if (!city && !country) return true;
+
+  try {
+    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=address_components,formatted_address&key=${GOOGLE_PLACES_API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.status !== "OK" || !data.result) return true;
+
+    const components: any[] = data.result.address_components || [];
+    const formatted: string = (data.result.formatted_address || "").toString();
+
+    const cityNorm = normalizeForMatch(city);
+    const countryNorm = normalizeForMatch(country);
+    const formattedNorm = normalizeForMatch(formatted);
+
+    const componentValues = components.flatMap((c) => [c.long_name, c.short_name]).filter(Boolean).map(normalizeForMatch);
+
+    const cityMatch = !cityNorm || componentValues.some((v) => v === cityNorm || v.includes(cityNorm)) || formattedNorm.includes(cityNorm);
+    const countryMatch = !countryNorm || componentValues.some((v) => v === countryNorm || v.includes(countryNorm)) || formattedNorm.includes(countryNorm);
+
+    return cityMatch && countryMatch;
+  } catch (err) {
+    console.warn(`[add-attractions] verifyPlaceInCity error for ${googlePlaceId}:`, getErrorMessage(err));
+    return true;
+  }
+}
+
 async function getTripPlanContext(supabase: any, tripPlanId: string, destination: string, existingPlaceNames: string[]) {
   const { data: links, error } = await supabase
     .from("trip_plan_places")
@@ -419,13 +485,26 @@ function formatAlternativePlacesPrompt(
   place: { name: string; types?: string[]; description?: string },
   destination: string,
   language: string,
-  existingPlaceNames: string[]
+  existingPlaceNames: string[],
+  city = "",
+  country = "",
+  reason: "duplicate" | "wrong_location" = "duplicate"
 ) {
   const langName = { ru: "Russian", en: "English", es: "Spanish" }[language] || "English";
   const typeHint = place.types?.length ? place.types.join(", ") : "tourist_attraction";
 
+  const reasonLine = reason === "wrong_location"
+    ? `The place "${place.name}" is forbidden because it is NOT located in ${city || destination}${country ? `, ${country}` : ""}.`
+    : `The place "${place.name}" for destination "${destination}" is forbidden because it already exists in the current trip plan or resolves to the same Google place ID.`;
+
+  const locationLine = city || country
+    ? `STRICT LOCATION REQUIREMENT: Every alternative MUST be physically located in ${city ? `the city of ${city}` : ""}${city && country ? ", " : ""}${country || ""}. Do NOT suggest places from any other city or country.`
+    : `STRICT LOCATION REQUIREMENT: Every alternative MUST be physically located in "${destination}".`;
+
   return `
-The place "${place.name}" for destination "${destination}" is forbidden because it already exists in the current trip plan or resolves to the same Google place ID.
+${reasonLine}
+
+${locationLine}
 
 Suggest EXACTLY 5 different REAL alternatives that are searchable on Google Maps and are NOT in the exclusion list.
 
@@ -439,7 +518,7 @@ ${existingPlaceNames.map((name) => `- "${name}"`).join("\n")}
 
 Requirements:
 - Return 5 DIFFERENT alternatives
-- Every alternative must be a REAL place on Google Maps
+- Every alternative must be a REAL place on Google Maps located in ${city || destination}
 - Every alternative must be clearly different from every forbidden place above
 - Keep the same general category as the original place
 - Do NOT return markdown
@@ -461,9 +540,15 @@ async function requestAlternativePlaces(
   place: { name: string; types?: string[]; description?: string },
   destination: string,
   language: string,
-  existingPlaceNames: string[]
+  existingPlaceNames: string[],
+  city = "",
+  country = "",
+  reason: "duplicate" | "wrong_location" = "duplicate"
 ): Promise<any[]> {
-  const aiResponse = await callOpenAI(formatAlternativePlacesPrompt(place, destination, language, existingPlaceNames), language);
+  const aiResponse = await callOpenAI(
+    formatAlternativePlacesPrompt(place, destination, language, existingPlaceNames, city, country, reason),
+    language
+  );
 
   if (!aiResponse.success) return [];
 
@@ -488,6 +573,8 @@ async function ensureUniqueAttractions(
   parsedContent: any,
   options: {
     destination: string;
+    city?: string;
+    country?: string;
     language: string;
     existingPlaceNames: string[];
     existingGooglePlaceIds: Set<string>;
@@ -495,8 +582,11 @@ async function ensureUniqueAttractions(
 ) {
   const blockedNames = new Set(options.existingPlaceNames.map((name) => normalizePlaceName(name)).filter(Boolean));
   const blockedGooglePlaceIds = new Set(options.existingGooglePlaceIds);
+  const city = options.city || "";
+  const country = options.country || "";
   const dedupedDays: any[] = [];
   let duplicateCount = 0;
+  let wrongLocationCount = 0;
   let replacedCount = 0;
   let removedCount = 0;
 
@@ -510,54 +600,85 @@ async function ensureUniqueAttractions(
       const repeatable = isRepeatableType(placeName, place.types || []);
       const normalizedName = normalizePlaceName(placeName);
 
-      if (repeatable) {
-        uniquePlaces.push(place);
-        continue;
-      }
-
       const resolvedGooglePlaceId = await findGooglePlaceId(placeName, options.destination);
-      const isDuplicate = blockedNames.has(normalizedName) || (!!resolvedGooglePlaceId && blockedGooglePlaceIds.has(resolvedGooglePlaceId));
 
-      if (!isDuplicate) {
-        uniquePlaces.push({ ...place, resolved_google_place_id: resolvedGooglePlaceId });
-        blockedNames.add(normalizedName);
-        if (resolvedGooglePlaceId) blockedGooglePlaceIds.add(resolvedGooglePlaceId);
-        continue;
-      }
+      // Verify city/country match (skip for repeatables since they're generic)
+      const inCity = repeatable
+        ? true
+        : (resolvedGooglePlaceId ? await verifyPlaceInCity(resolvedGooglePlaceId, city, country) : true);
 
-      duplicateCount += 1;
-      console.log(`[add-attractions] Duplicate detected for "${placeName}"${resolvedGooglePlaceId ? ` (${resolvedGooglePlaceId})` : ""}, requesting 5 alternatives`);
-
-      const alternatives = await requestAlternativePlaces(
-        place,
-        options.destination,
-        options.language,
-        Array.from(blockedNames).map((name) => options.existingPlaceNames.find((original) => normalizePlaceName(original) === name) || name)
+      const isDuplicate = !repeatable && (
+        blockedNames.has(normalizedName) ||
+        (!!resolvedGooglePlaceId && blockedGooglePlaceIds.has(resolvedGooglePlaceId))
       );
 
+      if (!isDuplicate && inCity) {
+        uniquePlaces.push({ ...place, resolved_google_place_id: resolvedGooglePlaceId });
+        if (!repeatable) {
+          blockedNames.add(normalizedName);
+          if (resolvedGooglePlaceId) blockedGooglePlaceIds.add(resolvedGooglePlaceId);
+        }
+        continue;
+      }
+
+      const reason: "duplicate" | "wrong_location" = !inCity ? "wrong_location" : "duplicate";
+      if (reason === "wrong_location") {
+        wrongLocationCount += 1;
+        console.log(`[add-attractions] Wrong location for "${placeName}" (${resolvedGooglePlaceId}) — not in ${city}/${country}, requesting 5 alternatives`);
+      } else {
+        duplicateCount += 1;
+        console.log(`[add-attractions] Duplicate detected for "${placeName}"${resolvedGooglePlaceId ? ` (${resolvedGooglePlaceId})` : ""}, requesting 5 alternatives`);
+      }
+
+      // Up to 2 rounds of 5 alternatives each (= 10 total attempts)
       let selectedAlternative: any = null;
+      const triedNames = new Set<string>();
 
-      for (const alternative of alternatives) {
-        if (!alternative?.name) continue;
+      for (let round = 0; round < 2 && !selectedAlternative; round++) {
+        const exclusionList = Array.from(blockedNames)
+          .map((name) => options.existingPlaceNames.find((o) => normalizePlaceName(o) === name) || name)
+          .concat(Array.from(triedNames));
 
-        const alternativeName = alternative.name;
-        const alternativeNormalizedName = normalizePlaceName(alternativeName);
-        if (blockedNames.has(alternativeNormalizedName)) continue;
+        const alternatives = await requestAlternativePlaces(
+          place,
+          options.destination,
+          options.language,
+          exclusionList,
+          city,
+          country,
+          reason
+        );
 
-        const alternativeGooglePlaceId = await findGooglePlaceId(alternativeName, options.destination);
-        if (!alternativeGooglePlaceId) continue;
-        if (blockedGooglePlaceIds.has(alternativeGooglePlaceId)) continue;
+        for (const alternative of alternatives) {
+          if (!alternative?.name) continue;
 
-        selectedAlternative = {
-          ...alternative,
-          resolved_google_place_id: alternativeGooglePlaceId,
-        };
-        break;
+          const alternativeName = alternative.name;
+          const alternativeNormalizedName = normalizePlaceName(alternativeName);
+          triedNames.add(alternativeName);
+          if (blockedNames.has(alternativeNormalizedName)) continue;
+
+          const alternativeGooglePlaceId = await findGooglePlaceId(alternativeName, options.destination);
+          if (!alternativeGooglePlaceId) continue;
+          if (blockedGooglePlaceIds.has(alternativeGooglePlaceId)) continue;
+
+          // Verify city for alternative
+          const altInCity = await verifyPlaceInCity(alternativeGooglePlaceId, city, country);
+          if (!altInCity) {
+            console.log(`[add-attractions] Alternative "${alternativeName}" rejected — not in ${city}/${country}`);
+            continue;
+          }
+
+          selectedAlternative = {
+            ...alternative,
+            resolved_google_place_id: alternativeGooglePlaceId,
+          };
+          break;
+        }
       }
 
       if (!selectedAlternative) {
         removedCount += 1;
-        console.log(`[add-attractions] No unique alternative found for "${placeName}"`);
+        console.log(`[add-attractions] No valid alternative found for "${placeName}" after 2 rounds`);
         continue;
       }
 
@@ -565,7 +686,7 @@ async function ensureUniqueAttractions(
       blockedNames.add(normalizePlaceName(selectedAlternative.name));
       blockedGooglePlaceIds.add(selectedAlternative.resolved_google_place_id);
       replacedCount += 1;
-      console.log(`[add-attractions] Replaced duplicate "${placeName}" -> "${selectedAlternative.name}"`);
+      console.log(`[add-attractions] Replaced "${placeName}" -> "${selectedAlternative.name}" (reason: ${reason})`);
     }
 
     if (uniquePlaces.length > 0) {
@@ -574,7 +695,7 @@ async function ensureUniqueAttractions(
   }
 
   parsedContent.data = dedupedDays;
-  console.log(`[add-attractions] Deduplication summary: duplicates=${duplicateCount}, replacements=${replacedCount}, removed=${removedCount}`);
+  console.log(`[add-attractions] Summary: duplicates=${duplicateCount}, wrongLocation=${wrongLocationCount}, replacements=${replacedCount}, removed=${removedCount}`);
   return parsedContent;
 }
 

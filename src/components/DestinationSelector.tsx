@@ -7,7 +7,10 @@ import { destinations, Continent, Country, City } from "@/data/destinations";
 import { Badge } from "@/components/ui/badge";
 import { X } from "lucide-react";
 
+export type LocationType = 'continent' | 'country' | 'city';
+
 export interface DestinationLocation {
+  type?: LocationType;
   city?: string;
   country?: string;
   continent?: string;

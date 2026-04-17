@@ -85,9 +85,31 @@ serve(async (req) => {
     const batch1PlaceIds = savedTripPlan.placeIds;
     const batch1PlaceNames = collectPlaceNames(batch1.content);
 
+    // Process a single batch's post-work (enrichment + photo replacement) in parallel
+    const processBatchPostWork = async (batchLabel: string, placeIds: string[]) => {
+      if (placeIds.length === 0) return;
+      const tPost = T0();
+      try {
+        const tEnrich = T0();
+        await enrichPlacesInline(placeIds, planId);
+        console.log(`[bg][${batchLabel}][timing] enrichment: ${dt(tEnrich)}`);
+
+        const tReplace = T0();
+        const fullPlan = await loadFullPlanForReplace(planId);
+        await replacePlacesWithoutPhotos(planId, fullPlan, language);
+        console.log(`[bg][${batchLabel}][timing] replacePhotos: ${dt(tReplace)}`);
+      } catch (err) {
+        console.warn(`[bg][${batchLabel}] post-work failed:`, err instanceof Error ? err.message : String(err));
+      }
+      console.log(`[bg][${batchLabel}][timing] total post-work: ${dt(tPost)}`);
+    };
+
+    // Kick off post-work for batch 1 immediately, in parallel with subsequent generation
+    const postWorkPromises: Promise<void>[] = [];
+    postWorkPromises.push(processBatchPostWork("batch1", batch1PlaceIds));
+
     const backgroundWork = async () => {
       const tBg = T0();
-      const allPlaceIds = new Set<string>(batch1PlaceIds);
       const allPlaceNames = new Set<string>(batch1PlaceNames);
 
       try {
@@ -112,30 +134,26 @@ serve(async (req) => {
           }
 
           const appendRes = await appendBatchToPlan(planId, batch.content);
-          for (const id of appendRes.placeIds) allPlaceIds.add(id);
           for (const name of collectPlaceNames(batch.content)) allPlaceNames.add(name);
           await markPlanProgress(planId, dayEnd);
 
-          console.log(`[bg] appended batch, days_generated=${dayEnd}, total places now: ${allPlaceIds.size}`);
+          console.log(`[bg] appended batch days ${dayStart}-${dayEnd}, +${appendRes.placeIds.length} places`);
+
+          // Fire-and-forget post-work for this batch in parallel
+          const label = `batch-${dayStart}-${dayEnd}`;
+          postWorkPromises.push(processBatchPostWork(label, appendRes.placeIds));
         }
 
         await markPlanStatus(planId, "done", null);
-        console.log(`[bg] generation marked done`);
-
-        if (allPlaceIds.size > 0) {
-          const tEnrich = T0();
-          await enrichPlacesInline(Array.from(allPlaceIds), planId);
-          console.log(`[bg][timing] enrichment: ${dt(tEnrich)}`);
-
-          const tReplace = T0();
-          const fullPlan = await loadFullPlanForReplace(planId);
-          await replacePlacesWithoutPhotos(planId, fullPlan, language);
-          console.log(`[bg][timing] replacePhotos: ${dt(tReplace)}`);
-        }
+        console.log(`[bg] generation marked done, awaiting ${postWorkPromises.length} post-work tasks...`);
       } catch (err) {
         console.error("[bg] generation failed:", err instanceof Error ? err.message : String(err));
         await markPlanStatus(planId, "failed", err instanceof Error ? err.message : String(err));
       }
+
+      // Wait for all per-batch enrichment/photo tasks before translating
+      await Promise.allSettled(postWorkPromises);
+      console.log(`[bg][timing] all post-work settled: ${dt(tBg)}`);
 
       try {
         const tTrans = T0();

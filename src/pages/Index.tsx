@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { motion } from "framer-motion";
+import { useState, useCallback, useEffect, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useParams, useNavigate } from "react-router-dom";
 import { Plus, AlertTriangle, Sparkles, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -23,6 +23,10 @@ import {
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import AddPlacesDialog, { PlaceCategory } from "@/components/AddPlacesDialog";
+import { useGenerationProgress } from "@/contexts/GenerationProgressContext";
+import { GenerationOverlay } from "@/components/GenerationOverlay";
+import { GenerationStickyBar } from "@/components/GenerationStickyBar";
+import { useQueryClient } from "@tanstack/react-query";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -39,6 +43,81 @@ const Index = () => {
   const [addPlacesDialogOpen, setAddPlacesDialogOpen] = useState(false);
   const [addPlacesDay, setAddPlacesDay] = useState<number | null>(null);
   const [addingPlaces, setAddingPlaces] = useState(false);
+
+  // Progress tracking — overlay/sticky bar driven by global context.
+  const {
+    planId: trackedPlanId,
+    status: genStatus,
+    firstBatchReady,
+    startTracking,
+    markFirstBatchReady,
+    stopTracking,
+  } = useGenerationProgress();
+  const queryClient = useQueryClient();
+
+  // If user lands directly on /plan/:id while plan is still generating but
+  // tracker is idle (e.g. page refresh), auto-start tracking.
+  useEffect(() => {
+    if (!tripPlan) return;
+    const isStillGenerating =
+      tripPlan.generation_status === "pending" || tripPlan.generation_status === "streaming";
+    if (isStillGenerating && trackedPlanId !== currentTripId) {
+      startTracking(currentTripId, tripPlan.total_days_planned ?? 0);
+    }
+  }, [tripPlan, currentTripId, trackedPlanId, startTracking]);
+
+  // First batch is "ready" once we have at least one day with at least one
+  // place that has a photo (so layout is meaningful, not skeleton).
+  useEffect(() => {
+    if (!tripPlan || trackedPlanId !== currentTripId) return;
+    if (firstBatchReady) return;
+    const hasRenderablePlace = (tripPlan.places || []).some(
+      (p) => (p.place.photos && p.place.photos.length > 0) || !!p.place.name,
+    );
+    if (hasRenderablePlace && (tripPlan.places?.length ?? 0) > 0) {
+      markFirstBatchReady();
+    }
+  }, [tripPlan, trackedPlanId, currentTripId, firstBatchReady, markFirstBatchReady]);
+
+  // When status becomes done/failed, fade out and clear after a beat.
+  useEffect(() => {
+    if (trackedPlanId !== currentTripId) return;
+    if (genStatus === "done" || genStatus === "failed") {
+      const timer = window.setTimeout(() => stopTracking(), 1500);
+      return () => window.clearTimeout(timer);
+    }
+  }, [genStatus, trackedPlanId, currentTripId, stopTracking]);
+
+  // Realtime: invalidate the plan query whenever new places are inserted /
+  // updated for this plan (catches new batches arriving from the AI worker
+  // and any photo/translation backfill).
+  useEffect(() => {
+    if (!currentTripId) return;
+    const channel = supabase
+      .channel(`plan-realtime-${currentTripId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "trip_plan_places", filter: `trip_plan_id=eq.${currentTripId}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["tripPlan", currentTripId] });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "trip_plans", filter: `id=eq.${currentTripId}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["tripPlan", currentTripId] });
+        },
+      )
+      .subscribe();
+    return () => {
+      try { supabase.removeChannel(channel); } catch { /* noop */ }
+    };
+  }, [currentTripId, queryClient]);
+
+  const isTrackingThis = trackedPlanId === currentTripId;
+  const showOverlay = isTrackingThis && !firstBatchReady && (genStatus === "pending" || genStatus === "streaming");
+  const showStickyBar = isTrackingThis && firstBatchReady && (genStatus === "pending" || genStatus === "streaming");
 
   const handleRouteClick = () => {
     navigate(`/route/${currentTripId}`, { state: { tripId: currentTripId } });
@@ -292,6 +371,9 @@ const Index = () => {
       />
 
       <main className="container mx-auto px-4 py-6 space-y-6">
+        {/* Sticky inline progress strip while remaining days stream in */}
+        <GenerationStickyBar visible={showStickyBar} />
+
         {/* Expiry warning for temporary plans */}
         {tripPlan?.access === "TEMPORARY" && tripPlan?.expires_at && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
@@ -349,21 +431,31 @@ const Index = () => {
           </Card>
         ) : (
           <DragDropContext onDragEnd={handleDragEnd}>
-            {displayDays.map((day) => (
-              <TripDay 
-                key={`day-${day}`} 
-                day={{
-                  dayNumber: day,
-                  events: eventsByDay[day] || []
-                }}
-                onDeletePlace={handleDeletePlace}
-                onDeleteDay={handleDeleteDayRequest}
-                onAddPlaces={handleOpenAddPlaces}
-              />
-            ))}
+            <AnimatePresence initial={false}>
+              {displayDays.map((day) => (
+                <motion.div
+                  key={`day-${day}`}
+                  layout
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.35, ease: "easeOut" }}
+                >
+                  <TripDay
+                    day={{
+                      dayNumber: day,
+                      events: eventsByDay[day] || [],
+                    }}
+                    onDeletePlace={handleDeletePlace}
+                    onDeleteDay={handleDeleteDayRequest}
+                    onAddPlaces={handleOpenAddPlaces}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </DragDropContext>
         )}
-        
+
         {!isLoading && !error && (
           <div className="space-y-3">
             <motion.button
@@ -426,6 +518,9 @@ const Index = () => {
         loading={addingPlaces}
         onConfirm={handleConfirmAddPlaces}
       />
+
+      {/* Fullscreen overlay during initial generation (before first batch) */}
+      <GenerationOverlay visible={showOverlay} />
     </div>
   );
 };

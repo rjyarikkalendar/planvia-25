@@ -96,7 +96,22 @@ const translations = {
     add: "Add",
     adding: "Adding...",
     placesAdded: "Places added",
-    addPlacesError: "Failed to add places"
+    addPlacesError: "Failed to add places",
+    "gen.title": "Crafting your itinerary",
+    "gen.preparing": "Preparing your trip...",
+    "gen.daysProgress": "Day {done} of {total} ready",
+    "gen.phrase.scouting": "Scouting hidden gems for you...",
+    "gen.phrase.bestPlaces": "Picking the best-rated places...",
+    "gen.phrase.routeShape": "Shaping a smooth, walkable route...",
+    "gen.phrase.photoSpots": "Collecting top photo spots...",
+    "gen.phrase.localGems": "Adding local favourites tourists miss...",
+    "gen.phrase.optimizing": "Optimising travel time between stops...",
+    "gen.phrase.checkingHours": "Checking opening hours and seasons...",
+    "gen.phrase.foodieStops": "Finding tasty food stops along the way...",
+    "gen.phrase.crowdFree": "Avoiding the worst crowds...",
+    "gen.phrase.translating": "Translating descriptions...",
+    "gen.phrase.fetchingPhotos": "Fetching fresh photos...",
+    "gen.phrase.finishing": "Almost done — adding finishing touches..."
   },
   es: {
     home: "Inicio",
@@ -190,7 +205,22 @@ const translations = {
     add: "Añadir",
     adding: "Añadiendo...",
     placesAdded: "Lugares añadidos",
-    addPlacesError: "Error al añadir lugares"
+    addPlacesError: "Error al añadir lugares",
+    "gen.title": "Creando tu itinerario",
+    "gen.preparing": "Preparando tu viaje...",
+    "gen.daysProgress": "Día {done} de {total} listo",
+    "gen.phrase.scouting": "Buscando joyas ocultas para ti...",
+    "gen.phrase.bestPlaces": "Eligiendo los lugares mejor valorados...",
+    "gen.phrase.routeShape": "Diseñando una ruta cómoda y caminable...",
+    "gen.phrase.photoSpots": "Reuniendo los mejores puntos para fotos...",
+    "gen.phrase.localGems": "Añadiendo favoritos locales que los turistas se pierden...",
+    "gen.phrase.optimizing": "Optimizando los tiempos entre paradas...",
+    "gen.phrase.checkingHours": "Comprobando horarios y temporadas...",
+    "gen.phrase.foodieStops": "Encontrando paradas gastronómicas en el camino...",
+    "gen.phrase.crowdFree": "Evitando las peores aglomeraciones...",
+    "gen.phrase.translating": "Traduciendo descripciones...",
+    "gen.phrase.fetchingPhotos": "Cargando fotos frescas...",
+    "gen.phrase.finishing": "Casi listo — añadiendo los toques finales..."
   },
   ru: {
     home: "Главная",
@@ -284,7 +314,22 @@ const translations = {
     add: "Добавить",
     adding: "Добавляем...",
     placesAdded: "Места добавлены",
-    addPlacesError: "Не удалось добавить места"
+    addPlacesError: "Не удалось добавить места",
+    "gen.title": "Собираем ваш маршрут",
+    "gen.preparing": "Готовим вашу поездку...",
+    "gen.daysProgress": "День {done} из {total} готов",
+    "gen.phrase.scouting": "Ищем скрытые жемчужины специально для вас...",
+    "gen.phrase.bestPlaces": "Выбираем лучшие места по рейтингу...",
+    "gen.phrase.routeShape": "Выстраиваем удобный пеший маршрут...",
+    "gen.phrase.photoSpots": "Собираем лучшие места для фотосессии...",
+    "gen.phrase.localGems": "Добавляем локальные находки, которые туристы пропускают...",
+    "gen.phrase.optimizing": "Оптимизируем время между точками...",
+    "gen.phrase.checkingHours": "Проверяем часы работы и сезонность...",
+    "gen.phrase.foodieStops": "Находим вкусные остановки по пути...",
+    "gen.phrase.crowdFree": "Избегаем худших толп туристов...",
+    "gen.phrase.translating": "Переводим описания...",
+    "gen.phrase.fetchingPhotos": "Подгружаем свежие фотографии...",
+    "gen.phrase.finishing": "Почти готово — добавляем финальные штрихи..."
   }
 };
 

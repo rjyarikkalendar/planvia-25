@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n";
 import { TripFilters, aiTripPlannerService } from "@/services/aiTripPlannerService";
 import { toast } from "sonner";
+import { useGenerationProgress } from "@/contexts/GenerationProgressContext";
+import { GenerationOverlay } from "@/components/GenerationOverlay";
 import {
   Loader2,
   MapPin,
@@ -66,6 +68,7 @@ const slideVariants = {
 const AiPlanner = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
+  const { startTracking } = useGenerationProgress();
 
   const [stepIndex, setStepIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -108,28 +111,43 @@ const AiPlanner = () => {
     return true;
   };
 
+  /** Estimate total days from selected duration option. Used to seed the
+   *  progress bar before the server reports total_days_planned. */
+  const estimatedDays = (() => {
+    const id = selectedFilters.duration?.[0];
+    if (id === "weekend") return 3;
+    if (id === "week") return 7;
+    if (id === "twoweeks") return 14;
+    if (id === "month") return 30;
+    return 0;
+  })();
+
   const handleGeneratePlan = async () => {
     try {
       setIsGenerating(true);
       setAiResponse(null);
+      // Start tracking with estimated total — overlay shows immediately.
+      startTracking("__pending__", estimatedDays);
       const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "openai", language, selectedLocation);
       if (response.success && response.content) {
-        // Validate plan has actual data
         const content = typeof response.content === 'string' ? JSON.parse(response.content) : response.content;
         if (!content?.data || !Array.isArray(content.data) || content.data.length === 0) {
           toast.error(isRu ? "AI сгенерировал пустой план. Попробуйте снова." : "AI generated an empty plan. Please try again.");
           return;
         }
         setAiResponse(content);
-        toast.success(isRu ? "План создан!" : "Plan generated!");
         if (response.tripPlanId) {
-          // Store temp plan ID for later binding on login
+          // Re-bind tracker to the real plan id and navigate immediately —
+          // overlay continues on the plan page until first batch is rendered.
+          startTracking(response.tripPlanId, estimatedDays);
           const tempPlanIds = JSON.parse(localStorage.getItem('temp_plan_ids') || '[]');
           if (!tempPlanIds.includes(response.tripPlanId)) {
             tempPlanIds.push(response.tripPlanId);
             localStorage.setItem('temp_plan_ids', JSON.stringify(tempPlanIds));
           }
-          setTimeout(() => navigate(`/plan/${response.tripPlanId}`), 1500);
+          navigate(`/plan/${response.tripPlanId}`);
+        } else {
+          toast.success(isRu ? "План создан!" : "Plan generated!");
         }
       } else {
         toast.error(response.error || (isRu ? "Ошибка генерации" : "Error generating plan"));
@@ -461,46 +479,8 @@ const AiPlanner = () => {
           )}
         </div>
 
-        {/* Full-screen loading overlay */}
-        <AnimatePresence>
-          {isGenerating && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-            >
-              <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.9, opacity: 0 }}
-                className="flex flex-col items-center gap-5 p-10 bg-card rounded-2xl border border-border shadow-2xl max-w-sm mx-4"
-              >
-                <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Sparkles className="h-10 w-10 text-primary animate-pulse" />
-                </div>
-                <div className="text-center">
-                  <p className="font-semibold text-foreground text-lg">
-                    {isRu ? "AI создаёт ваш маршрут..." : "AI is crafting your itinerary..."}
-                  </p>
-                  <p className="text-muted-foreground text-sm mt-2">
-                    {isRu ? "Это может занять до минуты" : "This may take up to a minute"}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  {[0, 1, 2].map((i) => (
-                    <motion.div
-                      key={i}
-                      className="w-2.5 h-2.5 rounded-full bg-primary"
-                      animate={{ opacity: [0.3, 1, 0.3] }}
-                      transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
-                    />
-                  ))}
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Full-screen loading overlay (rotating phrases + day progress) */}
+        <GenerationOverlay visible={isGenerating} />
 
         {/* Result */}
         <AnimatePresence>

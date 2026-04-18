@@ -82,6 +82,16 @@ export const GenerationProgressProvider: React.FC<{ children: ReactNode }> = ({ 
     setState(initialState);
   }, [cleanupSubs]);
 
+  const reportObservedProgress = useCallback((daysGenerated: number, totalDays?: number) => {
+    setState((s) => {
+      if (!s.planId) return s;
+      const nextDays = Math.max(s.daysGenerated, daysGenerated);
+      const nextTotal = totalDays && totalDays > s.totalDays ? totalDays : s.totalDays;
+      if (nextDays === s.daysGenerated && nextTotal === s.totalDays) return s;
+      return { ...s, daysGenerated: nextDays, totalDays: nextTotal };
+    });
+  }, []);
+
   // Subscribe to Realtime + polling fallback whenever planId changes.
   useEffect(() => {
     cleanupSubs();

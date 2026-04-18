@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { motion } from "framer-motion";
+import { useState, useCallback, useEffect, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { useParams, useNavigate } from "react-router-dom";
 import { Plus, AlertTriangle, Sparkles, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -23,6 +23,10 @@ import {
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import AddPlacesDialog, { PlaceCategory } from "@/components/AddPlacesDialog";
+import { useGenerationProgress } from "@/contexts/GenerationProgressContext";
+import { GenerationOverlay } from "@/components/GenerationOverlay";
+import { GenerationStickyBar } from "@/components/GenerationStickyBar";
+import { useQueryClient } from "@tanstack/react-query";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 

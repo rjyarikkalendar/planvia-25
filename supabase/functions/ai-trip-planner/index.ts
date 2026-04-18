@@ -172,6 +172,23 @@ serve(async (req) => {
       const tBg = T0();
       const allPlaceNames = new Set<string>(batch1PlaceNames);
 
+      // (A2) Top up batch 1 immediately if any of its days are short.
+      try {
+        const batch1FillRes = await fillIncompleteDays({
+          tripPlanId: planId,
+          dayStart: 1, dayEnd: batch1End,
+          filters, language, aiModel, locationCtx,
+          locationRadiusKm: effectiveRadiusKm,
+          allPlaceNames,
+          planTitle: batch1.content.title,
+        });
+        if (batch1FillRes.placeIds.length > 0) {
+          postWorkPromises.push(processBatchPostWork("fill-batch1", batch1FillRes.placeIds));
+        }
+      } catch (fillErr) {
+        console.warn(`[bg] batch1 fill failed:`, fillErr instanceof Error ? fillErr.message : String(fillErr));
+      }
+
       // (B2) Build remaining batch ranges, then process in parallel pairs.
       // Start from the day AFTER what we've already produced (cache OR AI batch1).
       const ranges: Array<{ dayStart: number; dayEnd: number }> = [];

@@ -1208,6 +1208,17 @@ async function appendBatchToPlan(
   const placeIdsByDay: Record<number, string[]> = {};
   const destination = batchData.title || "";
 
+  // Pre-fetch all already-linked (place_id, day_number) pairs for this plan so
+  // we can skip duplicates BEFORE attempting an INSERT that would otherwise
+  // violate the unique constraint (trip_plan_id, place_id, day).
+  const { data: existingPairs } = await supabase
+    .from("trip_plan_places")
+    .select("place_id, day_number")
+    .eq("trip_plan_id", tripPlanId);
+  const linkedPairs = new Set<string>(
+    (existingPairs || []).map((r: any) => `${r.place_id}:${r.day_number}`)
+  );
+
   for (const dayData of batchData.data || []) {
     const dayNum = dayData.day;
     if (!placeIdsByDay[dayNum]) placeIdsByDay[dayNum] = [];
@@ -1225,53 +1236,67 @@ async function appendBatchToPlan(
       const placeData = dayData.places[i];
 
       let placeId: string | null = null;
-      const { data: existingPlace } = await supabase
-        .from("places")
-        .select("id, google_place_id, photos")
-        .eq("name", placeData.name)
-        .maybeSingle();
-
-      if (existingPlace) {
-        placeId = existingPlace.id;
-        const hasExternal = (existingPlace.photos || []).some((u: string) =>
-          typeof u === "string" && u.includes("maps.googleapis.com")
-        );
-        if (!existingPlace.google_place_id || !existingPlace.photos || existingPlace.photos.length === 0 || hasExternal) {
-          allPlaceIds.add(placeId);
-        }
-      } else {
-        let lat: number | null = null;
-        let lng: number | null = null;
-        let needsGeocoding = true;
-        if (GOOGLE_PLACES_API_KEY) {
-          const coords = await geocodePlace(placeData.name, destination);
-          if (coords) { lat = coords.lat; lng = coords.lng; needsGeocoding = false; }
-        }
-        const { data: newPlace, error: placeError } = await supabase
+      try {
+        const { data: existingPlace } = await supabase
           .from("places")
-          .insert({
-            google_place_id: null,
-            name: placeData.name,
-            types: placeData.types || [],
-            description: placeData.description || "",
-            latitude: lat,
-            longitude: lng,
-            needs_geocoding: needsGeocoding,
-          })
-          .select()
-          .single();
+          .select("id, google_place_id, photos")
+          .eq("name", placeData.name)
+          .maybeSingle();
 
-        if (placeError) {
-          const { data: fb } = await supabase.from("places").select("id").eq("name", placeData.name).maybeSingle();
-          if (fb) placeId = fb.id;
-          else { console.error(`[append] Failed to create place "${placeData.name}": ${placeError.message}`); continue; }
+        if (existingPlace) {
+          placeId = existingPlace.id;
+          const hasExternal = (existingPlace.photos || []).some((u: string) =>
+            typeof u === "string" && u.includes("maps.googleapis.com")
+          );
+          if (!existingPlace.google_place_id || !existingPlace.photos || existingPlace.photos.length === 0 || hasExternal) {
+            allPlaceIds.add(placeId);
+          }
         } else {
-          placeId = newPlace.id;
-          allPlaceIds.add(placeId);
+          let lat: number | null = null;
+          let lng: number | null = null;
+          let needsGeocoding = true;
+          if (GOOGLE_PLACES_API_KEY) {
+            const coords = await geocodePlace(placeData.name, destination);
+            if (coords) { lat = coords.lat; lng = coords.lng; needsGeocoding = false; }
+          }
+          const { data: newPlace, error: placeError } = await supabase
+            .from("places")
+            .insert({
+              google_place_id: null,
+              name: placeData.name,
+              types: placeData.types || [],
+              description: placeData.description || "",
+              latitude: lat,
+              longitude: lng,
+              needs_geocoding: needsGeocoding,
+            })
+            .select()
+            .single();
+
+          if (placeError) {
+            const { data: fb } = await supabase.from("places").select("id").eq("name", placeData.name).maybeSingle();
+            if (fb) placeId = fb.id;
+            else { console.error(`[append] Failed to create place "${placeData.name}": ${placeError.message} — skipping`); continue; }
+          } else {
+            placeId = newPlace.id;
+            allPlaceIds.add(placeId);
+          }
         }
+      } catch (err) {
+        console.error(`[append] Unexpected error resolving place "${placeData.name}": ${err instanceof Error ? err.message : String(err)} — skipping`);
+        continue;
       }
 
       if (!placeId) continue;
+
+      // Skip if this exact (place_id, day) is already linked — avoids unique
+      // constraint violation. AI sometimes repeats the same place across
+      // batches/within a day; never crash because of that.
+      const pairKey = `${placeId}:${dayNum}`;
+      if (linkedPairs.has(pairKey)) {
+        console.warn(`[append] Skip duplicate link "${placeData.name}" -> day ${dayNum} (already linked)`);
+        continue;
+      }
 
       const { error: linkError } = await supabase.from("trip_plan_places").insert({
         trip_plan_id: tripPlanId,
@@ -1280,9 +1305,11 @@ async function appendBatchToPlan(
         order_number: nextOrder,
       });
       if (linkError) {
-        console.error(`[append] Failed to link "${placeData.name}" to day ${dayNum}: ${linkError.message}`);
+        // Don't throw — log and continue. fillIncompleteDays will top up later.
+        console.error(`[append] Failed to link "${placeData.name}" to day ${dayNum}: ${linkError.message} — continuing`);
       } else {
         console.log(`[append] Linked "${placeData.name}" -> day ${dayNum}, order ${nextOrder}`);
+        linkedPairs.add(pairKey);
         placeIdsByDay[dayNum].push(placeId);
         nextOrder += 1;
       }

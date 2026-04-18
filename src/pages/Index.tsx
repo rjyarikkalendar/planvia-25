@@ -52,6 +52,7 @@ const Index = () => {
     startTracking,
     markFirstBatchReady,
     stopTracking,
+    reportObservedProgress,
   } = useGenerationProgress();
   const queryClient = useQueryClient();
 
@@ -78,6 +79,18 @@ const Index = () => {
       markFirstBatchReady();
     }
   }, [tripPlan, trackedPlanId, currentTripId, firstBatchReady, markFirstBatchReady]);
+
+  // Sync observed progress to context: count distinct day_numbers that have
+  // at least one place loaded. Prevents the "0/14" lag when DB days_generated
+  // hasn't caught up (e.g. on cache hit or page refresh mid-stream).
+  useEffect(() => {
+    if (!tripPlan || trackedPlanId !== currentTripId) return;
+    const distinctDays = new Set((tripPlan.places || []).map((p) => p.day_number)).size;
+    const total = tripPlan.total_days_planned ?? 0;
+    if (distinctDays > 0 || total > 0) {
+      reportObservedProgress(distinctDays, total);
+    }
+  }, [tripPlan, trackedPlanId, currentTripId, reportObservedProgress]);
 
   // When status becomes done/failed, fade out and clear after a beat.
   useEffect(() => {

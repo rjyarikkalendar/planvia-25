@@ -23,6 +23,12 @@ interface ProgressContextValue extends ProgressState {
   markFirstBatchReady: () => void;
   /** Stop tracking (clear). Called when status reaches done/failed and overlay closes. */
   stopTracking: () => void;
+  /**
+   * Push a client-side observed progress (e.g. derived from already-loaded
+   * places). Only increases counters — never lowers them — so DB lag doesn't
+   * make the bar jump backward.
+   */
+  reportObservedProgress: (daysGenerated: number, totalDays?: number) => void;
 }
 
 const initialState: ProgressState = {
@@ -75,6 +81,16 @@ export const GenerationProgressProvider: React.FC<{ children: ReactNode }> = ({ 
     cleanupSubs();
     setState(initialState);
   }, [cleanupSubs]);
+
+  const reportObservedProgress = useCallback((daysGenerated: number, totalDays?: number) => {
+    setState((s) => {
+      if (!s.planId) return s;
+      const nextDays = Math.max(s.daysGenerated, daysGenerated);
+      const nextTotal = totalDays && totalDays > s.totalDays ? totalDays : s.totalDays;
+      if (nextDays === s.daysGenerated && nextTotal === s.totalDays) return s;
+      return { ...s, daysGenerated: nextDays, totalDays: nextTotal };
+    });
+  }, []);
 
   // Subscribe to Realtime + polling fallback whenever planId changes.
   useEffect(() => {
@@ -132,6 +148,7 @@ export const GenerationProgressProvider: React.FC<{ children: ReactNode }> = ({ 
     startTracking,
     markFirstBatchReady,
     stopTracking,
+    reportObservedProgress,
   };
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;

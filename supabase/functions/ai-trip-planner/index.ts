@@ -55,20 +55,10 @@ serve(async (req) => {
     };
     console.log("Location context:", locationCtx);
 
-    // Default radius depends on the granularity of the location context.
-    // For country-level requests we MUST NOT clamp to 30 km — it would reject every
-    // legitimate place outside the capital. Per-day proximity is enforced separately.
-    const defaultRadiusForCtx = (() => {
-      switch (locationCtx.type) {
-        case "city": return 30;
-        case "region": return 100;
-        case "country": return 500;
-        case "continent": return 5000;
-        default: return 30;
-      }
-    })();
-    const effectiveRadiusKm = locationRadiusKm ?? defaultRadiusForCtx;
-    console.log(`[radius] type=${locationCtx.type} effectiveRadiusKm=${effectiveRadiusKm} (override=${locationRadiusKm ?? "none"})`);
+    // Per-day proximity rule: places within a single day must be within 30 km of each other.
+    // This applies regardless of locationType (city/region/country/continent).
+    const effectiveRadiusKm = locationRadiusKm ?? 30;
+    console.log(`[radius] intra-day max distance = ${effectiveRadiusKm}km (location type: ${locationCtx.type})`);
 
     console.log(`[stream] total days: ${totalDays}, batch size: ${BATCH_SIZE}, batches: ${Math.ceil(totalDays / BATCH_SIZE)}`);
 

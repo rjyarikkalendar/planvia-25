@@ -14,6 +14,7 @@ import Booking from './pages/Booking';
 import Cashback from './pages/Cashback';
 import Profile from './pages/Profile';
 import { LanguageProvider } from './i18n';
+import { GenerationProgressProvider } from './contexts/GenerationProgressContext';
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({
@@ -30,6 +31,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
+        <GenerationProgressProvider>
         <Router>
           <Routes>
             <Route path="/" element={<Home />} />
@@ -47,6 +49,7 @@ function App() {
           </Routes>
         </Router>
         <Toaster position="top-center" closeButton richColors />
+        </GenerationProgressProvider>
       </LanguageProvider>
     </QueryClientProvider>
   );

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Sparkles, User, LogIn, Menu, X } from "lucide-react";
+import { Sparkles, User, LogIn, LogOut, Menu, X, Home as HomeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n";
@@ -34,7 +34,7 @@ const MainNav = () => {
   };
 
   const navLinks = [
-    { to: "/", label: t("home") || "Home", icon: null, exact: true },
+    { to: "/", label: t("home") || "Home", icon: HomeIcon, exact: true },
     { to: "/ai-planner", label: t("aiPlanner") || "AI Planner", icon: Sparkles },
   ];
 
@@ -133,7 +133,7 @@ const MainNav = () => {
               {label}
             </Link>
           ))}
-          <div className="pt-2 border-t border-border space-y-2">
+          <div className="pt-2 mt-2 border-t border-border space-y-1">
             {user && (
               <Link
                 to="/profile"
@@ -149,12 +149,13 @@ const MainNav = () => {
                 {t("profile") || "Profile"}
               </Link>
             )}
-            <Button
-              className="w-full rounded-full"
+            <button
               onClick={() => { handleAuthClick(); setMobileOpen(false); }}
+              className="w-full flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
             >
-              {user ? (t("signOut") || "Sign Out") : (t("signIn") || "Log In")}
-            </Button>
+              {user ? <LogOut className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
+              {user ? (t("signOut") || "Sign out") : (t("signIn") || "Sign in")}
+            </button>
           </div>
         </div>
       )}

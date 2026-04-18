@@ -67,7 +67,7 @@ const Header = ({
   };
 
   return (
-    <header className="sticky top-0 z-[100] bg-white shadow-sm">
+    <header className="sticky top-0 z-[100] bg-card border-b border-border shadow-sm">
       <div className="container mx-auto px-4 h-16 grid grid-cols-[auto_1fr_auto] items-center gap-2">
         {/* Left: back button + logo */}
         <div className="flex items-center gap-1">
@@ -75,7 +75,7 @@ const Header = ({
             <Button
               variant="ghost"
               size="icon"
-              className="text-black shrink-0"
+              className="text-foreground shrink-0"
               onClick={handleGoBack}
             >
               <ChevronLeft className="h-5 w-5" />
@@ -93,24 +93,38 @@ const Header = ({
         {/* Center: title */}
         <div className="min-w-0 flex justify-center">
           {title && (
-            <h1 className="text-base sm:text-lg font-medium text-black truncate text-center">
+            <h1 className="text-base sm:text-lg font-semibold text-foreground truncate text-center">
               {title}
             </h1>
           )}
         </div>
 
         {/* Right: actions */}
-        <div className="flex items-center gap-2 justify-end">
+        <div className="flex items-center gap-1 justify-end">
           <LanguageSelector />
           {rightContent}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-black"
-            onClick={handleAuthClick}
-          >
-            <LogIn className="h-5 w-5" />
-          </Button>
+          {!user ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-foreground"
+              onClick={handleAuthClick}
+              aria-label={t('signIn') || 'Sign in'}
+            >
+              <LogIn className="h-5 w-5" />
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate('/profile')}
+              aria-label={t('profile') || 'Profile'}
+            >
+              <div className="h-7 w-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-semibold">
+                {(user.email?.[0] || 'U').toUpperCase()}
+              </div>
+            </Button>
+          )}
         </div>
       </div>
 

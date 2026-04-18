@@ -91,25 +91,14 @@ const MainNav = () => {
                 {t("profile") || "Profile"}
               </Button>
             ) : (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleAuthClick}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  <LogIn className="h-4 w-4 mr-1" />
-                  {t("signIn") || "Log In"}
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => navigate("/auth")}
-                  className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                  <User className="h-4 w-4 mr-1" />
-                  {t("profile") || "Profile"}
-                </Button>
-              </>
+              <Button
+                size="sm"
+                onClick={() => navigate("/auth")}
+                className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                <LogIn className="h-4 w-4 mr-1" />
+                {t("signIn") || "Log In"}
+              </Button>
             )}
           </div>
 

@@ -114,7 +114,7 @@ const Home = () => {
           alt="Travel hero"
           className="absolute inset-0 w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-black/50" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/55 to-black/75" />
 
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -122,7 +122,7 @@ const Home = () => {
           transition={{ duration: 0.7 }}
           className="relative z-10 text-center px-4 max-w-3xl mx-auto"
         >
-          <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm text-white text-sm font-medium px-4 py-1.5 rounded-full mb-5 border border-white/30">
+          <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md text-white text-sm font-medium px-4 py-1.5 rounded-full mb-5 border border-white/40 shadow-lg">
             <Sparkles className="h-4 w-4" />
             AI-Powered Travel Planning
           </div>
@@ -153,14 +153,14 @@ const Home = () => {
 
       {/* POPULAR DESTINATIONS */}
       <section className="container mx-auto px-4 py-14">
-        <div className="flex items-end justify-between mb-6">
+        <div className="flex items-end justify-between mb-6 gap-4">
           <div>
             <h2 className="text-2xl font-bold text-foreground">{t('popularDestinations') || 'Popular Destinations'}</h2>
-            <p className="text-muted-foreground mt-1">Trending places travelers are exploring right now</p>
+            <p className="text-muted-foreground mt-1 text-sm">Trending places travelers are exploring right now</p>
           </div>
-          <button className="flex items-center gap-1 text-primary text-sm font-medium hover:underline">
-            View all <ArrowRight className="h-4 w-4" />
-          </button>
+          <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10 shrink-0">
+            View all <ArrowRight className="h-4 w-4 ml-1" />
+          </Button>
         </div>
 
         {isLoading ? (

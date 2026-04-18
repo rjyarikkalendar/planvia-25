@@ -524,6 +524,72 @@ export type Database = {
         }
         Relationships: []
       }
+      warm_cache_jobs: {
+        Row: {
+          cities: Json
+          completed: Json
+          completed_count: number
+          created_at: string
+          current_city: string | null
+          days_per_plan: number
+          error: string | null
+          failed_count: number
+          filters: Json | null
+          finished_at: string | null
+          id: string
+          last_heartbeat: string
+          mode: string
+          requested_by: string | null
+          started_at: string | null
+          status: string
+          submitted_at: string
+          total_plans: number
+          updated_at: string
+        }
+        Insert: {
+          cities?: Json
+          completed?: Json
+          completed_count?: number
+          created_at?: string
+          current_city?: string | null
+          days_per_plan?: number
+          error?: string | null
+          failed_count?: number
+          filters?: Json | null
+          finished_at?: string | null
+          id?: string
+          last_heartbeat?: string
+          mode: string
+          requested_by?: string | null
+          started_at?: string | null
+          status?: string
+          submitted_at?: string
+          total_plans: number
+          updated_at?: string
+        }
+        Update: {
+          cities?: Json
+          completed?: Json
+          completed_count?: number
+          created_at?: string
+          current_city?: string | null
+          days_per_plan?: number
+          error?: string | null
+          failed_count?: number
+          filters?: Json | null
+          finished_at?: string | null
+          id?: string
+          last_heartbeat?: string
+          mode?: string
+          requested_by?: string | null
+          started_at?: string | null
+          status?: string
+          submitted_at?: string
+          total_plans?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

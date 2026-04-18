@@ -1,12 +1,7 @@
-// Warm the place cache by generating AI trip plans for the top-1 city of each
-// of the top-50 tourist countries. Each plan is 5 days with all activity buckets,
-// so the post-work (enrichment + Google Places) populates `places` rows for
-// future cache hits in `dbCacheBuilder`.
-//
-// Single-flight: at most one warming job per worker. Background via EdgeRuntime.waitUntil.
-// Returns 202 immediately with a jobId. Poll with action='status'.
-//
-// Each city gets cacheSeed=0 (variator rotation activates only when end-users request seed>0).
+// Warm the place cache by generating AI trip plans for top tourist cities.
+// Persists job progress to public.warm_cache_jobs so the admin UI survives
+// edge-function worker recycling. UI polls public.warm_cache_jobs (or our
+// warm-cache-status edge function) instead of in-memory state.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
 import { TOP_TOURIST_CITIES_BY_COUNTRY } from "../_shared/topTouristCities.ts";
@@ -16,7 +11,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Same top-50 list as bulk-sync-cities. ISO 3166-1 alpha-2.
 const TOP_TOURIST_COUNTRIES: string[] = [
   "FR", "ES", "US", "CN", "IT", "TR", "MX", "DE", "TH", "GB",
   "AT", "JP", "GR", "MY", "PT", "NL", "HK", "SA", "HU", "CA",
@@ -25,37 +19,34 @@ const TOP_TOURIST_COUNTRIES: string[] = [
   "IN", "AR", "BR", "CL", "PE", "ZA", "KE", "PH", "HR", "IS",
 ];
 
-// Default warming params: 5 days, all activity buckets — matches user choice.
 const DEFAULT_FILTERS = {
-  duration: ["week"], // ai-trip-planner reads getDurationInDays — "week" → 5-7
+  duration: ["week"],
   activities: ["culture", "food", "nature", "shopping", "entertainment", "family"],
   budget: ["medium"],
   travelStyle: ["balanced"],
 };
 
-type JobStatus = "queued" | "running" | "done" | "error";
-interface CityProgress {
+const DAYS_PER_PLAN = 7;
+
+// Single-flight per worker (cheap guard; DB is source of truth across workers).
+let RUNNING_JOB_ID: string | null = null;
+
+interface CityRef { countryCode: string; city: string; country: string }
+interface CompletedEntry {
   countryCode: string;
   city: string;
-  status: JobStatus;
+  status: "done" | "error";
   planId?: string;
   error?: string;
-  startedAt?: number;
-  finishedAt?: number;
+  finishedAt: string;
 }
-const jobs = new Map<string, {
-  startedAt: number;
-  cities: CityProgress[];
-  done: boolean;
-}>();
-let RUNNING_JOB_ID: string | null = null;
 
 async function pickCitiesForCountries(
   supabase: ReturnType<typeof createClient>,
   countries: string[],
   mode: "top-tourist" | "top-tourist-1",
-): Promise<Array<{ countryCode: string; city: string; country: string }>> {
-  const result: Array<{ countryCode: string; city: string; country: string }> = [];
+): Promise<CityRef[]> {
+  const result: CityRef[] = [];
   const { data: countryRows } = await supabase
     .from("geo_countries")
     .select("code, name")
@@ -67,11 +58,7 @@ async function pickCitiesForCountries(
   for (const code of countries) {
     const country = nameByCode.get(code) || code;
     const wanted = TOP_TOURIST_CITIES_BY_COUNTRY[code];
-    if (!wanted) {
-      console.warn(`[warm-cache] no curated tourist cities for ${code}, skipping`);
-      continue;
-    }
-    // top-tourist-1: only first city; top-tourist: both.
+    if (!wanted) continue;
     const cityList = mode === "top-tourist-1" ? [wanted[0]] : wanted;
     const { data: cityRows } = await supabase
       .from("geo_cities")
@@ -82,8 +69,6 @@ async function pickCitiesForCountries(
     for (const cityName of cityList) {
       if (found.has(cityName)) {
         result.push({ countryCode: code, city: cityName, country });
-      } else {
-        console.warn(`[warm-cache] city not in geo_cities: ${code}/${cityName} (skipped)`);
       }
     }
   }
@@ -96,7 +81,6 @@ async function warmOneCity(
   city: string,
   country: string,
 ): Promise<{ planId: string }> {
-  // Call ai-trip-planner with cacheSeed=0 for the canonical plan.
   const res = await fetch(`${supabaseUrl}/functions/v1/ai-trip-planner`, {
     method: "POST",
     headers: {
@@ -128,35 +112,91 @@ async function warmOneCity(
 
 async function runJob(
   jobId: string,
+  cities: CityRef[],
   supabaseUrl: string,
   serviceRoleKey: string,
 ) {
-  const job = jobs.get(jobId)!;
+  const supabase = createClient(supabaseUrl, serviceRoleKey);
   RUNNING_JOB_ID = jobId;
-  console.log(`[warm-cache] starting job ${jobId} with ${job.cities.length} cities`);
+  console.log(`[warm-cache] starting job ${jobId} with ${cities.length} cities`);
+
+  await supabase
+    .from("warm_cache_jobs")
+    .update({ status: "running", started_at: new Date().toISOString(), last_heartbeat: new Date().toISOString() })
+    .eq("id", jobId);
+
+  const completed: CompletedEntry[] = [];
+  let okCount = 0;
+  let failCount = 0;
+
   try {
-    for (const cp of job.cities) {
-      cp.status = "running";
-      cp.startedAt = Date.now();
+    for (const cp of cities) {
+      // Heartbeat + current city
+      await supabase
+        .from("warm_cache_jobs")
+        .update({ current_city: `${cp.countryCode}/${cp.city}`, last_heartbeat: new Date().toISOString() })
+        .eq("id", jobId);
+
+      let entry: CompletedEntry;
       try {
         const { planId } = await warmOneCity(supabaseUrl, serviceRoleKey, cp.city, cp.countryCode);
-        cp.planId = planId;
-        cp.status = "done";
-        cp.finishedAt = Date.now();
+        entry = {
+          countryCode: cp.countryCode,
+          city: cp.city,
+          status: "done",
+          planId,
+          finishedAt: new Date().toISOString(),
+        };
+        okCount++;
         console.log(`[warm-cache] ✓ ${cp.countryCode}/${cp.city}: plan=${planId}`);
       } catch (e: any) {
-        cp.status = "error";
-        cp.error = e.message;
-        cp.finishedAt = Date.now();
-        console.warn(`[warm-cache] ✗ ${cp.countryCode}/${cp.city}: ${e.message}`);
+        entry = {
+          countryCode: cp.countryCode,
+          city: cp.city,
+          status: "error",
+          error: String(e?.message || e).slice(0, 500),
+          finishedAt: new Date().toISOString(),
+        };
+        failCount++;
+        console.warn(`[warm-cache] ✗ ${cp.countryCode}/${cp.city}: ${entry.error}`);
       }
-      // Pause to let post-work (enrichment) settle and avoid rate-limiting Google.
+      completed.push(entry);
+
+      // Persist progress after each city
+      await supabase
+        .from("warm_cache_jobs")
+        .update({
+          completed,
+          completed_count: okCount,
+          failed_count: failCount,
+          last_heartbeat: new Date().toISOString(),
+        })
+        .eq("id", jobId);
+
+      // Small pause between cities (rate-limit Google + post-work breathing room)
       await new Promise((r) => setTimeout(r, 2000));
     }
-    job.done = true;
-    const ok = job.cities.filter((c) => c.status === "done").length;
-    const fail = job.cities.filter((c) => c.status === "error").length;
-    console.log(`[warm-cache] job ${jobId} finished: ${ok} ok, ${fail} failed`);
+
+    await supabase
+      .from("warm_cache_jobs")
+      .update({
+        status: "done",
+        finished_at: new Date().toISOString(),
+        current_city: null,
+        last_heartbeat: new Date().toISOString(),
+      })
+      .eq("id", jobId);
+    console.log(`[warm-cache] job ${jobId} finished: ${okCount} ok, ${failCount} failed`);
+  } catch (e: any) {
+    console.error(`[warm-cache] job ${jobId} crashed:`, e);
+    await supabase
+      .from("warm_cache_jobs")
+      .update({
+        status: "failed",
+        finished_at: new Date().toISOString(),
+        error: String(e?.message || e).slice(0, 1000),
+      })
+      .eq("id", jobId);
   } finally {
     if (RUNNING_JOB_ID === jobId) RUNNING_JOB_ID = null;
   }
@@ -169,69 +209,100 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabase = createClient(supabaseUrl, serviceRoleKey);
 
   try {
     const body = await req.json().catch(() => ({}));
     const action = body?.action ?? "start";
 
+    // ---- status (for backwards compat: read directly from DB) ----
     if (action === "status") {
       const jobId = body?.jobId;
-      if (!jobId) {
-        const all = Array.from(jobs.entries()).map(([id, j]) => ({
-          jobId: id,
-          startedAt: j.startedAt,
-          done: j.done,
-          total: j.cities.length,
-          completed: j.cities.filter((c) => c.status === "done" || c.status === "error").length,
-        }));
-        return new Response(JSON.stringify({ jobs: all, runningJobId: RUNNING_JOB_ID }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (jobId) {
+        const { data } = await supabase
+          .from("warm_cache_jobs")
+          .select("*")
+          .eq("id", jobId)
+          .maybeSingle();
+        if (!data) {
+          return new Response(JSON.stringify({ error: "job not found" }), {
+            status: 404,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        return new Response(
+          JSON.stringify({
+            jobId: data.id,
+            done: data.status === "done" || data.status === "failed",
+            status: data.status,
+            total: data.total_plans,
+            completed: data.completed_count + data.failed_count,
+            okCount: data.completed_count,
+            failedCount: data.failed_count,
+            currentCity: data.current_city,
+            cities: data.completed,
+            startedAt: data.started_at,
+            finishedAt: data.finished_at,
+          }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
       }
-      const job = jobs.get(jobId);
-      if (!job) {
-        return new Response(JSON.stringify({ error: "job not found (worker may have been recycled)" }), {
-          status: 404,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const completed = job.cities.filter((c) => c.status === "done" || c.status === "error").length;
-      return new Response(
-        JSON.stringify({
-          jobId,
-          done: job.done,
-          total: job.cities.length,
-          completed,
-          cities: job.cities,
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      // List all recent jobs
+      const { data } = await supabase
+        .from("warm_cache_jobs")
+        .select("*")
+        .order("submitted_at", { ascending: false })
+        .limit(20);
+      return new Response(JSON.stringify({ jobs: data || [] }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // ---- start ----
-    // Single-flight guard.
-    if (RUNNING_JOB_ID) {
-      const running = jobs.get(RUNNING_JOB_ID);
-      const completed = running?.cities.filter((c) => c.status === "done" || c.status === "error").length ?? 0;
-      console.log(`[warm-cache] refusing new start, job ${RUNNING_JOB_ID} still running (${completed}/${running?.cities.length})`);
+    // DB-level single-flight: refuse if a job is currently running with fresh heartbeat.
+    const HEARTBEAT_STALE_MS = 5 * 60 * 1000; // 5 min
+    const { data: liveJobs } = await supabase
+      .from("warm_cache_jobs")
+      .select("id, status, last_heartbeat, completed_count, failed_count, total_plans")
+      .in("status", ["queued", "running"])
+      .order("submitted_at", { ascending: false });
+
+    const live = (liveJobs || []).find((j: any) => {
+      const hb = j.last_heartbeat ? new Date(j.last_heartbeat).getTime() : 0;
+      return Date.now() - hb < HEARTBEAT_STALE_MS;
+    });
+    if (live) {
       return new Response(
         JSON.stringify({
-          jobId: RUNNING_JOB_ID,
+          jobId: live.id,
           alreadyRunning: true,
-          completed,
-          total: running?.cities.length ?? 0,
-          message: "A warm-cache job is already running on this worker. Returning existing jobId.",
+          completed: live.completed_count + live.failed_count,
+          total: live.total_plans,
+          message: "A warm-cache job is already running (DB heartbeat fresh).",
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    // Mark stale "running" jobs as failed so they don't block forever.
+    for (const j of liveJobs || []) {
+      const hb = j.last_heartbeat ? new Date(j.last_heartbeat).getTime() : 0;
+      if (Date.now() - hb >= HEARTBEAT_STALE_MS) {
+        await supabase
+          .from("warm_cache_jobs")
+          .update({
+            status: "failed",
+            finished_at: new Date().toISOString(),
+            error: "Worker heartbeat stale (>5min) — likely worker recycled mid-run",
+          })
+          .eq("id", j.id);
+      }
+    }
+
     const requested: string[] = Array.isArray(body?.countries) && body.countries.length > 0
       ? body.countries.map((c: string) => String(c).toUpperCase())
       : TOP_TOURIST_COUNTRIES;
 
-    // mode: "top-tourist" (curated whitelist top-2, ~100 cities) | "top-tourist-1" (top-1 only, ~50 cities)
     const mode: "top-tourist" | "top-tourist-1" = body?.mode === "top-tourist-1"
       ? "top-tourist-1"
       : "top-tourist";
@@ -246,26 +317,52 @@ Deno.serve(async (req) => {
       );
     }
 
-    const jobId = `warm_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    jobs.set(jobId, {
-      startedAt: Date.now(),
-      done: false,
-      cities: cities.map((c) => ({
-        countryCode: c.countryCode,
-        city: c.city,
-        status: "queued" as JobStatus,
-      })),
-    });
+    // Skip cities that have been warmed in the last hour (to make restart cheap).
+    const skipRecent = body?.skipRecent === true;
+    let citiesToRun = cities;
+    if (skipRecent) {
+      const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const { data: recent } = await supabase
+        .from("trip_plans")
+        .select("location, location_region")
+        .gte("created_at", since)
+        .eq("generation_status", "done");
+      const recentSet = new Set<string>();
+      for (const r of recent || []) {
+        const loc: any = (r as any).location;
+        const c = loc?.city || (r as any).location_region;
+        if (c) recentSet.add(c.toLowerCase());
+      }
+      citiesToRun = cities.filter((c) => !recentSet.has(c.city.toLowerCase()));
+      console.log(`[warm-cache] skipRecent: filtered ${cities.length - citiesToRun.length} already-warmed cities`);
+    }
+
+    const { data: inserted, error: insertErr } = await supabase
+      .from("warm_cache_jobs")
+      .insert({
+        mode,
+        days_per_plan: DAYS_PER_PLAN,
+        total_plans: citiesToRun.length,
+        cities: citiesToRun,
+        filters: DEFAULT_FILTERS,
+        status: "queued",
+      })
+      .select()
+      .single();
+    if (insertErr || !inserted) {
+      throw new Error(`Failed to create job row: ${insertErr?.message}`);
+    }
+    const jobId = inserted.id as string;
 
     // @ts-ignore EdgeRuntime is provided by Supabase
-    EdgeRuntime.waitUntil(runJob(jobId, supabaseUrl, serviceRoleKey));
+    EdgeRuntime.waitUntil(runJob(jobId, citiesToRun, supabaseUrl, serviceRoleKey));
 
     return new Response(
       JSON.stringify({
         jobId,
-        queued: cities.length,
-        cities: cities.map((c) => `${c.countryCode}/${c.city}`),
-        message: `Started warming cache for ${cities.length} cities. ~30-60s per city.`,
+        queued: citiesToRun.length,
+        cities: citiesToRun.map((c) => `${c.countryCode}/${c.city}`),
+        message: `Started warming cache for ${citiesToRun.length} cities. Progress persisted to warm_cache_jobs.`,
       }),
       {
         status: 202,

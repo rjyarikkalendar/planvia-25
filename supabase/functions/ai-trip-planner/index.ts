@@ -105,7 +105,7 @@ serve(async (req) => {
         filters, language, aiModel, locationCtx,
         dayStart: 1, dayEnd: batch1End, totalDays,
         existingPlaceNames, isFirstBatch: true,
-        locationRadiusKm: locationRadiusKm ?? 30,
+        locationRadiusKm: effectiveRadiusKm,
       });
       console.log(`[timing] batch 1 AI (days 1-${batch1End}): ${dt(tBatch1)}`);
     }
@@ -123,7 +123,7 @@ serve(async (req) => {
 
     const tSave = T0();
     const savedTripPlan = await saveTripPlanToDatabase(
-      batch1.content, userId, language, location, locationType, locationRadiusKm,
+      batch1.content, userId, language, location, locationType, effectiveRadiusKm,
       {
         generation_status: totalDays > daysGeneratedNow ? "streaming" : "done",
         total_days_planned: totalDays,
@@ -201,7 +201,7 @@ serve(async (req) => {
               existingPlaceNames: exclusionSnapshot,
               isFirstBatch: false,
               planTitle: batch1.content.title,
-              locationRadiusKm: locationRadiusKm ?? 30,
+              locationRadiusKm: effectiveRadiusKm,
             }).then(res => ({ dayStart, dayEnd, res }))
           ));
           console.log(`[bg][timing] pair ${pair.map(r => `${r.dayStart}-${r.dayEnd}`).join(" + ")}: ${dt(tPair)}`);

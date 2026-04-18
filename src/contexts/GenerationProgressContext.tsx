@@ -23,6 +23,12 @@ interface ProgressContextValue extends ProgressState {
   markFirstBatchReady: () => void;
   /** Stop tracking (clear). Called when status reaches done/failed and overlay closes. */
   stopTracking: () => void;
+  /**
+   * Push a client-side observed progress (e.g. derived from already-loaded
+   * places). Only increases counters — never lowers them — so DB lag doesn't
+   * make the bar jump backward.
+   */
+  reportObservedProgress: (daysGenerated: number, totalDays?: number) => void;
 }
 
 const initialState: ProgressState = {

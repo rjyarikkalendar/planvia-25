@@ -144,10 +144,17 @@ serve(async (req) => {
         console.log(`[bg][${batchLabel}][timing] replacePhotos: ${dt(tReplace)}`);
 
         // Translate places (names/addresses/descriptions) to EN/ES/RU.
-        // Re-read current place_ids since replacePlacesWithoutPhotos may have swapped them.
+        // Pass ALL current place_ids of the plan — translate-plan will skip
+        // already-translated ones. This naturally covers any swaps done by
+        // replacePlacesWithoutPhotos.
         try {
           const tTransPlaces = T0();
-          const currentPlaceIds = await getCurrentPlaceIdsForBatch(planId, placeIds);
+          const supabaseLocal = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+          const { data: linkRows } = await supabaseLocal
+            .from("trip_plan_places")
+            .select("place_id")
+            .eq("trip_plan_id", planId);
+          const currentPlaceIds = Array.from(new Set((linkRows ?? []).map((r: any) => r.place_id).filter(Boolean)));
           if (currentPlaceIds.length > 0) {
             const transRes = await fetch(`${SUPABASE_URL}/functions/v1/translate-plan`, {
               method: "POST",
@@ -155,7 +162,7 @@ serve(async (req) => {
               body: JSON.stringify({ placeIds: currentPlaceIds }),
             });
             const transData = await transRes.json().catch(() => ({}));
-            console.log(`[bg][${batchLabel}][timing] translatePlaces: ${dt(tTransPlaces)}`, JSON.stringify(transData).substring(0, 200));
+            console.log(`[bg][${batchLabel}][timing] translatePlaces (${currentPlaceIds.length}): ${dt(tTransPlaces)}`, JSON.stringify(transData).substring(0, 200));
           }
         } catch (transErr) {
           console.warn(`[bg][${batchLabel}] place translation failed:`, transErr instanceof Error ? transErr.message : String(transErr));

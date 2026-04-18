@@ -111,15 +111,15 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#D3E4FD1A]">
+    <div className="min-h-screen bg-background">
       <Header showBackButton={true} showTabs={false} showSettingsButton={false} />
-      <main className="container mx-auto px-4 py-6">
-        <div className="max-w-md mx-auto space-y-6">
+      <main className="container mx-auto px-4 py-10">
+        <div className="max-w-md mx-auto bg-card rounded-2xl shadow-sm border border-border p-6 sm:p-8 space-y-6">
           <div className="text-center">
-            <h1 className="text-2xl font-bold mb-2">
+            <h1 className="text-2xl font-bold mb-2 text-foreground">
               {t(isSignUp ? "signUp" : "signIn")}
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground text-sm">
               {t(isSignUp ? "createAccount" : "welcomeBack")}
             </p>
           </div>
@@ -133,6 +133,7 @@ const Auth = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                autoComplete="email"
               />
             </div>
 
@@ -144,6 +145,7 @@ const Auth = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                autoComplete={isSignUp ? "new-password" : "current-password"}
               />
             </div>
 
@@ -158,7 +160,7 @@ const Auth = () => {
             <Button
               variant="link"
               onClick={() => setIsSignUp(!isSignUp)}
-              className="text-[#FF7F51]"
+              className="text-primary"
             >
               {t(isSignUp ? "alreadyHaveAccount" : "needAccount")}
             </Button>

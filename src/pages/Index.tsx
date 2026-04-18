@@ -52,6 +52,7 @@ const Index = () => {
     startTracking,
     markFirstBatchReady,
     stopTracking,
+    reportObservedProgress,
   } = useGenerationProgress();
   const queryClient = useQueryClient();
 

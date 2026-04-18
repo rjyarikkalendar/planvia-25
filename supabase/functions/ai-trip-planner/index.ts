@@ -54,6 +54,22 @@ serve(async (req) => {
       continent: location?.continent || undefined,
     };
     console.log("Location context:", locationCtx);
+
+    // Default radius depends on the granularity of the location context.
+    // For country-level requests we MUST NOT clamp to 30 km — it would reject every
+    // legitimate place outside the capital. Per-day proximity is enforced separately.
+    const defaultRadiusForCtx = (() => {
+      switch (locationCtx.type) {
+        case "city": return 30;
+        case "region": return 100;
+        case "country": return 500;
+        case "continent": return 5000;
+        default: return 30;
+      }
+    })();
+    const effectiveRadiusKm = locationRadiusKm ?? defaultRadiusForCtx;
+    console.log(`[radius] type=${locationCtx.type} effectiveRadiusKm=${effectiveRadiusKm} (override=${locationRadiusKm ?? "none"})`);
+
     console.log(`[stream] total days: ${totalDays}, batch size: ${BATCH_SIZE}, batches: ${Math.ceil(totalDays / BATCH_SIZE)}`);
 
     // ── BATCH 1: try DB cache first, fall back to AI ─────────────
@@ -89,7 +105,7 @@ serve(async (req) => {
         filters, language, aiModel, locationCtx,
         dayStart: 1, dayEnd: batch1End, totalDays,
         existingPlaceNames, isFirstBatch: true,
-        locationRadiusKm: locationRadiusKm ?? 30,
+        locationRadiusKm: effectiveRadiusKm,
       });
       console.log(`[timing] batch 1 AI (days 1-${batch1End}): ${dt(tBatch1)}`);
     }
@@ -107,7 +123,7 @@ serve(async (req) => {
 
     const tSave = T0();
     const savedTripPlan = await saveTripPlanToDatabase(
-      batch1.content, userId, language, location, locationType, locationRadiusKm,
+      batch1.content, userId, language, location, locationType, effectiveRadiusKm,
       {
         generation_status: totalDays > daysGeneratedNow ? "streaming" : "done",
         total_days_planned: totalDays,
@@ -185,7 +201,7 @@ serve(async (req) => {
               existingPlaceNames: exclusionSnapshot,
               isFirstBatch: false,
               planTitle: batch1.content.title,
-              locationRadiusKm: locationRadiusKm ?? 30,
+              locationRadiusKm: effectiveRadiusKm,
             }).then(res => ({ dayStart, dayEnd, res }))
           ));
           console.log(`[bg][timing] pair ${pair.map(r => `${r.dayStart}-${r.dayEnd}`).join(" + ")}: ${dt(tPair)}`);

@@ -210,9 +210,29 @@ serve(async (req) => {
             const dedupedContent = dedupeBatchAgainst(batch.content, allPlaceNames);
             const appendRes = await appendBatchToPlan(planId, dedupedContent);
             for (const name of collectPlaceNames(dedupedContent)) allPlaceNames.add(name);
-            await markPlanProgress(planId, dayEnd);
 
             console.log(`[bg] appended batch days ${dayStart}-${dayEnd}, +${appendRes.placeIds.length} places`);
+
+            // (D) Top up any day that ended up with < MIN_PLACES_PER_DAY
+            // (either AI returned fewer days than requested, or dedupe stripped
+            // too much). Tries backup_places pool first, then up to 2 AI retries.
+            try {
+              const fillRes = await fillIncompleteDays({
+                tripPlanId: planId,
+                dayStart, dayEnd,
+                filters, language, aiModel, locationCtx,
+                locationRadiusKm: effectiveRadiusKm,
+                allPlaceNames,
+                planTitle: batch1.content.title,
+              });
+              if (fillRes.placeIds.length > 0) {
+                postWorkPromises.push(processBatchPostWork(`fill-${dayStart}-${dayEnd}`, fillRes.placeIds));
+              }
+            } catch (fillErr) {
+              console.warn(`[bg] fill ${dayStart}-${dayEnd} failed:`, fillErr instanceof Error ? fillErr.message : String(fillErr));
+            }
+
+            await markPlanProgress(planId, dayEnd);
             postWorkPromises.push(processBatchPostWork(`batch-${dayStart}-${dayEnd}`, appendRes.placeIds));
           }
         }

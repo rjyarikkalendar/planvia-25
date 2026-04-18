@@ -68,41 +68,44 @@ const Header = ({
 
   return (
     <header className="sticky top-0 z-[100] bg-white shadow-sm">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="container mx-auto px-4 h-16 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+        {/* Left: back button + logo */}
+        <div className="flex items-center gap-1">
           {showBackButton && (
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="text-black"
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-black shrink-0"
               onClick={handleGoBack}
             >
               <ChevronLeft className="h-5 w-5" />
             </Button>
           )}
+          <Button
+            variant="ghost"
+            className="p-0 shrink-0"
+            onClick={() => navigate('/')}
+          >
+            <Logo size="sm" />
+          </Button>
+        </div>
+
+        {/* Center: title */}
+        <div className="min-w-0 flex justify-center">
           {title && (
-            <h1 className="text-xl font-medium text-black">
+            <h1 className="text-base sm:text-lg font-medium text-black truncate text-center">
               {title}
             </h1>
           )}
         </div>
 
-        <div className="absolute left-1/2 transform -translate-x-1/2">
-          <Button 
-            variant="ghost" 
-            className="p-0"
-            onClick={() => navigate('/')}
-          >
-            <Logo />
-          </Button>
-        </div>
-
-        <div className="flex items-center gap-2">
+        {/* Right: actions */}
+        <div className="flex items-center gap-2 justify-end">
           <LanguageSelector />
           {rightContent}
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             className="text-black"
             onClick={handleAuthClick}
           >

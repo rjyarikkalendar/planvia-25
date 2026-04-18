@@ -54,6 +54,22 @@ serve(async (req) => {
       continent: location?.continent || undefined,
     };
     console.log("Location context:", locationCtx);
+
+    // Default radius depends on the granularity of the location context.
+    // For country-level requests we MUST NOT clamp to 30 km — it would reject every
+    // legitimate place outside the capital. Per-day proximity is enforced separately.
+    const defaultRadiusForCtx = (() => {
+      switch (locationCtx.type) {
+        case "city": return 30;
+        case "region": return 100;
+        case "country": return 500;
+        case "continent": return 5000;
+        default: return 30;
+      }
+    })();
+    const effectiveRadiusKm = locationRadiusKm ?? defaultRadiusForCtx;
+    console.log(`[radius] type=${locationCtx.type} effectiveRadiusKm=${effectiveRadiusKm} (override=${locationRadiusKm ?? "none"})`);
+
     console.log(`[stream] total days: ${totalDays}, batch size: ${BATCH_SIZE}, batches: ${Math.ceil(totalDays / BATCH_SIZE)}`);
 
     // ── BATCH 1: try DB cache first, fall back to AI ─────────────

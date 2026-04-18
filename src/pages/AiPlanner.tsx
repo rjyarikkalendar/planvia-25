@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n";
 import { TripFilters, aiTripPlannerService } from "@/services/aiTripPlannerService";
 import { toast } from "sonner";
+import { useGenerationProgress } from "@/contexts/GenerationProgressContext";
+import { GenerationOverlay } from "@/components/GenerationOverlay";
 import {
   Loader2,
   MapPin,

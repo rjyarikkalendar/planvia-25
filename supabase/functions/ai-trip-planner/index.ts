@@ -308,25 +308,39 @@ function collectPlaceNames(content: any): string[] {
   }
   return names;
 }
-// (C) Post-dedupe: drop non-repeatable places whose name was already used in this plan.
+// (C) Post-dedupe: drop non-repeatable places whose name was already used in this plan,
+// AND drop duplicates that appear twice within the same day (AI sometimes repeats).
 // Mutates a shallow clone of the batch and returns it.
 function dedupeBatchAgainst(batchContent: any, alreadySeenNames: Set<string>): any {
   if (!batchContent?.data) return batchContent;
   const seenLower = new Set(Array.from(alreadySeenNames).map(n => n.toLowerCase().trim()));
   const cloned = { ...batchContent, data: [] as any[] };
-  let dropped = 0;
+  let droppedCross = 0;
+  let droppedIntraDay = 0;
   for (const day of batchContent.data) {
+    // Per-day Set — catches duplicates within the same day even for repeatable places
+    // (we never want the SAME place twice in one day, period).
+    const seenInDay = new Set<string>();
     const filtered = (day.places || []).filter((p: any) => {
       const key = (p.name || "").toLowerCase().trim();
       if (!key) return false;
+      // 1) Intra-day dedup — always drop, even for repeatable types
+      if (seenInDay.has(key)) {
+        droppedIntraDay++;
+        console.log(`[dedupe] intra-day duplicate dropped: "${p.name}" (day ${day.day})`);
+        return false;
+      }
+      seenInDay.add(key);
+      // 2) Cross-day dedup — only drop if non-repeatable
       if (isRepeatablePlace(p.name || "", p.types || [])) return true;
-      if (seenLower.has(key)) { dropped++; return false; }
+      if (seenLower.has(key)) { droppedCross++; return false; }
       seenLower.add(key);
       return true;
     });
     cloned.data.push({ ...day, places: filtered });
   }
-  if (dropped > 0) console.log(`[dedupe] dropped ${dropped} cross-batch duplicate place(s)`);
+  if (droppedCross > 0) console.log(`[dedupe] dropped ${droppedCross} cross-batch duplicate place(s)`);
+  if (droppedIntraDay > 0) console.log(`[dedupe] dropped ${droppedIntraDay} intra-day duplicate place(s)`);
   return cloned;
 }
 
@@ -1152,11 +1166,14 @@ async function saveTripPlanToDatabase(
 
       const prevDays = seenPlaces.get(placeId);
       if (prevDays) {
-        console.warn(`⚠️ Duplicate place "${placeData.name}" (id: ${placeId}) — already in days [${prevDays.join(",")}], now day ${dayData.day}`);
-        prevDays.push(dayData.day);
-      } else {
-        seenPlaces.set(placeId, [dayData.day]);
+        // Same place_id already linked in this plan — skip silently to avoid
+        // unique constraint (trip_plan_id, place_id, day) violation. We never
+        // want to crash the whole save just because AI repeated a place.
+        console.warn(`⚠️ Skipping duplicate link for "${placeData.name}" (id: ${placeId}) — already in days [${prevDays.join(",")}], now day ${dayData.day}`);
+        if (!prevDays.includes(dayData.day)) prevDays.push(dayData.day);
+        continue;
       }
+      seenPlaces.set(placeId, [dayData.day]);
 
       console.log(`Linking place "${placeData.name}" (id: ${placeId}) -> day ${dayData.day}, order ${i + 1}`);
 
@@ -1170,8 +1187,10 @@ async function saveTripPlanToDatabase(
         });
 
       if (linkError) {
-        console.error(`Failed to link place "${placeData.name}" (id: ${placeId}) to day ${dayData.day}: ${linkError.message}`);
-        throw new Error(`Failed to link place "${placeData.name}": ${linkError.message}`);
+        // Don't crash the whole plan — log and move on. A missing link is
+        // recoverable later via fillIncompleteDays / drag-drop edits.
+        console.error(`[save] Skipping link for "${placeData.name}" (id: ${placeId}) day ${dayData.day}: ${linkError.message}`);
+        continue;
       }
     }
   }
@@ -1188,6 +1207,17 @@ async function appendBatchToPlan(
   const allPlaceIds = new Set<string>();
   const placeIdsByDay: Record<number, string[]> = {};
   const destination = batchData.title || "";
+
+  // Pre-fetch all already-linked (place_id, day_number) pairs for this plan so
+  // we can skip duplicates BEFORE attempting an INSERT that would otherwise
+  // violate the unique constraint (trip_plan_id, place_id, day).
+  const { data: existingPairs } = await supabase
+    .from("trip_plan_places")
+    .select("place_id, day_number")
+    .eq("trip_plan_id", tripPlanId);
+  const linkedPairs = new Set<string>(
+    (existingPairs || []).map((r: any) => `${r.place_id}:${r.day_number}`)
+  );
 
   for (const dayData of batchData.data || []) {
     const dayNum = dayData.day;
@@ -1206,53 +1236,67 @@ async function appendBatchToPlan(
       const placeData = dayData.places[i];
 
       let placeId: string | null = null;
-      const { data: existingPlace } = await supabase
-        .from("places")
-        .select("id, google_place_id, photos")
-        .eq("name", placeData.name)
-        .maybeSingle();
-
-      if (existingPlace) {
-        placeId = existingPlace.id;
-        const hasExternal = (existingPlace.photos || []).some((u: string) =>
-          typeof u === "string" && u.includes("maps.googleapis.com")
-        );
-        if (!existingPlace.google_place_id || !existingPlace.photos || existingPlace.photos.length === 0 || hasExternal) {
-          allPlaceIds.add(placeId);
-        }
-      } else {
-        let lat: number | null = null;
-        let lng: number | null = null;
-        let needsGeocoding = true;
-        if (GOOGLE_PLACES_API_KEY) {
-          const coords = await geocodePlace(placeData.name, destination);
-          if (coords) { lat = coords.lat; lng = coords.lng; needsGeocoding = false; }
-        }
-        const { data: newPlace, error: placeError } = await supabase
+      try {
+        const { data: existingPlace } = await supabase
           .from("places")
-          .insert({
-            google_place_id: null,
-            name: placeData.name,
-            types: placeData.types || [],
-            description: placeData.description || "",
-            latitude: lat,
-            longitude: lng,
-            needs_geocoding: needsGeocoding,
-          })
-          .select()
-          .single();
+          .select("id, google_place_id, photos")
+          .eq("name", placeData.name)
+          .maybeSingle();
 
-        if (placeError) {
-          const { data: fb } = await supabase.from("places").select("id").eq("name", placeData.name).maybeSingle();
-          if (fb) placeId = fb.id;
-          else { console.error(`[append] Failed to create place "${placeData.name}": ${placeError.message}`); continue; }
+        if (existingPlace) {
+          placeId = existingPlace.id;
+          const hasExternal = (existingPlace.photos || []).some((u: string) =>
+            typeof u === "string" && u.includes("maps.googleapis.com")
+          );
+          if (!existingPlace.google_place_id || !existingPlace.photos || existingPlace.photos.length === 0 || hasExternal) {
+            allPlaceIds.add(placeId);
+          }
         } else {
-          placeId = newPlace.id;
-          allPlaceIds.add(placeId);
+          let lat: number | null = null;
+          let lng: number | null = null;
+          let needsGeocoding = true;
+          if (GOOGLE_PLACES_API_KEY) {
+            const coords = await geocodePlace(placeData.name, destination);
+            if (coords) { lat = coords.lat; lng = coords.lng; needsGeocoding = false; }
+          }
+          const { data: newPlace, error: placeError } = await supabase
+            .from("places")
+            .insert({
+              google_place_id: null,
+              name: placeData.name,
+              types: placeData.types || [],
+              description: placeData.description || "",
+              latitude: lat,
+              longitude: lng,
+              needs_geocoding: needsGeocoding,
+            })
+            .select()
+            .single();
+
+          if (placeError) {
+            const { data: fb } = await supabase.from("places").select("id").eq("name", placeData.name).maybeSingle();
+            if (fb) placeId = fb.id;
+            else { console.error(`[append] Failed to create place "${placeData.name}": ${placeError.message} — skipping`); continue; }
+          } else {
+            placeId = newPlace.id;
+            allPlaceIds.add(placeId);
+          }
         }
+      } catch (err) {
+        console.error(`[append] Unexpected error resolving place "${placeData.name}": ${err instanceof Error ? err.message : String(err)} — skipping`);
+        continue;
       }
 
       if (!placeId) continue;
+
+      // Skip if this exact (place_id, day) is already linked — avoids unique
+      // constraint violation. AI sometimes repeats the same place across
+      // batches/within a day; never crash because of that.
+      const pairKey = `${placeId}:${dayNum}`;
+      if (linkedPairs.has(pairKey)) {
+        console.warn(`[append] Skip duplicate link "${placeData.name}" -> day ${dayNum} (already linked)`);
+        continue;
+      }
 
       const { error: linkError } = await supabase.from("trip_plan_places").insert({
         trip_plan_id: tripPlanId,
@@ -1261,9 +1305,11 @@ async function appendBatchToPlan(
         order_number: nextOrder,
       });
       if (linkError) {
-        console.error(`[append] Failed to link "${placeData.name}" to day ${dayNum}: ${linkError.message}`);
+        // Don't throw — log and continue. fillIncompleteDays will top up later.
+        console.error(`[append] Failed to link "${placeData.name}" to day ${dayNum}: ${linkError.message} — continuing`);
       } else {
         console.log(`[append] Linked "${placeData.name}" -> day ${dayNum}, order ${nextOrder}`);
+        linkedPairs.add(pairKey);
         placeIdsByDay[dayNum].push(placeId);
         nextOrder += 1;
       }

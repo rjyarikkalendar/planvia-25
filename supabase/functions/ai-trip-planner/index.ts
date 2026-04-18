@@ -129,7 +129,7 @@ serve(async (req) => {
     const batch1PlaceIds = savedTripPlan.placeIds;
     const batch1PlaceNames = collectPlaceNames(batch1.content);
 
-    // Process a single batch's post-work (enrichment + photo replacement) in parallel
+    // Process a single batch's post-work (enrichment + photo replacement + place translation) in parallel
     const processBatchPostWork = async (batchLabel: string, placeIds: string[]) => {
       if (placeIds.length === 0) return;
       const tPost = T0();
@@ -142,6 +142,31 @@ serve(async (req) => {
         const fullPlan = await loadFullPlanForReplace(planId);
         await replacePlacesWithoutPhotos(planId, fullPlan, language);
         console.log(`[bg][${batchLabel}][timing] replacePhotos: ${dt(tReplace)}`);
+
+        // Translate places (names/addresses/descriptions) to EN/ES/RU.
+        // Pass ALL current place_ids of the plan — translate-plan will skip
+        // already-translated ones. This naturally covers any swaps done by
+        // replacePlacesWithoutPhotos.
+        try {
+          const tTransPlaces = T0();
+          const supabaseLocal = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+          const { data: linkRows } = await supabaseLocal
+            .from("trip_plan_places")
+            .select("place_id")
+            .eq("trip_plan_id", planId);
+          const currentPlaceIds = Array.from(new Set((linkRows ?? []).map((r: any) => r.place_id).filter(Boolean)));
+          if (currentPlaceIds.length > 0) {
+            const transRes = await fetch(`${SUPABASE_URL}/functions/v1/translate-plan`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
+              body: JSON.stringify({ placeIds: currentPlaceIds }),
+            });
+            const transData = await transRes.json().catch(() => ({}));
+            console.log(`[bg][${batchLabel}][timing] translatePlaces (${currentPlaceIds.length}): ${dt(tTransPlaces)}`, JSON.stringify(transData).substring(0, 200));
+          }
+        } catch (transErr) {
+          console.warn(`[bg][${batchLabel}] place translation failed:`, transErr instanceof Error ? transErr.message : String(transErr));
+        }
       } catch (err) {
         console.warn(`[bg][${batchLabel}] post-work failed:`, err instanceof Error ? err.message : String(err));
       }

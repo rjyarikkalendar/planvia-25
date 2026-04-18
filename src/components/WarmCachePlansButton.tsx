@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Flame, RefreshCw } from "lucide-react";
+import { Flame, RefreshCw, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,32 +16,81 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-// Mirrors the JobStatus shape returned by warm-cache-plans edge function.
-interface WarmCity {
+// Mirrors public.warm_cache_jobs row (only the fields we use).
+interface CompletedEntry {
   countryCode: string;
   city: string;
-  status: "queued" | "running" | "done" | "error";
+  status: "done" | "error";
   planId?: string;
   error?: string;
+  finishedAt?: string;
 }
-interface WarmJobStatus {
-  jobId: string;
-  done: boolean;
-  total: number;
-  completed: number;
-  cities: WarmCity[];
+interface WarmJob {
+  id: string;
+  mode: string;
+  days_per_plan: number;
+  total_plans: number;
+  cities: Array<{ countryCode: string; city: string; country?: string }>;
+  completed: CompletedEntry[];
+  completed_count: number;
+  failed_count: number;
+  status: "queued" | "running" | "done" | "failed";
+  current_city: string | null;
+  submitted_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  last_heartbeat: string;
+  error: string | null;
 }
 
+const POLL_MS = 30_000; // 30s as requested
+
+const fmtAgo = (iso: string | null | undefined) => {
+  if (!iso) return "—";
+  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+  const s = Math.floor(diff / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  return `${h}h ${m % 60}m`;
+};
+
 /**
- * Admin button + progress for warming the place cache.
- * Triggers warm-cache-plans which generates a 5-day plan for the top-1 city
- * of each top-50 tourist country. Polls status every 5s.
+ * Admin button + progress for warming the place cache. State is persisted in
+ * public.warm_cache_jobs and polled every 30s through the warm-cache-status
+ * edge function — survives worker recycling.
  */
 export const WarmCachePlansButton = () => {
-  const [jobId, setJobId] = useState<string | null>(null);
-  const [status, setStatus] = useState<WarmJobStatus | null>(null);
+  const [activeJobs, setActiveJobs] = useState<WarmJob[]>([]);
+  const [recentJobs, setRecentJobs] = useState<WarmJob[]>([]);
   const [starting, setStarting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const pollRef = useRef<number | null>(null);
+
+  const fetchStatus = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("warm-cache-status", {
+        body: { action: "list", limit: 5 },
+      });
+      if (error) throw error;
+      setActiveJobs((data?.active as WarmJob[]) || []);
+      setRecentJobs((data?.recent as WarmJob[]) || []);
+    } catch (e) {
+      console.warn("[warm-cache] status poll failed", e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Always poll on mount — picks up any in-flight jobs even after page refresh.
+  useEffect(() => {
+    fetchStatus();
+    pollRef.current = window.setInterval(fetchStatus, POLL_MS);
+    return () => {
+      if (pollRef.current) window.clearInterval(pollRef.current);
+    };
+  }, [fetchStatus]);
 
   const start = async (mode: "top-tourist" | "top-tourist-1") => {
     setStarting(true);
@@ -51,24 +100,13 @@ export const WarmCachePlansButton = () => {
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      const id = data?.jobId as string | undefined;
-      if (!id) throw new Error("No jobId returned");
       if (data?.alreadyRunning) {
         toast.info(`Прогрев уже идёт: ${data.completed}/${data.total}`);
       } else {
-        toast.success(`Запущен прогрев ${data.queued} городов`);
+        toast.success(`Запущен прогрев ${data.queued} городов. Опрос каждые ${POLL_MS / 1000}с.`);
       }
-      setJobId(id);
-      setStatus({
-        jobId: id,
-        done: false,
-        total: data.queued ?? data.total ?? 0,
-        completed: data.completed ?? 0,
-        cities: (data.cities as string[] | undefined)?.map((s) => {
-          const [countryCode, ...rest] = s.split("/");
-          return { countryCode, city: rest.join("/"), status: "queued" as const };
-        }) ?? [],
-      });
+      // Bump status immediately so UI updates without waiting 30s.
+      fetchStatus();
     } catch (e: any) {
       console.error(e);
       toast.error(`Не удалось запустить: ${e.message}`);
@@ -77,39 +115,7 @@ export const WarmCachePlansButton = () => {
     }
   };
 
-  // Poll status every 5s while job is active.
-  useEffect(() => {
-    if (!jobId) return;
-    const tick = async () => {
-      try {
-        const { data, error } = await supabase.functions.invoke("warm-cache-plans", {
-          body: { action: "status", jobId },
-        });
-        if (error) throw error;
-        if (data?.error) {
-          if (pollRef.current) window.clearInterval(pollRef.current);
-          return;
-        }
-        setStatus(data as WarmJobStatus);
-        if (data?.done) {
-          if (pollRef.current) window.clearInterval(pollRef.current);
-          const ok = (data.cities as WarmCity[]).filter((c) => c.status === "done").length;
-          const fail = (data.cities as WarmCity[]).filter((c) => c.status === "error").length;
-          toast.success(`Прогрев завершён: ${ok} ок, ${fail} с ошибкой`);
-        }
-      } catch (e) {
-        console.warn("warm-cache poll failed", e);
-      }
-    };
-    tick();
-    pollRef.current = window.setInterval(tick, 5000);
-    return () => {
-      if (pollRef.current) window.clearInterval(pollRef.current);
-    };
-  }, [jobId]);
-
-  const running = status && !status.done;
-  const progress = status ? Math.round((status.completed / Math.max(status.total, 1)) * 100) : 0;
+  const anyRunning = activeJobs.length > 0;
 
   return (
     <div className="flex flex-col gap-3 p-4 border rounded-lg bg-card">
@@ -119,8 +125,8 @@ export const WarmCachePlansButton = () => {
           <div>
             <h3 className="font-semibold">Прогрев кеша туристических городов</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Генерирует 5-дневные планы для топ-городов туристических стран.
-              ~30-60с на город. Заполняет таблицу places для будущих кеш-хитов.
+              Генерирует {7}-дневные планы для топ-городов. Прогресс хранится в БД,
+              опрос каждые {POLL_MS / 1000} сек — переживает обновление страницы и перезапуск воркера.
             </p>
           </div>
         </div>
@@ -128,8 +134,8 @@ export const WarmCachePlansButton = () => {
         <div className="flex gap-2 shrink-0 flex-wrap">
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button disabled={!!running || starting} size="sm" variant="outline" className="gap-2">
-                {(running || starting) ? (
+              <Button disabled={anyRunning || starting} size="sm" variant="outline" className="gap-2">
+                {(anyRunning || starting) ? (
                   <RefreshCw className="h-4 w-4 animate-spin" />
                 ) : (
                   <Flame className="h-4 w-4" />
@@ -142,8 +148,7 @@ export const WarmCachePlansButton = () => {
                 <AlertDialogTitle>Прогреть топ-1 туристический город?</AlertDialogTitle>
                 <AlertDialogDescription>
                   Будет запущено ~50 планов (по 1 главному туристическому городу на каждую из
-                  50 стран: Paris, Tokyo, Bangkok и т.д.). Список основан на UNWTO/Mastercard
-                  Global Destinations Index. Время — до 50 минут.
+                  50 стран). Время — до 50 минут.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -157,22 +162,20 @@ export const WarmCachePlansButton = () => {
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button disabled={!!running || starting} size="sm" className="gap-2">
-                {(running || starting) ? (
+              <Button disabled={anyRunning || starting} size="sm" className="gap-2">
+                {(anyRunning || starting) ? (
                   <RefreshCw className="h-4 w-4 animate-spin" />
                 ) : (
                   <Flame className="h-4 w-4" />
                 )}
-                {running ? "Идёт прогрев..." : "Топ-2 туристов × 50 стран"}
+                {anyRunning ? "Идёт прогрев..." : "Топ-2 туристов × 50 стран"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Прогреть топ-2 туристических городов?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Будет запущено ~100 планов (по 2 туристических города на каждую из 50 стран:
-                  Paris/Nice, Tokyo/Kyoto, Bangkok/Phuket и т.д.). Список кураторский — основан на
-                  UNWTO/Mastercard Global Destinations Index. Полное время — до 100 минут.
+                  Будет запущено ~100 планов. Полное время — до 100 минут.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -183,37 +186,120 @@ export const WarmCachePlansButton = () => {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={fetchStatus}
+            disabled={loading}
+            className="gap-1.5"
+            title="Обновить статус сейчас"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span className="text-xs">Обновить</span>
+          </Button>
         </div>
       </div>
 
-      {status && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium">{status.completed} / {status.total} городов</span>
-            <span className="text-muted-foreground">{progress}%</span>
-          </div>
-          <Progress value={progress} />
-          {status.cities.length > 0 && (
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 max-h-40 overflow-y-auto pt-1">
-              {status.cities.map((c, i) => (
-                <div
-                  key={`${c.countryCode}-${c.city}-${i}`}
-                  title={c.error || (c.planId ? `plan: ${c.planId}` : c.status)}
-                  className={`text-[10px] font-mono px-1.5 py-1 rounded border truncate ${
-                    c.status === "done"
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
-                      : c.status === "running"
-                      ? "bg-primary/10 border-primary/40 text-primary animate-pulse"
-                      : c.status === "error"
-                      ? "bg-destructive/10 border-destructive/30 text-destructive"
-                      : "bg-muted border-border text-muted-foreground"
-                  }`}
-                >
-                  {c.countryCode} · {c.city}
+      {/* Active jobs */}
+      {activeJobs.length > 0 && (
+        <div className="space-y-3 pt-1">
+          <h4 className="text-sm font-semibold flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+            Активные ({activeJobs.length})
+          </h4>
+          {activeJobs.map((job) => {
+            const total = job.total_plans;
+            const done = job.completed_count + job.failed_count;
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+            return (
+              <div key={job.id} className="border rounded-md p-3 bg-background space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span className="font-medium">{done} / {total}</span>
+                    <span className="text-muted-foreground truncate">
+                      {job.current_city ? `→ ${job.current_city}` : job.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-muted-foreground shrink-0">
+                    <Clock className="h-3 w-3" />
+                    {fmtAgo(job.started_at || job.submitted_at)}
+                    <span>·</span>
+                    <span>{pct}%</span>
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
+                <Progress value={pct} />
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 max-h-40 overflow-y-auto pt-1">
+                  {job.cities.map((c, i) => {
+                    const result = job.completed.find(
+                      (r) => r.countryCode === c.countryCode && r.city === c.city
+                    );
+                    const status = result?.status || (job.current_city === `${c.countryCode}/${c.city}` ? "running" : "queued");
+                    return (
+                      <div
+                        key={`${c.countryCode}-${c.city}-${i}`}
+                        title={result?.error || (result?.planId ? `plan: ${result.planId}` : status)}
+                        className={`text-[10px] font-mono px-1.5 py-1 rounded border truncate ${
+                          status === "done"
+                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
+                            : status === "running"
+                            ? "bg-primary/10 border-primary/40 text-primary animate-pulse"
+                            : status === "error"
+                            ? "bg-destructive/10 border-destructive/30 text-destructive"
+                            : "bg-muted border-border text-muted-foreground"
+                        }`}
+                      >
+                        {c.countryCode} · {c.city}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="text-[10px] text-muted-foreground flex items-center gap-3 flex-wrap">
+                  <span>id: <code>{job.id.slice(0, 8)}</code></span>
+                  <span>heartbeat: {fmtAgo(job.last_heartbeat)} назад</span>
+                  <span>ok: {job.completed_count} / fail: {job.failed_count}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Recent jobs */}
+      {recentJobs.length > 0 && (
+        <div className="space-y-1.5 pt-1">
+          <h4 className="text-sm font-semibold">Последние ({recentJobs.length})</h4>
+          <div className="space-y-1">
+            {recentJobs.map((job) => {
+              const isFail = job.status === "failed";
+              const total = job.total_plans;
+              const done = job.completed_count + job.failed_count;
+              return (
+                <div
+                  key={job.id}
+                  className={`text-xs flex items-center gap-2 px-2 py-1.5 rounded border ${
+                    isFail
+                      ? "bg-destructive/5 border-destructive/30"
+                      : "bg-emerald-500/5 border-emerald-500/30"
+                  }`}
+                  title={job.error || job.id}
+                >
+                  {isFail ? (
+                    <AlertCircle className="h-3.5 w-3.5 text-destructive shrink-0" />
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  )}
+                  <span className="font-medium">{job.mode}</span>
+                  <span className="text-muted-foreground">
+                    {job.completed_count} ok / {job.failed_count} fail / {total} всего
+                  </span>
+                  <span className="ml-auto text-muted-foreground">
+                    {fmtAgo(job.finished_at || job.submitted_at)} назад
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

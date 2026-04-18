@@ -34,3 +34,6 @@ verify_jwt = false
 
 [functions.warm-cache-plans]
 verify_jwt = false
+
+[functions.warm-cache-status]
+verify_jwt = false

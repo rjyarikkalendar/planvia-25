@@ -44,6 +44,81 @@ const Index = () => {
   const [addPlacesDay, setAddPlacesDay] = useState<number | null>(null);
   const [addingPlaces, setAddingPlaces] = useState(false);
 
+  // Progress tracking — overlay/sticky bar driven by global context.
+  const {
+    planId: trackedPlanId,
+    status: genStatus,
+    firstBatchReady,
+    startTracking,
+    markFirstBatchReady,
+    stopTracking,
+  } = useGenerationProgress();
+  const queryClient = useQueryClient();
+
+  // If user lands directly on /plan/:id while plan is still generating but
+  // tracker is idle (e.g. page refresh), auto-start tracking.
+  useEffect(() => {
+    if (!tripPlan) return;
+    const isStillGenerating =
+      tripPlan.generation_status === "pending" || tripPlan.generation_status === "streaming";
+    if (isStillGenerating && trackedPlanId !== currentTripId) {
+      startTracking(currentTripId, tripPlan.total_days_planned ?? 0);
+    }
+  }, [tripPlan, currentTripId, trackedPlanId, startTracking]);
+
+  // First batch is "ready" once we have at least one day with at least one
+  // place that has a photo (so layout is meaningful, not skeleton).
+  useEffect(() => {
+    if (!tripPlan || trackedPlanId !== currentTripId) return;
+    if (firstBatchReady) return;
+    const hasRenderablePlace = (tripPlan.places || []).some(
+      (p) => (p.place.photos && p.place.photos.length > 0) || !!p.place.name,
+    );
+    if (hasRenderablePlace && (tripPlan.places?.length ?? 0) > 0) {
+      markFirstBatchReady();
+    }
+  }, [tripPlan, trackedPlanId, currentTripId, firstBatchReady, markFirstBatchReady]);
+
+  // When status becomes done/failed, fade out and clear after a beat.
+  useEffect(() => {
+    if (trackedPlanId !== currentTripId) return;
+    if (genStatus === "done" || genStatus === "failed") {
+      const timer = window.setTimeout(() => stopTracking(), 1500);
+      return () => window.clearTimeout(timer);
+    }
+  }, [genStatus, trackedPlanId, currentTripId, stopTracking]);
+
+  // Realtime: invalidate the plan query whenever new places are inserted /
+  // updated for this plan (catches new batches arriving from the AI worker
+  // and any photo/translation backfill).
+  useEffect(() => {
+    if (!currentTripId) return;
+    const channel = supabase
+      .channel(`plan-realtime-${currentTripId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "trip_plan_places", filter: `trip_plan_id=eq.${currentTripId}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["tripPlan", currentTripId] });
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "trip_plans", filter: `id=eq.${currentTripId}` },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["tripPlan", currentTripId] });
+        },
+      )
+      .subscribe();
+    return () => {
+      try { supabase.removeChannel(channel); } catch { /* noop */ }
+    };
+  }, [currentTripId, queryClient]);
+
+  const isTrackingThis = trackedPlanId === currentTripId;
+  const showOverlay = isTrackingThis && !firstBatchReady && (genStatus === "pending" || genStatus === "streaming");
+  const showStickyBar = isTrackingThis && firstBatchReady && (genStatus === "pending" || genStatus === "streaming");
+
   const handleRouteClick = () => {
     navigate(`/route/${currentTripId}`, { state: { tripId: currentTripId } });
   };

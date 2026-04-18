@@ -641,14 +641,15 @@ async function validateAndReplaceWithBackups(
 ): Promise<any> {
   if (!plan?.data) return plan;
 
-  // Resolve city center once for both locationBias and coord checks.
+  // City center is used ONLY as a Google Places search bias (helps disambiguate
+  // names like "Paris" → Paris, FR vs Paris, TX). It is NOT used as a hard
+  // distance gate. Per-day proximity is enforced pairwise between places.
   const center = await resolveCityCenter(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, locationCtx);
-  const coordCheck = center
-    ? { centerLat: center.lat, centerLng: center.lng, radiusKm: locationRadiusKm || center.radiusKm }
-    : undefined;
   if (center) {
-    console.log(`[validate] city center for "${locationCtx.city || locationCtx.region || locationCtx.country}": (${center.lat.toFixed(3)},${center.lng.toFixed(3)}) r=${coordCheck?.radiusKm}km`);
+    console.log(`[validate] search bias center for "${locationCtx.city || locationCtx.region || locationCtx.country}": (${center.lat.toFixed(3)},${center.lng.toFixed(3)})`);
   }
+  const maxIntraDayKm = locationRadiusKm || 30;
+  console.log(`[validate] intra-day max pairwise distance = ${maxIntraDayKm}km`);
 
   // Pre-fetch DB backup pool for this city (cheap query, may be empty on first runs).
   const dbBackupPool = locationCtx.type === "city" && locationCtx.city
@@ -665,9 +666,12 @@ async function validateAndReplaceWithBackups(
   let totalReplaced = 0;
   let totalReplacedFromDb = 0;
   let totalDropped = 0;
+  let totalProximityDropped = 0;
+
+  type ValidatedPlace = { place: any; lat?: number; lng?: number };
 
   for (const day of plan.data) {
-    const validatedPlaces: any[] = [];
+    const validatedPlaces: ValidatedPlace[] = [];
     const aiBackups: any[] = Array.isArray(day.backup_places) ? [...day.backup_places] : [];
     const usedBackupNames = new Set<string>();
 
@@ -677,19 +681,20 @@ async function validateAndReplaceWithBackups(
       const skipCityCheck = repeatable && locationCtx.type === "city";
 
       if (skipCityCheck) {
-        validatedPlaces.push(place);
+        validatedPlaces.push({ place });
         continue;
       }
 
       const gid = await findGooglePlaceId(place.name, locationCtx, center);
       if (!gid) {
-        validatedPlaces.push(place); // fail-open
+        validatedPlaces.push({ place }); // fail-open
         continue;
       }
 
-      const verdict = await verifyPlaceInLocation(gid, locationCtx, coordCheck);
+      // No coord gate from center — only textual location match.
+      const verdict = await verifyPlaceInLocation(gid, locationCtx);
       if (verdict.ok) {
-        validatedPlaces.push(place);
+        validatedPlaces.push({ place, lat: verdict.lat, lng: verdict.lng });
         continue;
       }
 
@@ -701,13 +706,17 @@ async function validateAndReplaceWithBackups(
         if (!bp?.name || usedBackupNames.has(bp.name)) continue;
         const bgid = await findGooglePlaceId(bp.name, locationCtx, center);
         if (!bgid) continue;
-        const bv = await verifyPlaceInLocation(bgid, locationCtx, coordCheck);
+        const bv = await verifyPlaceInLocation(bgid, locationCtx);
         if (!bv.ok) {
           console.log(`[validate]  └ AI backup "${bp.name}" rejected: ${bv.reason}`);
           continue;
         }
         usedBackupNames.add(bp.name);
-        validatedPlaces.push({ name: bp.name, types: bp.types || place.types, description: bp.description || "" });
+        validatedPlaces.push({
+          place: { name: bp.name, types: bp.types || place.types, description: bp.description || "" },
+          lat: bv.lat,
+          lng: bv.lng,
+        });
         replaced = true;
         totalReplaced++;
         console.log(`[validate]  └ replaced with AI backup "${bp.name}"`);
@@ -726,9 +735,13 @@ async function validateAndReplaceWithBackups(
         if (candidate) {
           usedDbBackupIds.add(candidate.google_place_id);
           validatedPlaces.push({
-            name: candidate.name,
-            types: candidate.types || place.types,
-            description: "",
+            place: {
+              name: candidate.name,
+              types: candidate.types || place.types,
+              description: "",
+            },
+            lat: typeof candidate.latitude === "number" ? candidate.latitude : undefined,
+            lng: typeof candidate.longitude === "number" ? candidate.longitude : undefined,
           });
           replaced = true;
           totalReplacedFromDb++;
@@ -742,11 +755,42 @@ async function validateAndReplaceWithBackups(
       }
     }
 
-    day.places = validatedPlaces;
+    // ── Per-day pairwise proximity enforcement ────────────────────────────
+    // Pick the medoid (place with smallest sum of distances to others) and
+    // drop any place farther than maxIntraDayKm from it. Places without
+    // coords are kept (fail-open).
+    const withCoords = validatedPlaces.filter(p => p.lat != null && p.lng != null);
+    if (withCoords.length >= 2) {
+      let bestIdx = 0;
+      let bestSum = Infinity;
+      for (let i = 0; i < withCoords.length; i++) {
+        let sum = 0;
+        for (let j = 0; j < withCoords.length; j++) {
+          if (i === j) continue;
+          sum += haversineKm(withCoords[i].lat!, withCoords[i].lng!, withCoords[j].lat!, withCoords[j].lng!);
+        }
+        if (sum < bestSum) { bestSum = sum; bestIdx = i; }
+      }
+      const anchor = withCoords[bestIdx];
+      const kept: ValidatedPlace[] = [];
+      for (const vp of validatedPlaces) {
+        if (vp.lat == null || vp.lng == null) { kept.push(vp); continue; }
+        const d = haversineKm(anchor.lat!, anchor.lng!, vp.lat, vp.lng);
+        if (d <= maxIntraDayKm) {
+          kept.push(vp);
+        } else {
+          totalProximityDropped++;
+          console.log(`[validate] Day ${day.day} — proximity drop "${vp.place.name}": ${d.toFixed(1)}km > ${maxIntraDayKm}km from anchor "${anchor.place.name}"`);
+        }
+      }
+      day.places = kept.map(k => k.place);
+    } else {
+      day.places = validatedPlaces.map(k => k.place);
+    }
   }
 
   plan.data = plan.data.filter((d: any) => (d.places || []).length > 0);
-  console.log(`[validate] checked=${totalChecked}, replacedFromAI=${totalReplaced}, replacedFromDB=${totalReplacedFromDb}, dropped=${totalDropped}`);
+  console.log(`[validate] checked=${totalChecked}, replacedFromAI=${totalReplaced}, replacedFromDB=${totalReplacedFromDb}, dropped=${totalDropped}, proximityDropped=${totalProximityDropped}`);
   return plan;
 }
 

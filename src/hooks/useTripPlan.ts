@@ -69,12 +69,26 @@ export const useTripPlan = (tripPlanId: string) => {
       }
       return response.data;
     },
-    // Poll while plan is still streaming
+    // Always treat as fresh when polling — bypasses global staleTime.
+    staleTime: 0,
+    // Poll while plan is still streaming, and continue briefly after `done`
+    // to catch late-arriving translations/photos that may land just after
+    // the status flips.
     refetchInterval: (query) => {
       const data = query.state.data as TripPlan | undefined;
-      if (!data) return false;
+      if (!data) return 3000; // initial load — keep polling until we get something
       if (data.generation_status === "streaming" || data.generation_status === "pending") {
-        return 3000; // 3 seconds
+        return 3000;
+      }
+      // After done/failed: do a few more polls to catch tail updates
+      // (photos, translations). We use updatedAt as a soft cutoff.
+      const lastUpdated = query.state.dataUpdatedAt || 0;
+      const sinceUpdate = Date.now() - lastUpdated;
+      const placesWithoutPhotos = (data.places || []).filter(
+        (p) => !p.place.photos || p.place.photos.length === 0,
+      ).length;
+      if (placesWithoutPhotos > 0 && sinceUpdate < 30_000) {
+        return 4000;
       }
       return false;
     },

@@ -106,27 +106,66 @@ const Index = () => {
   // and any photo/translation backfill).
   useEffect(() => {
     if (!currentTripId) return;
+
+    let debounceTimer: number | null = null;
+    const scheduleInvalidate = () => {
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["tripPlan", currentTripId] });
+      }, 250);
+    };
+
     const channel = supabase
       .channel(`plan-realtime-${currentTripId}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "trip_plan_places", filter: `trip_plan_id=eq.${currentTripId}` },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["tripPlan", currentTripId] });
-        },
+        scheduleInvalidate,
       )
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "trip_plans", filter: `id=eq.${currentTripId}` },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["tripPlan", currentTripId] });
-        },
+        scheduleInvalidate,
       )
       .subscribe();
     return () => {
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
       try { supabase.removeChannel(channel); } catch { /* noop */ }
     };
   }, [currentTripId, queryClient]);
+
+  // Realtime: subscribe to UPDATEs on the `places` table for places currently
+  // in the plan — catches photo backfill and translation updates that don't
+  // touch `trip_plan_places`.
+  useEffect(() => {
+    if (!currentTripId || !tripPlan?.places?.length) return;
+    const placeIds = Array.from(new Set(tripPlan.places.map((p) => p.place.id))).filter(Boolean);
+    if (placeIds.length === 0) return;
+
+    let debounceTimer: number | null = null;
+    const scheduleInvalidate = () => {
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["tripPlan", currentTripId] });
+      }, 400);
+    };
+
+    // Postgres changes filter supports `in.(...)` syntax
+    const filter = `id=in.(${placeIds.join(",")})`;
+    const channel = supabase
+      .channel(`places-realtime-${currentTripId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "places", filter },
+        scheduleInvalidate,
+      )
+      .subscribe();
+
+    return () => {
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      try { supabase.removeChannel(channel); } catch { /* noop */ }
+    };
+  }, [currentTripId, tripPlan?.places, queryClient]);
 
   const isTrackingThis = trackedPlanId === currentTripId;
   const showOverlay = isTrackingThis && !firstBatchReady && (genStatus === "pending" || genStatus === "streaming");

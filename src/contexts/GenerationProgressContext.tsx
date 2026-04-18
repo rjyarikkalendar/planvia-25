@@ -148,6 +148,7 @@ export const GenerationProgressProvider: React.FC<{ children: ReactNode }> = ({ 
     startTracking,
     markFirstBatchReady,
     stopTracking,
+    reportObservedProgress,
   };
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;

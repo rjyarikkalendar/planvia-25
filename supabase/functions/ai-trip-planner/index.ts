@@ -20,6 +20,8 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 
 const MAX_PLACES_PER_DAY = 5;
+const MIN_PLACES_PER_DAY = 2;
+const MAX_BATCH_RETRIES = 2;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -170,6 +172,23 @@ serve(async (req) => {
       const tBg = T0();
       const allPlaceNames = new Set<string>(batch1PlaceNames);
 
+      // (A2) Top up batch 1 immediately if any of its days are short.
+      try {
+        const batch1FillRes = await fillIncompleteDays({
+          tripPlanId: planId,
+          dayStart: 1, dayEnd: batch1End,
+          filters, language, aiModel, locationCtx,
+          locationRadiusKm: effectiveRadiusKm,
+          allPlaceNames,
+          planTitle: batch1.content.title,
+        });
+        if (batch1FillRes.placeIds.length > 0) {
+          postWorkPromises.push(processBatchPostWork("fill-batch1", batch1FillRes.placeIds));
+        }
+      } catch (fillErr) {
+        console.warn(`[bg] batch1 fill failed:`, fillErr instanceof Error ? fillErr.message : String(fillErr));
+      }
+
       // (B2) Build remaining batch ranges, then process in parallel pairs.
       // Start from the day AFTER what we've already produced (cache OR AI batch1).
       const ranges: Array<{ dayStart: number; dayEnd: number }> = [];
@@ -208,9 +227,29 @@ serve(async (req) => {
             const dedupedContent = dedupeBatchAgainst(batch.content, allPlaceNames);
             const appendRes = await appendBatchToPlan(planId, dedupedContent);
             for (const name of collectPlaceNames(dedupedContent)) allPlaceNames.add(name);
-            await markPlanProgress(planId, dayEnd);
 
             console.log(`[bg] appended batch days ${dayStart}-${dayEnd}, +${appendRes.placeIds.length} places`);
+
+            // (D) Top up any day that ended up with < MIN_PLACES_PER_DAY
+            // (either AI returned fewer days than requested, or dedupe stripped
+            // too much). Tries backup_places pool first, then up to 2 AI retries.
+            try {
+              const fillRes = await fillIncompleteDays({
+                tripPlanId: planId,
+                dayStart, dayEnd,
+                filters, language, aiModel, locationCtx,
+                locationRadiusKm: effectiveRadiusKm,
+                allPlaceNames,
+                planTitle: batch1.content.title,
+              });
+              if (fillRes.placeIds.length > 0) {
+                postWorkPromises.push(processBatchPostWork(`fill-${dayStart}-${dayEnd}`, fillRes.placeIds));
+              }
+            } catch (fillErr) {
+              console.warn(`[bg] fill ${dayStart}-${dayEnd} failed:`, fillErr instanceof Error ? fillErr.message : String(fillErr));
+            }
+
+            await markPlanProgress(planId, dayEnd);
             postWorkPromises.push(processBatchPostWork(`batch-${dayStart}-${dayEnd}`, appendRes.placeIds));
           }
         }
@@ -1144,12 +1183,25 @@ async function saveTripPlanToDatabase(
 async function appendBatchToPlan(
   tripPlanId: string,
   batchData: any,
-): Promise<{ placeIds: string[] }> {
+): Promise<{ placeIds: string[]; placeIdsByDay: Record<number, string[]> }> {
   const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
   const allPlaceIds = new Set<string>();
+  const placeIdsByDay: Record<number, string[]> = {};
   const destination = batchData.title || "";
 
   for (const dayData of batchData.data || []) {
+    const dayNum = dayData.day;
+    if (!placeIdsByDay[dayNum]) placeIdsByDay[dayNum] = [];
+
+    // Determine the next free order_number for this day (so retries/backfill
+    // append after existing places instead of colliding on (plan, day, order)).
+    const { data: existingLinks } = await supabase
+      .from("trip_plan_places")
+      .select("order_number")
+      .eq("trip_plan_id", tripPlanId)
+      .eq("day_number", dayNum);
+    let nextOrder = (existingLinks || []).reduce((m: number, r: any) => Math.max(m, r.order_number || 0), 0) + 1;
+
     for (let i = 0; i < (dayData.places || []).length; i++) {
       const placeData = dayData.places[i];
 
@@ -1205,18 +1257,178 @@ async function appendBatchToPlan(
       const { error: linkError } = await supabase.from("trip_plan_places").insert({
         trip_plan_id: tripPlanId,
         place_id: placeId,
-        day_number: dayData.day,
-        order_number: i + 1,
+        day_number: dayNum,
+        order_number: nextOrder,
       });
       if (linkError) {
-        console.error(`[append] Failed to link "${placeData.name}" to day ${dayData.day}: ${linkError.message}`);
+        console.error(`[append] Failed to link "${placeData.name}" to day ${dayNum}: ${linkError.message}`);
       } else {
-        console.log(`[append] Linked "${placeData.name}" -> day ${dayData.day}, order ${i + 1}`);
+        console.log(`[append] Linked "${placeData.name}" -> day ${dayNum}, order ${nextOrder}`);
+        placeIdsByDay[dayNum].push(placeId);
+        nextOrder += 1;
       }
     }
   }
 
-  return { placeIds: Array.from(allPlaceIds) };
+  return { placeIds: Array.from(allPlaceIds), placeIdsByDay };
+}
+
+// ── Retry / fill incomplete days ─────────────────────────────────────────────
+/**
+ * For a given day range, find days that have < MIN_PLACES_PER_DAY linked places
+ * (either completely missing or under-filled), then try to top them up:
+ *  1) From the public.backup_places pool (no AI cost) for the plan's city.
+ *  2) Via up to MAX_BATCH_RETRIES targeted AI calls asking ONLY for the
+ *     missing/short days, passing the full exclusion list so we don't loop
+ *     on duplicates.
+ *
+ * Returns the set of newly linked place IDs (so the caller can run post-work
+ * — enrichment, photo replacement — on them).
+ */
+async function fillIncompleteDays(opts: {
+  tripPlanId: string;
+  dayStart: number;
+  dayEnd: number;
+  filters: any;
+  language: string;
+  aiModel: string;
+  locationCtx: LocationContext;
+  locationRadiusKm: number;
+  allPlaceNames: Set<string>;
+  planTitle: string;
+}): Promise<{ placeIds: string[] }> {
+  const { tripPlanId, dayStart, dayEnd, filters, language, aiModel, locationCtx, locationRadiusKm, allPlaceNames, planTitle } = opts;
+  const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+  const newlyLinked = new Set<string>();
+
+  const countByDay = async (): Promise<Record<number, number>> => {
+    const { data } = await supabase
+      .from("trip_plan_places")
+      .select("day_number")
+      .eq("trip_plan_id", tripPlanId)
+      .gte("day_number", dayStart)
+      .lte("day_number", dayEnd);
+    const counts: Record<number, number> = {};
+    for (let d = dayStart; d <= dayEnd; d++) counts[d] = 0;
+    for (const row of data || []) counts[row.day_number as number] = (counts[row.day_number as number] || 0) + 1;
+    return counts;
+  };
+
+  const computeShortDays = (counts: Record<number, number>) =>
+    Object.entries(counts)
+      .filter(([_, c]) => (c as number) < MIN_PLACES_PER_DAY)
+      .map(([d, c]) => ({ day: Number(d), need: MIN_PLACES_PER_DAY - (c as number) }));
+
+  let counts = await countByDay();
+  let shortDays = computeShortDays(counts);
+  if (shortDays.length === 0) return { placeIds: [] };
+
+  console.log(`[fill] days ${dayStart}-${dayEnd}: ${shortDays.length} day(s) under min (${shortDays.map(s => `d${s.day}:need${s.need}`).join(", ")})`);
+
+  // ── Step 1: try backup_places pool ──────────────────────────────────────
+  if (locationCtx.city) {
+    for (const { day, need } of shortDays) {
+      const candidates = await findBackupCandidates(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, {
+        city: locationCtx.city,
+        countryCode: undefined,
+        excludeNames: Array.from(allPlaceNames),
+        limit: need * 3,
+      });
+      if (candidates.length === 0) continue;
+
+      const picked = candidates.slice(0, need);
+      const dayBatch = {
+        title: planTitle,
+        data: [{
+          day,
+          places: picked.map(c => ({
+            name: c.name,
+            types: c.types || ["tourist_attraction"],
+            description: "",
+          })),
+        }],
+      };
+      try {
+        const res = await appendBatchToPlan(tripPlanId, dayBatch);
+        for (const pid of res.placeIds) newlyLinked.add(pid);
+        for (const c of picked) allPlaceNames.add(c.name);
+        console.log(`[fill] day ${day}: filled ${picked.length} place(s) from backup_places pool`);
+      } catch (e) {
+        console.warn(`[fill] day ${day} backup append failed:`, String(e));
+      }
+    }
+    counts = await countByDay();
+    shortDays = computeShortDays(counts);
+    if (shortDays.length === 0) {
+      console.log(`[fill] all days satisfied via backup_places`);
+      return { placeIds: Array.from(newlyLinked) };
+    }
+  }
+
+  // ── Step 2: targeted AI retries ─────────────────────────────────────────
+  for (let attempt = 1; attempt <= MAX_BATCH_RETRIES && shortDays.length > 0; attempt++) {
+    console.log(`[fill][retry ${attempt}/${MAX_BATCH_RETRIES}] requesting AI for ${shortDays.length} short day(s): ${shortDays.map(s => `d${s.day}`).join(", ")}`);
+
+    // We ask the AI for a fresh batch covering exactly the short days.
+    // generateBatch returns a contiguous range, so for non-contiguous short
+    // days we just request min..max and pick out only the days we need.
+    const minDay = Math.min(...shortDays.map(s => s.day));
+    const maxDay = Math.max(...shortDays.map(s => s.day));
+
+    const batch = await generateBatch({
+      filters, language, aiModel, locationCtx,
+      dayStart: minDay, dayEnd: maxDay, totalDays: dayEnd, // totalDays only affects title wording
+      existingPlaceNames: Array.from(allPlaceNames),
+      isFirstBatch: false,
+      planTitle,
+      locationRadiusKm,
+    });
+
+    if (!batch.success || !batch.content?.data?.length) {
+      console.warn(`[fill][retry ${attempt}] AI returned no data`);
+      continue;
+    }
+
+    // Keep only the days we still need, and trim to exactly `need` places.
+    const shortMap = new Map(shortDays.map(s => [s.day, s.need]));
+    const filteredData: any[] = [];
+    for (const day of batch.content.data) {
+      const need = shortMap.get(day.day);
+      if (!need) continue;
+      const places = (day.places || [])
+        .filter((p: any) => !allPlaceNames.has(p.name))
+        .slice(0, need);
+      if (places.length > 0) filteredData.push({ ...day, places });
+    }
+
+    if (filteredData.length === 0) {
+      console.warn(`[fill][retry ${attempt}] AI returned only duplicates, nothing to add`);
+      continue;
+    }
+
+    const trimmedBatch = { title: planTitle, data: filteredData };
+    try {
+      const res = await appendBatchToPlan(tripPlanId, trimmedBatch);
+      for (const pid of res.placeIds) newlyLinked.add(pid);
+      for (const day of filteredData) {
+        for (const p of day.places) allPlaceNames.add(p.name);
+      }
+      console.log(`[fill][retry ${attempt}] linked +${res.placeIds.length} place(s)`);
+    } catch (e) {
+      console.warn(`[fill][retry ${attempt}] append failed:`, String(e));
+    }
+
+    counts = await countByDay();
+    shortDays = computeShortDays(counts);
+  }
+
+  if (shortDays.length > 0) {
+    console.warn(`[fill] gave up after retries — ${shortDays.length} day(s) still under min: ${shortDays.map(s => `d${s.day}(${counts[s.day]})`).join(", ")}`);
+  } else {
+    console.log(`[fill] all days satisfied after AI retries`);
+  }
+
+  return { placeIds: Array.from(newlyLinked) };
 }
 
 // ── Inline enrichment ────────────────────────────────────────

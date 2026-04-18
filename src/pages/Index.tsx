@@ -518,6 +518,9 @@ const Index = () => {
         loading={addingPlaces}
         onConfirm={handleConfirmAddPlaces}
       />
+
+      {/* Fullscreen overlay during initial generation (before first batch) */}
+      <GenerationOverlay visible={showOverlay} />
     </div>
   );
 };

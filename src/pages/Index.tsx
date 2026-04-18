@@ -371,6 +371,9 @@ const Index = () => {
       />
 
       <main className="container mx-auto px-4 py-6 space-y-6">
+        {/* Sticky inline progress strip while remaining days stream in */}
+        <GenerationStickyBar visible={showStickyBar} />
+
         {/* Expiry warning for temporary plans */}
         {tripPlan?.access === "TEMPORARY" && tripPlan?.expires_at && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
@@ -428,21 +431,31 @@ const Index = () => {
           </Card>
         ) : (
           <DragDropContext onDragEnd={handleDragEnd}>
-            {displayDays.map((day) => (
-              <TripDay 
-                key={`day-${day}`} 
-                day={{
-                  dayNumber: day,
-                  events: eventsByDay[day] || []
-                }}
-                onDeletePlace={handleDeletePlace}
-                onDeleteDay={handleDeleteDayRequest}
-                onAddPlaces={handleOpenAddPlaces}
-              />
-            ))}
+            <AnimatePresence initial={false}>
+              {displayDays.map((day) => (
+                <motion.div
+                  key={`day-${day}`}
+                  layout
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.35, ease: "easeOut" }}
+                >
+                  <TripDay
+                    day={{
+                      dayNumber: day,
+                      events: eventsByDay[day] || [],
+                    }}
+                    onDeletePlace={handleDeletePlace}
+                    onDeleteDay={handleDeleteDayRequest}
+                    onAddPlaces={handleOpenAddPlaces}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </DragDropContext>
         )}
-        
+
         {!isLoading && !error && (
           <div className="space-y-3">
             <motion.button

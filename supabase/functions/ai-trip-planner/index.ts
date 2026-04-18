@@ -1166,11 +1166,14 @@ async function saveTripPlanToDatabase(
 
       const prevDays = seenPlaces.get(placeId);
       if (prevDays) {
-        console.warn(`⚠️ Duplicate place "${placeData.name}" (id: ${placeId}) — already in days [${prevDays.join(",")}], now day ${dayData.day}`);
-        prevDays.push(dayData.day);
-      } else {
-        seenPlaces.set(placeId, [dayData.day]);
+        // Same place_id already linked in this plan — skip silently to avoid
+        // unique constraint (trip_plan_id, place_id, day) violation. We never
+        // want to crash the whole save just because AI repeated a place.
+        console.warn(`⚠️ Skipping duplicate link for "${placeData.name}" (id: ${placeId}) — already in days [${prevDays.join(",")}], now day ${dayData.day}`);
+        if (!prevDays.includes(dayData.day)) prevDays.push(dayData.day);
+        continue;
       }
+      seenPlaces.set(placeId, [dayData.day]);
 
       console.log(`Linking place "${placeData.name}" (id: ${placeId}) -> day ${dayData.day}, order ${i + 1}`);
 
@@ -1184,8 +1187,10 @@ async function saveTripPlanToDatabase(
         });
 
       if (linkError) {
-        console.error(`Failed to link place "${placeData.name}" (id: ${placeId}) to day ${dayData.day}: ${linkError.message}`);
-        throw new Error(`Failed to link place "${placeData.name}": ${linkError.message}`);
+        // Don't crash the whole plan — log and move on. A missing link is
+        // recoverable later via fillIncompleteDays / drag-drop edits.
+        console.error(`[save] Skipping link for "${placeData.name}" (id: ${placeId}) day ${dayData.day}: ${linkError.message}`);
+        continue;
       }
     }
   }

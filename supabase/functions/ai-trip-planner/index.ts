@@ -308,25 +308,39 @@ function collectPlaceNames(content: any): string[] {
   }
   return names;
 }
-// (C) Post-dedupe: drop non-repeatable places whose name was already used in this plan.
+// (C) Post-dedupe: drop non-repeatable places whose name was already used in this plan,
+// AND drop duplicates that appear twice within the same day (AI sometimes repeats).
 // Mutates a shallow clone of the batch and returns it.
 function dedupeBatchAgainst(batchContent: any, alreadySeenNames: Set<string>): any {
   if (!batchContent?.data) return batchContent;
   const seenLower = new Set(Array.from(alreadySeenNames).map(n => n.toLowerCase().trim()));
   const cloned = { ...batchContent, data: [] as any[] };
-  let dropped = 0;
+  let droppedCross = 0;
+  let droppedIntraDay = 0;
   for (const day of batchContent.data) {
+    // Per-day Set — catches duplicates within the same day even for repeatable places
+    // (we never want the SAME place twice in one day, period).
+    const seenInDay = new Set<string>();
     const filtered = (day.places || []).filter((p: any) => {
       const key = (p.name || "").toLowerCase().trim();
       if (!key) return false;
+      // 1) Intra-day dedup — always drop, even for repeatable types
+      if (seenInDay.has(key)) {
+        droppedIntraDay++;
+        console.log(`[dedupe] intra-day duplicate dropped: "${p.name}" (day ${day.day})`);
+        return false;
+      }
+      seenInDay.add(key);
+      // 2) Cross-day dedup — only drop if non-repeatable
       if (isRepeatablePlace(p.name || "", p.types || [])) return true;
-      if (seenLower.has(key)) { dropped++; return false; }
+      if (seenLower.has(key)) { droppedCross++; return false; }
       seenLower.add(key);
       return true;
     });
     cloned.data.push({ ...day, places: filtered });
   }
-  if (dropped > 0) console.log(`[dedupe] dropped ${dropped} cross-batch duplicate place(s)`);
+  if (droppedCross > 0) console.log(`[dedupe] dropped ${droppedCross} cross-batch duplicate place(s)`);
+  if (droppedIntraDay > 0) console.log(`[dedupe] dropped ${droppedIntraDay} intra-day duplicate place(s)`);
   return cloned;
 }
 

@@ -68,6 +68,7 @@ const slideVariants = {
 const AiPlanner = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
+  const { startTracking } = useGenerationProgress();
 
   const [stepIndex, setStepIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -110,28 +111,43 @@ const AiPlanner = () => {
     return true;
   };
 
+  /** Estimate total days from selected duration option. Used to seed the
+   *  progress bar before the server reports total_days_planned. */
+  const estimatedDays = (() => {
+    const id = selectedFilters.duration?.[0];
+    if (id === "weekend") return 3;
+    if (id === "week") return 7;
+    if (id === "twoweeks") return 14;
+    if (id === "month") return 30;
+    return 0;
+  })();
+
   const handleGeneratePlan = async () => {
     try {
       setIsGenerating(true);
       setAiResponse(null);
+      // Start tracking with estimated total — overlay shows immediately.
+      startTracking("__pending__", estimatedDays);
       const response = await aiTripPlannerService.generateTripPlan(selectedFilters, "openai", language, selectedLocation);
       if (response.success && response.content) {
-        // Validate plan has actual data
         const content = typeof response.content === 'string' ? JSON.parse(response.content) : response.content;
         if (!content?.data || !Array.isArray(content.data) || content.data.length === 0) {
           toast.error(isRu ? "AI сгенерировал пустой план. Попробуйте снова." : "AI generated an empty plan. Please try again.");
           return;
         }
         setAiResponse(content);
-        toast.success(isRu ? "План создан!" : "Plan generated!");
         if (response.tripPlanId) {
-          // Store temp plan ID for later binding on login
+          // Re-bind tracker to the real plan id and navigate immediately —
+          // overlay continues on the plan page until first batch is rendered.
+          startTracking(response.tripPlanId, estimatedDays);
           const tempPlanIds = JSON.parse(localStorage.getItem('temp_plan_ids') || '[]');
           if (!tempPlanIds.includes(response.tripPlanId)) {
             tempPlanIds.push(response.tripPlanId);
             localStorage.setItem('temp_plan_ids', JSON.stringify(tempPlanIds));
           }
-          setTimeout(() => navigate(`/plan/${response.tripPlanId}`), 1500);
+          navigate(`/plan/${response.tripPlanId}`);
+        } else {
+          toast.success(isRu ? "План создан!" : "Plan generated!");
         }
       } else {
         toast.error(response.error || (isRu ? "Ошибка генерации" : "Error generating plan"));

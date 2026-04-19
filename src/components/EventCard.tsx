@@ -45,28 +45,28 @@ const EventCard = ({ event, isDragging, onDelete }: EventProps) => {
         <button
           type="button"
           onClick={handleOpen}
-          className="w-20 h-20 flex-shrink-0 rounded-xl overflow-hidden focus:outline-none focus:ring-2 focus:ring-primary"
+          className="flex flex-1 min-w-0 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
           aria-label={localizedEvent?.name || event.title}
         >
-          <img
-            src={event.images?.[0] || "/placeholder.svg"}
-            alt={localizedEvent?.name || event.title}
-            className="w-full h-full object-cover"
-          />
-        </button>
-        <div className="flex flex-col justify-center flex-1 min-w-0">
-          <button type="button" onClick={handleOpen} className="text-left focus:outline-none">
+          <div className="w-20 h-20 flex-shrink-0 rounded-xl overflow-hidden">
+            <img
+              src={event.images?.[0] || "/placeholder.svg"}
+              alt={localizedEvent?.name || event.title}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="flex flex-col justify-center flex-1 min-w-0">
             <h3 className="font-medium text-base truncate text-black hover:text-primary transition-colors">
               {localizedEvent?.name || event.title}
             </h3>
-          </button>
-          <p className="text-sm text-[#8B8B8B] line-clamp-2">
-            {localizedEvent?.description || event.description}
-          </p>
-          <p className="text-sm text-[#8B8B8B] truncate mt-1">
-            {localizedEvent?.address || event.address}
-          </p>
-        </div>
+            <p className="text-sm text-[#8B8B8B] line-clamp-2">
+              {localizedEvent?.description || event.description}
+            </p>
+            <p className="text-sm text-[#8B8B8B] truncate mt-1">
+              {localizedEvent?.address || event.address}
+            </p>
+          </div>
+        </button>
         {onDelete && (
           <motion.button
             whileHover={{ scale: 1.1 }}

@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import {
-  Drawer,
-  DrawerContent,
-} from "@/components/ui/drawer";
+import { Drawer as DrawerPrimitiveRoot } from "vaul";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePlaceDetail } from "@/contexts/PlaceDetailContext";
 import { usePlaceDetails } from "@/hooks/usePlaceDetails";
@@ -11,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, ExternalLink, Globe, MapPin, Phone, Star, X } from "lucide-react";
 import MiniMap from "./MiniMap";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
 
 const Gallery = ({ photos, alt }: { photos: string[]; alt: string }) => {
   const [idx, setIdx] = useState(0);
@@ -47,9 +44,10 @@ const Gallery = ({ photos, alt }: { photos: string[]; alt: string }) => {
             {photos.map((_, i) => (
               <span
                 key={i}
-                className={`h-1.5 rounded-full transition-all ${
-                  i === idx ? "w-5 bg-primary" : "w-1.5 bg-background/70"
-                }`}
+                className={cn(
+                  "h-1.5 rounded-full transition-all",
+                  i === idx ? "w-5 bg-primary" : "w-1.5 bg-background/70",
+                )}
               />
             ))}
           </div>
@@ -85,12 +83,17 @@ const PlaceContent = ({ placeId, onClose }: { placeId: string; onClose: () => vo
   }
 
   const hasCoords = typeof data.latitude === "number" && typeof data.longitude === "number";
+  const mapsUrl = hasCoords
+    ? `https://www.google.com/maps/search/?api=1&query=${data.latitude},${data.longitude}`
+    : data.address
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address)}`
+      : null;
 
   return (
     <div className="flex flex-col">
       <Gallery photos={data.photos} alt={data.name} />
 
-      <div className="p-5 space-y-4">
+      <div className="p-5 space-y-4 pb-10">
         <div>
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-xl font-bold leading-tight">{data.name}</h2>
@@ -118,18 +121,40 @@ const PlaceContent = ({ placeId, onClose }: { placeId: string; onClose: () => vo
           </p>
         )}
 
-        <div className="space-y-2.5 text-sm">
-          {data.address && (
-            <a
-              href={hasCoords ? `https://www.google.com/maps/search/?api=1&query=${data.latitude},${data.longitude}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.address)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-start gap-2.5 text-foreground hover:text-primary transition-colors"
-            >
-              <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
-              <span>{data.address}</span>
-            </a>
-          )}
+        {data.address && (
+          <a
+            href={mapsUrl || "#"}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-start gap-2.5 text-sm text-foreground hover:text-primary transition-colors"
+          >
+            <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+            <span>{data.address}</span>
+          </a>
+        )}
+
+        {hasCoords && (
+          <div className="space-y-2 pt-1">
+            <MiniMap lat={data.latitude!} lng={data.longitude!} label={data.name} />
+            <div className="flex justify-end">
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs h-8"
+                onClick={() => {
+                  // Future: navigate to dedicated map view with all places.
+                  // For now: open Google Maps as a fallback so the button is functional.
+                  if (mapsUrl) window.open(mapsUrl, "_blank", "noopener,noreferrer");
+                }}
+              >
+                <MapPin className="h-3.5 w-3.5 mr-1" />
+                View on map
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-2.5 text-sm pt-1">
           {data.phone && (
             <a href={`tel:${data.phone}`} className="flex items-center gap-2.5 text-foreground hover:text-primary transition-colors">
               <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -149,12 +174,6 @@ const PlaceContent = ({ placeId, onClose }: { placeId: string; onClose: () => vo
             </a>
           )}
         </div>
-
-        {hasCoords && (
-          <div className="pt-1">
-            <MiniMap lat={data.latitude!} lng={data.longitude!} label={data.name} />
-          </div>
-        )}
       </div>
     </div>
   );
@@ -166,14 +185,29 @@ const PlaceDetailPanel = () => {
   const open = !!openPlaceId;
 
   if (isMobile) {
+    // Use vaul Drawer directly so we can control snap height + custom overlay
+    // that covers the entire screen (incl. sticky header).
     return (
-      <Drawer open={open} onOpenChange={(o) => !o && closePlace()}>
-        <DrawerContent className="max-h-[92vh]">
-          <ScrollArea className="max-h-[calc(92vh-2rem)]">
-            {openPlaceId && <PlaceContent placeId={openPlaceId} onClose={closePlace} />}
-          </ScrollArea>
-        </DrawerContent>
-      </Drawer>
+      <DrawerPrimitiveRoot.Root
+        open={open}
+        onOpenChange={(o) => !o && closePlace()}
+        shouldScaleBackground={false}
+      >
+        <DrawerPrimitiveRoot.Portal>
+          <DrawerPrimitiveRoot.Overlay className="fixed inset-0 z-[200] bg-black/60" />
+          <DrawerPrimitiveRoot.Content
+            className="fixed inset-x-0 bottom-0 z-[201] flex flex-col rounded-t-[16px] border-t bg-background outline-none"
+            style={{ height: "82vh" }}
+          >
+            {/* Drag handle (also acts as a draggable area) */}
+            <div className="mx-auto mt-2.5 mb-1 h-1.5 w-12 rounded-full bg-muted-foreground/30 shrink-0" />
+            <DrawerPrimitiveRoot.Title className="sr-only">Place details</DrawerPrimitiveRoot.Title>
+            <div className="flex-1 overflow-y-auto overscroll-contain">
+              {openPlaceId && <PlaceContent placeId={openPlaceId} onClose={closePlace} />}
+            </div>
+          </DrawerPrimitiveRoot.Content>
+        </DrawerPrimitiveRoot.Portal>
+      </DrawerPrimitiveRoot.Root>
     );
   }
 
@@ -181,7 +215,7 @@ const PlaceDetailPanel = () => {
     <Sheet open={open} onOpenChange={(o) => !o && closePlace()}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-md p-0 overflow-hidden"
+        className="w-full sm:max-w-md p-0 overflow-hidden flex flex-col"
       >
         <button
           onClick={closePlace}
@@ -190,9 +224,9 @@ const PlaceDetailPanel = () => {
         >
           <X className="h-4 w-4" />
         </button>
-        <ScrollArea className="h-full">
+        <div className="flex-1 overflow-y-auto">
           {openPlaceId && <PlaceContent placeId={openPlaceId} onClose={closePlace} />}
-        </ScrollArea>
+        </div>
       </SheetContent>
     </Sheet>
   );

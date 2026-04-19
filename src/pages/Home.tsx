@@ -202,6 +202,11 @@ const Home = () => {
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                      {destination.total_days_planned != null && (
+                        <div className="absolute top-2 right-2 bg-background/90 backdrop-blur text-foreground text-xs font-semibold rounded-full px-2.5 py-1 shadow-sm">
+                          {destination.total_days_planned} {destination.total_days_planned === 1 ? 'day' : 'days'}
+                        </div>
+                      )}
                       <div className="absolute bottom-0 left-0 right-0 p-4">
                         <p className="text-white font-semibold text-lg leading-tight">
                           {localizedDestination?.name || destination.name}

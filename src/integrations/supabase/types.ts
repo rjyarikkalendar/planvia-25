@@ -599,6 +599,10 @@ export type Database = {
     }
     Functions: {
       increment_plan_views: { Args: { plan_id: string }; Returns: undefined }
+      recalc_total_days_planned: {
+        Args: { p_plan_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       access: "ALL" | "PERSON" | "TEMPORARY"

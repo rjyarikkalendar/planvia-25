@@ -68,14 +68,20 @@ interface PlanCard {
   place_types: string[];
 }
 
+type SortKey = "newest" | "popular" | "duration_asc" | "duration_desc" | "alpha";
+
+const isSortKey = (v: string): v is SortKey =>
+  v === "newest" || v === "popular" || v === "duration_asc" || v === "duration_desc" || v === "alpha";
+
 const useUrlState = () => {
   const [params, setParams] = useSearchParams();
+  const sortRaw = params.get("sort") || "newest";
   return {
     q: params.get("q") || "",
     region: params.get("region") || "",
     minDays: params.get("min_days") ? parseInt(params.get("min_days")!) : 1,
     maxDays: params.get("max_days") ? parseInt(params.get("max_days")!) : 14,
-    sort: (params.get("sort") as keyof typeof SORT_LABELS) || "newest",
+    sort: (isSortKey(sortRaw) ? sortRaw : "newest") as SortKey,
     types: (params.get("types") || "").split(",").filter(Boolean),
     page: params.get("page") ? parseInt(params.get("page")!) : 1,
     setParams,

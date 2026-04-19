@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import Home from './pages/Home';
 import Index from './pages/Index';
+import Plans from './pages/Plans';
 import RouteView from './pages/Route';
 import AiPlanner from './pages/AiPlanner';
 import Auth from './pages/Auth';
@@ -15,6 +16,8 @@ import Cashback from './pages/Cashback';
 import Profile from './pages/Profile';
 import { LanguageProvider } from './i18n';
 import { GenerationProgressProvider } from './contexts/GenerationProgressContext';
+import { PlaceDetailProvider } from './contexts/PlaceDetailContext';
+import PlaceDetailPanel from './components/PlaceDetailPanel';
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({
@@ -32,11 +35,13 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
         <GenerationProgressProvider>
+        <PlaceDetailProvider>
         <Router>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/verify" element={<Verify />} />
+            <Route path="/plans" element={<Plans />} />
             <Route path="/plan/:tripId" element={<Index />} />
             <Route path="/route/:tripId" element={<RouteView />} />
             <Route path="/route" element={<RouteView />} />
@@ -47,8 +52,10 @@ function App() {
             <Route path="/admin/sync" element={<AdminSync />} />
             <Route path="/admin/plans" element={<AdminPlans />} />
           </Routes>
+          <PlaceDetailPanel />
         </Router>
         <Toaster position="top-center" closeButton richColors />
+        </PlaceDetailProvider>
         </GenerationProgressProvider>
       </LanguageProvider>
     </QueryClientProvider>

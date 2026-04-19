@@ -182,6 +182,7 @@ const PlaceContent = ({ placeId, onClose }: { placeId: string; onClose: () => vo
 
 const PlaceDetailPanel = () => {
   const { openPlaceId, closePlace } = usePlaceDetail();
+  const { t } = useLanguage();
   const isMobile = useIsMobile();
   const open = !!openPlaceId;
 
@@ -202,7 +203,7 @@ const PlaceDetailPanel = () => {
           >
             {/* Drag handle (also acts as a draggable area) */}
             <div className="mx-auto mt-2.5 mb-1 h-1.5 w-12 rounded-full bg-muted-foreground/30 shrink-0" />
-            <DrawerPrimitiveRoot.Title className="sr-only">Place details</DrawerPrimitiveRoot.Title>
+            <DrawerPrimitiveRoot.Title className="sr-only">{t('place.details')}</DrawerPrimitiveRoot.Title>
             <div className="flex-1 overflow-y-auto overscroll-contain">
               {openPlaceId && <PlaceContent placeId={openPlaceId} onClose={closePlace} />}
             </div>
@@ -220,7 +221,7 @@ const PlaceDetailPanel = () => {
       >
         <button
           onClick={closePlace}
-          aria-label="Close"
+          aria-label={t('place.close')}
           className="absolute right-3 top-3 z-10 h-9 w-9 rounded-full bg-background/90 backdrop-blur flex items-center justify-center shadow-md hover:bg-background"
         >
           <X className="h-4 w-4" />

@@ -260,7 +260,7 @@ const Plans = () => {
         setTotalPages(res.data.totalPages);
         setTotal(res.data.total);
       } else {
-        toast.error(res.error || "Failed to load plans");
+        toast.error(res.error || t('plans.failedLoad'));
         setPlans([]);
       }
       setLoading(false);
@@ -295,7 +295,7 @@ const Plans = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header showTabs={false} title="Explore plans" />
+      <Header showTabs={false} title={t('plans.title')} />
 
       <div className="container mx-auto px-4 py-6 lg:py-10">
         <div className="flex flex-col lg:flex-row gap-6">
@@ -303,9 +303,10 @@ const Plans = () => {
           <aside className="hidden lg:block w-64 shrink-0">
             <div className="sticky top-20 bg-card border border-border rounded-2xl p-5">
               <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4" /> Filters
+                <SlidersHorizontal className="h-4 w-4" /> {t('plans.filters')}
               </h3>
               <FilterControls
+                t={t}
                 region={region}
                 setRegion={(v) => {
                   setRegion(v);
@@ -334,7 +335,7 @@ const Plans = () => {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Search plans by name…"
+                  placeholder={t('plans.searchPlaceholder')}
                   className="pl-9"
                 />
               </div>
@@ -351,8 +352,8 @@ const Plans = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.entries(SORT_LABELS).map(([k, v]) => (
-                      <SelectItem key={k} value={k}>{v}</SelectItem>
+                    {SORT_KEYS.map(({ key, tk }) => (
+                      <SelectItem key={key} value={key}>{t(tk)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -371,9 +372,10 @@ const Plans = () => {
                   </SheetTrigger>
                   <SheetContent side="right" className="w-80 overflow-auto">
                     <SheetHeader className="mb-4">
-                      <SheetTitle>Filters</SheetTitle>
+                      <SheetTitle>{t('plans.filters')}</SheetTitle>
                     </SheetHeader>
                     <FilterControls
+                      t={t}
                       region={region}
                       setRegion={(v) => {
                         setRegion(v);
@@ -404,21 +406,21 @@ const Plans = () => {
                 )}
                 {(daysRange[0] !== 1 || daysRange[1] !== 14) && (
                   <Badge variant="secondary" className="gap-1">
-                    {daysRange[0]}–{daysRange[1] >= 14 ? "14+" : daysRange[1]} days
+                    {daysRange[0]}–{daysRange[1] >= 14 ? "14+" : daysRange[1]} {t('days_plural')}
                     <button onClick={() => setDaysRange([1, 14])} className="ml-0.5"><X className="h-3 w-3" /></button>
                   </Badge>
                 )}
-                {selectedTypes.map((t) => (
-                  <Badge key={t} variant="secondary" className="gap-1">
-                    {TYPE_OPTIONS.find((o) => o.id === t)?.label || t}
-                    <button onClick={() => toggleType(t)} className="ml-0.5"><X className="h-3 w-3" /></button>
+                {selectedTypes.map((typeId) => (
+                  <Badge key={typeId} variant="secondary" className="gap-1">
+                    {(() => { const o = TYPE_OPTIONS.find((o) => o.id === typeId); return o ? t(o.labelKey) : typeId; })()}
+                    <button onClick={() => toggleType(typeId)} className="ml-0.5"><X className="h-3 w-3" /></button>
                   </Badge>
                 ))}
               </div>
             )}
 
             <div className="text-xs text-muted-foreground mb-3">
-              {loading ? "Loading…" : `${total} plan${total === 1 ? "" : "s"} found`}
+              {loading ? t('plans.loading') : (total === 1 ? t('plans.foundOne', { count: total }) : t('plans.found', { count: total }))}
             </div>
 
             {loading ? (
@@ -429,8 +431,8 @@ const Plans = () => {
               </div>
             ) : plans.length === 0 ? (
               <div className="text-center py-16">
-                <p className="text-muted-foreground">No plans match your filters.</p>
-                <Button variant="outline" onClick={resetFilters} className="mt-4">Reset filters</Button>
+                <p className="text-muted-foreground">{t('plans.noMatch')}</p>
+                <Button variant="outline" onClick={resetFilters} className="mt-4">{t('plans.resetFilters')}</Button>
               </div>
             ) : (
               <>

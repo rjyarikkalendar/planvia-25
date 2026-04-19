@@ -9,13 +9,15 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, ExternalLink, Globe, MapPin, Phone, Star, X } from "lucide-react";
 import MiniMap from "./MiniMap";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/i18n";
 
 const Gallery = ({ photos, alt }: { photos: string[]; alt: string }) => {
   const [idx, setIdx] = useState(0);
+  const { t } = useLanguage();
   if (!photos.length) {
     return (
       <div className="aspect-[4/3] w-full bg-muted flex items-center justify-center text-muted-foreground text-sm">
-        No photos
+        {t('place.noPhotos')}
       </div>
     );
   }
@@ -28,14 +30,14 @@ const Gallery = ({ photos, alt }: { photos: string[]; alt: string }) => {
         <>
           <button
             onClick={prev}
-            aria-label="Previous photo"
+            aria-label={t('place.previousPhoto')}
             className="absolute left-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-background/80 backdrop-blur flex items-center justify-center hover:bg-background"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
           <button
             onClick={next}
-            aria-label="Next photo"
+            aria-label={t('place.nextPhoto')}
             className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-background/80 backdrop-blur flex items-center justify-center hover:bg-background"
           >
             <ChevronRight className="h-5 w-5" />
@@ -59,6 +61,7 @@ const Gallery = ({ photos, alt }: { photos: string[]; alt: string }) => {
 
 const PlaceContent = ({ placeId, onClose }: { placeId: string; onClose: () => void }) => {
   const { data, isLoading, error } = usePlaceDetails(placeId);
+  const { t } = useLanguage();
 
   if (isLoading) {
     return (
@@ -76,8 +79,8 @@ const PlaceContent = ({ placeId, onClose }: { placeId: string; onClose: () => vo
   if (error || !data) {
     return (
       <div className="p-6 text-center">
-        <p className="text-destructive text-sm">{(error as Error)?.message || "Failed to load place"}</p>
-        <Button onClick={onClose} variant="outline" className="mt-4">Close</Button>
+        <p className="text-destructive text-sm">{(error as Error)?.message || t('place.failedToLoad')}</p>
+        <Button onClick={onClose} variant="outline" className="mt-4">{t('place.close')}</Button>
       </div>
     );
   }
@@ -142,13 +145,11 @@ const PlaceContent = ({ placeId, onClose }: { placeId: string; onClose: () => vo
                 size="sm"
                 className="text-xs h-8"
                 onClick={() => {
-                  // Future: navigate to dedicated map view with all places.
-                  // For now: open Google Maps as a fallback so the button is functional.
                   if (mapsUrl) window.open(mapsUrl, "_blank", "noopener,noreferrer");
                 }}
               >
                 <MapPin className="h-3.5 w-3.5 mr-1" />
-                View on map
+                {t('place.viewOnMap')}
               </Button>
             </div>
           </div>
@@ -181,6 +182,7 @@ const PlaceContent = ({ placeId, onClose }: { placeId: string; onClose: () => vo
 
 const PlaceDetailPanel = () => {
   const { openPlaceId, closePlace } = usePlaceDetail();
+  const { t } = useLanguage();
   const isMobile = useIsMobile();
   const open = !!openPlaceId;
 
@@ -201,7 +203,7 @@ const PlaceDetailPanel = () => {
           >
             {/* Drag handle (also acts as a draggable area) */}
             <div className="mx-auto mt-2.5 mb-1 h-1.5 w-12 rounded-full bg-muted-foreground/30 shrink-0" />
-            <DrawerPrimitiveRoot.Title className="sr-only">Place details</DrawerPrimitiveRoot.Title>
+            <DrawerPrimitiveRoot.Title className="sr-only">{t('place.details')}</DrawerPrimitiveRoot.Title>
             <div className="flex-1 overflow-y-auto overscroll-contain">
               {openPlaceId && <PlaceContent placeId={openPlaceId} onClose={closePlace} />}
             </div>
@@ -219,7 +221,7 @@ const PlaceDetailPanel = () => {
       >
         <button
           onClick={closePlace}
-          aria-label="Close"
+          aria-label={t('place.close')}
           className="absolute right-3 top-3 z-10 h-9 w-9 rounded-full bg-background/90 backdrop-blur flex items-center justify-center shadow-md hover:bg-background"
         >
           <X className="h-4 w-4" />

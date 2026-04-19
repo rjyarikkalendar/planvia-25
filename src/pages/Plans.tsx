@@ -38,23 +38,23 @@ import { toast } from "sonner";
 const PAGE_SIZE = 12;
 
 const TYPE_OPTIONS = [
-  { id: "restaurant", label: "Food & Restaurants" },
-  { id: "museum", label: "Museums" },
-  { id: "park", label: "Parks & Nature" },
-  { id: "tourist_attraction", label: "Attractions" },
-  { id: "art_gallery", label: "Art" },
-  { id: "shopping_mall", label: "Shopping" },
-  { id: "night_club", label: "Nightlife" },
-  { id: "place_of_worship", label: "Religious sites" },
+  { id: "restaurant", labelKey: "plans.type.restaurant" },
+  { id: "museum", labelKey: "plans.type.museum" },
+  { id: "park", labelKey: "plans.type.park" },
+  { id: "tourist_attraction", labelKey: "plans.type.tourist_attraction" },
+  { id: "art_gallery", labelKey: "plans.type.art_gallery" },
+  { id: "shopping_mall", labelKey: "plans.type.shopping_mall" },
+  { id: "night_club", labelKey: "plans.type.night_club" },
+  { id: "place_of_worship", labelKey: "plans.type.place_of_worship" },
 ];
 
-const SORT_LABELS: Record<string, string> = {
-  newest: "Newest",
-  popular: "Most popular",
-  duration_asc: "Shortest first",
-  duration_desc: "Longest first",
-  alpha: "A → Z",
-};
+const SORT_KEYS: Array<{ key: string; tk: string }> = [
+  { key: "newest", tk: "plans.sort.newest" },
+  { key: "popular", tk: "plans.sort.popular" },
+  { key: "duration_asc", tk: "plans.sort.duration_asc" },
+  { key: "duration_desc", tk: "plans.sort.duration_desc" },
+  { key: "alpha", tk: "plans.sort.alpha" },
+];
 
 interface PlanCard {
   id: string;
@@ -96,6 +96,7 @@ const FilterControls = ({
   selectedTypes,
   toggleType,
   onReset,
+  t,
 }: {
   region: string;
   setRegion: (v: string) => void;
@@ -104,12 +105,13 @@ const FilterControls = ({
   selectedTypes: string[];
   toggleType: (t: string) => void;
   onReset: () => void;
+  t: (k: string, opts?: any) => string;
 }) => (
   <div className="space-y-6">
     <div>
-      <label className="text-sm font-medium text-foreground mb-2 block">City or country</label>
+      <label className="text-sm font-medium text-foreground mb-2 block">{t('plans.cityOrCountry')}</label>
       <Input
-        placeholder="e.g. Paris"
+        placeholder={t('plans.cityPlaceholder')}
         value={region}
         onChange={(e) => setRegion(e.target.value)}
       />
@@ -117,9 +119,9 @@ const FilterControls = ({
 
     <div>
       <label className="text-sm font-medium text-foreground mb-2 flex items-center justify-between">
-        <span>Trip length</span>
+        <span>{t('plans.tripLength')}</span>
         <span className="text-xs text-muted-foreground">
-          {daysRange[0]}–{daysRange[1] >= 14 ? "14+" : daysRange[1]} days
+          {daysRange[0]}–{daysRange[1] >= 14 ? "14+" : daysRange[1]} {t('days_plural')}
         </span>
       </label>
       <Slider
@@ -133,7 +135,7 @@ const FilterControls = ({
     </div>
 
     <div>
-      <label className="text-sm font-medium text-foreground mb-2 block">Place types</label>
+      <label className="text-sm font-medium text-foreground mb-2 block">{t('plans.placeTypes')}</label>
       <div className="grid grid-cols-1 gap-1.5 max-h-64 overflow-auto pr-1">
         {TYPE_OPTIONS.map((opt) => {
           const checked = selectedTypes.includes(opt.id);
@@ -143,7 +145,7 @@ const FilterControls = ({
               className="flex items-center gap-2 text-sm cursor-pointer rounded-md px-2 py-1.5 hover:bg-muted"
             >
               <Checkbox checked={checked} onCheckedChange={() => toggleType(opt.id)} />
-              <span>{opt.label}</span>
+              <span>{t(opt.labelKey)}</span>
             </label>
           );
         })}
@@ -151,12 +153,12 @@ const FilterControls = ({
     </div>
 
     <Button variant="ghost" size="sm" onClick={onReset} className="w-full">
-      <X className="h-4 w-4 mr-1" /> Reset filters
+      <X className="h-4 w-4 mr-1" /> {t('plans.resetFilters')}
     </Button>
   </div>
 );
 
-const PlanGridCard = ({ plan }: { plan: PlanCard }) => {
+const PlanGridCard = ({ plan, t }: { plan: PlanCard; t: (k: string) => string }) => {
   const cover = plan.cover_photo || plan.photos?.[0] || "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=1000";
   return (
     <motion.div
@@ -178,7 +180,7 @@ const PlanGridCard = ({ plan }: { plan: PlanCard }) => {
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
           {plan.total_days_planned != null && (
             <div className="absolute top-2 right-2 bg-background/90 backdrop-blur text-foreground text-xs font-semibold rounded-full px-2.5 py-1">
-              {plan.total_days_planned} {plan.total_days_planned === 1 ? "day" : "days"}
+              {plan.total_days_planned} {plan.total_days_planned === 1 ? t('day') : t('days_plural')}
             </div>
           )}
           <div className="absolute bottom-2 left-2 right-2">
@@ -201,7 +203,7 @@ const PlanGridCard = ({ plan }: { plan: PlanCard }) => {
 };
 
 const Plans = () => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const url = useUrlState();
   const [search, setSearch] = useState(url.q);
   const [region, setRegion] = useState(url.region);
@@ -258,7 +260,7 @@ const Plans = () => {
         setTotalPages(res.data.totalPages);
         setTotal(res.data.total);
       } else {
-        toast.error(res.error || "Failed to load plans");
+        toast.error(res.error || t('plans.failedLoad'));
         setPlans([]);
       }
       setLoading(false);
@@ -293,7 +295,7 @@ const Plans = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header showTabs={false} title="Explore plans" />
+      <Header showTabs={false} title={t('plans.title')} />
 
       <div className="container mx-auto px-4 py-6 lg:py-10">
         <div className="flex flex-col lg:flex-row gap-6">
@@ -301,9 +303,10 @@ const Plans = () => {
           <aside className="hidden lg:block w-64 shrink-0">
             <div className="sticky top-20 bg-card border border-border rounded-2xl p-5">
               <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4" /> Filters
+                <SlidersHorizontal className="h-4 w-4" /> {t('plans.filters')}
               </h3>
               <FilterControls
+                t={t}
                 region={region}
                 setRegion={(v) => {
                   setRegion(v);
@@ -332,7 +335,7 @@ const Plans = () => {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Search plans by name…"
+                  placeholder={t('plans.searchPlaceholder')}
                   className="pl-9"
                 />
               </div>
@@ -349,8 +352,8 @@ const Plans = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.entries(SORT_LABELS).map(([k, v]) => (
-                      <SelectItem key={k} value={k}>{v}</SelectItem>
+                    {SORT_KEYS.map(({ key, tk }) => (
+                      <SelectItem key={key} value={key}>{t(tk)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -369,9 +372,10 @@ const Plans = () => {
                   </SheetTrigger>
                   <SheetContent side="right" className="w-80 overflow-auto">
                     <SheetHeader className="mb-4">
-                      <SheetTitle>Filters</SheetTitle>
+                      <SheetTitle>{t('plans.filters')}</SheetTitle>
                     </SheetHeader>
                     <FilterControls
+                      t={t}
                       region={region}
                       setRegion={(v) => {
                         setRegion(v);
@@ -402,21 +406,21 @@ const Plans = () => {
                 )}
                 {(daysRange[0] !== 1 || daysRange[1] !== 14) && (
                   <Badge variant="secondary" className="gap-1">
-                    {daysRange[0]}–{daysRange[1] >= 14 ? "14+" : daysRange[1]} days
+                    {daysRange[0]}–{daysRange[1] >= 14 ? "14+" : daysRange[1]} {t('days_plural')}
                     <button onClick={() => setDaysRange([1, 14])} className="ml-0.5"><X className="h-3 w-3" /></button>
                   </Badge>
                 )}
-                {selectedTypes.map((t) => (
-                  <Badge key={t} variant="secondary" className="gap-1">
-                    {TYPE_OPTIONS.find((o) => o.id === t)?.label || t}
-                    <button onClick={() => toggleType(t)} className="ml-0.5"><X className="h-3 w-3" /></button>
+                {selectedTypes.map((typeId) => (
+                  <Badge key={typeId} variant="secondary" className="gap-1">
+                    {(() => { const o = TYPE_OPTIONS.find((o) => o.id === typeId); return o ? t(o.labelKey) : typeId; })()}
+                    <button onClick={() => toggleType(typeId)} className="ml-0.5"><X className="h-3 w-3" /></button>
                   </Badge>
                 ))}
               </div>
             )}
 
             <div className="text-xs text-muted-foreground mb-3">
-              {loading ? "Loading…" : `${total} plan${total === 1 ? "" : "s"} found`}
+              {loading ? t('plans.loading') : (total === 1 ? t('plans.foundOne', { count: total }) : t('plans.found', { count: total }))}
             </div>
 
             {loading ? (
@@ -427,13 +431,13 @@ const Plans = () => {
               </div>
             ) : plans.length === 0 ? (
               <div className="text-center py-16">
-                <p className="text-muted-foreground">No plans match your filters.</p>
-                <Button variant="outline" onClick={resetFilters} className="mt-4">Reset filters</Button>
+                <p className="text-muted-foreground">{t('plans.noMatch')}</p>
+                <Button variant="outline" onClick={resetFilters} className="mt-4">{t('plans.resetFilters')}</Button>
               </div>
             ) : (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {plans.map((p) => <PlanGridCard key={p.id} plan={p} />)}
+                  {plans.map((p) => <PlanGridCard key={p.id} plan={p} t={t} />)}
                 </div>
 
                 {totalPages > 1 && (

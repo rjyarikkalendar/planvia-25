@@ -27,6 +27,63 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
     super('trip_plans');
   }
 
+  async listPlansCatalog(params: {
+    page?: number;
+    size?: number;
+    lang?: string;
+    q?: string;
+    region?: string;
+    minDays?: number | null;
+    maxDays?: number | null;
+    types?: string[];
+    sort?: 'newest' | 'duration_asc' | 'duration_desc' | 'alpha' | 'popular';
+  } = {}): Promise<ApiResponse<{
+    items: Array<{
+      id: string;
+      name: string;
+      description: string | null;
+      photos: string[];
+      cover_photo: string | null;
+      total_days_planned: number | null;
+      location_region: string | null;
+      views_count: number;
+      place_types: string[];
+    }>;
+    page: number;
+    size: number;
+    total: number;
+    totalPages: number;
+  }>> {
+    try {
+      const qp = new URLSearchParams({
+        page: String(params.page ?? 1),
+        size: String(params.size ?? 12),
+        lang: params.lang ?? 'en',
+        sort: params.sort ?? 'newest',
+      });
+      if (params.q) qp.set('q', params.q);
+      if (params.region) qp.set('region', params.region);
+      if (params.minDays != null) qp.set('min_days', String(params.minDays));
+      if (params.maxDays != null) qp.set('max_days', String(params.maxDays));
+      if (params.types && params.types.length) qp.set('types', params.types.join(','));
+
+      const url = `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-plans?${qp.toString()}`;
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
+          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
+          'Accept': 'application/json',
+        },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return { success: true, data };
+    } catch (e: any) {
+      return { success: false, error: e.message || 'Failed to load catalog' };
+    }
+  }
+
   async getPopularDestinations(params: PaginationParams = {}): Promise<ApiResponse<PaginatedResponse<TripPlan>>> {
     try {
       const page = params.page || 1;

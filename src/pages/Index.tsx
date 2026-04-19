@@ -27,6 +27,7 @@ import { useGenerationProgress } from "@/contexts/GenerationProgressContext";
 import { GenerationOverlay } from "@/components/GenerationOverlay";
 import { GenerationStickyBar } from "@/components/GenerationStickyBar";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePlanViewTracker } from "@/hooks/usePlanViewTracker";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -35,6 +36,7 @@ const Index = () => {
   const navigate = useNavigate();
   const currentTripId = tripId || DEMO_TRIP_ID;
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
+  usePlanViewTracker(tripId || null);
   const { t, language } = useLanguage();
   const localizedTripPlan = useLocalizedContent(tripPlan);
   const [addingAttractions, setAddingAttractions] = useState(false);

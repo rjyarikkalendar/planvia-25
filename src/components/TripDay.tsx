@@ -88,6 +88,7 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces }: DayProps) => 
                   >
                     <EventCard 
                       event={{
+                        placeId: (event as any).placeId || event.id,
                         title: event.name,
                         description: event.description,
                         address: event.adress,

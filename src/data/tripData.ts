@@ -3,6 +3,7 @@ import { MultilanguageData } from "@/hooks/useTripPlan";
 
 export interface Event {
   id: string;
+  placeId?: string;
   name: string;
   description?: string;
   adress: string;

@@ -126,10 +126,12 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
         name: item.name,
         description: item.description,
         photos: item.photos || [],
+        cover_photo: item.cover_photo || null,
+        total_days_planned: item.total_days_planned ?? null,
         created_at: item.created_at,
         updated_at: item.updated_at,
         multilingual: item.multilingual,
-        places: (item.days || []).flatMap((day: any, dayIndex: number) => 
+        places: (item.days || []).flatMap((day: any, dayIndex: number) =>
           (day.places || []).map((place: any, placeIndex: number) => ({
             id: `${item.id}-${dayIndex}-${placeIndex}`,
             day_number: day.day,

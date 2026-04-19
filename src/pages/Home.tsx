@@ -158,8 +158,8 @@ const Home = () => {
             <h2 className="text-2xl font-bold text-foreground">{t('popularDestinations') || 'Popular Destinations'}</h2>
             <p className="text-muted-foreground mt-1 text-sm">Trending places travelers are exploring right now</p>
           </div>
-          <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10 shrink-0">
-            View all <ArrowRight className="h-4 w-4 ml-1" />
+          <Button asChild variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10 shrink-0">
+            <Link to="/plans">View all <ArrowRight className="h-4 w-4 ml-1" /></Link>
           </Button>
         </div>
 

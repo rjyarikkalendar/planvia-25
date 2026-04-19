@@ -158,7 +158,7 @@ const FilterControls = ({
   </div>
 );
 
-const PlanGridCard = ({ plan }: { plan: PlanCard }) => {
+const PlanGridCard = ({ plan, t }: { plan: PlanCard; t: (k: string) => string }) => {
   const cover = plan.cover_photo || plan.photos?.[0] || "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=1000";
   return (
     <motion.div
@@ -180,7 +180,7 @@ const PlanGridCard = ({ plan }: { plan: PlanCard }) => {
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
           {plan.total_days_planned != null && (
             <div className="absolute top-2 right-2 bg-background/90 backdrop-blur text-foreground text-xs font-semibold rounded-full px-2.5 py-1">
-              {plan.total_days_planned} {plan.total_days_planned === 1 ? "day" : "days"}
+              {plan.total_days_planned} {plan.total_days_planned === 1 ? t('day') : t('days_plural')}
             </div>
           )}
           <div className="absolute bottom-2 left-2 right-2">

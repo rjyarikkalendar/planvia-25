@@ -203,7 +203,7 @@ const PlanGridCard = ({ plan }: { plan: PlanCard }) => {
 };
 
 const Plans = () => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const url = useUrlState();
   const [search, setSearch] = useState(url.q);
   const [region, setRegion] = useState(url.region);

@@ -38,23 +38,23 @@ import { toast } from "sonner";
 const PAGE_SIZE = 12;
 
 const TYPE_OPTIONS = [
-  { id: "restaurant", label: "Food & Restaurants" },
-  { id: "museum", label: "Museums" },
-  { id: "park", label: "Parks & Nature" },
-  { id: "tourist_attraction", label: "Attractions" },
-  { id: "art_gallery", label: "Art" },
-  { id: "shopping_mall", label: "Shopping" },
-  { id: "night_club", label: "Nightlife" },
-  { id: "place_of_worship", label: "Religious sites" },
+  { id: "restaurant", labelKey: "plans.type.restaurant" },
+  { id: "museum", labelKey: "plans.type.museum" },
+  { id: "park", labelKey: "plans.type.park" },
+  { id: "tourist_attraction", labelKey: "plans.type.tourist_attraction" },
+  { id: "art_gallery", labelKey: "plans.type.art_gallery" },
+  { id: "shopping_mall", labelKey: "plans.type.shopping_mall" },
+  { id: "night_club", labelKey: "plans.type.night_club" },
+  { id: "place_of_worship", labelKey: "plans.type.place_of_worship" },
 ];
 
-const SORT_LABELS: Record<string, string> = {
-  newest: "Newest",
-  popular: "Most popular",
-  duration_asc: "Shortest first",
-  duration_desc: "Longest first",
-  alpha: "A → Z",
-};
+const SORT_KEYS: Array<{ key: string; tk: string }> = [
+  { key: "newest", tk: "plans.sort.newest" },
+  { key: "popular", tk: "plans.sort.popular" },
+  { key: "duration_asc", tk: "plans.sort.duration_asc" },
+  { key: "duration_desc", tk: "plans.sort.duration_desc" },
+  { key: "alpha", tk: "plans.sort.alpha" },
+];
 
 interface PlanCard {
   id: string;

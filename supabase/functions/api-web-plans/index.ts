@@ -129,7 +129,7 @@ serve(async (req)=>{
     if (req.method === "GET") {
       // ---------- single plan by id ----------
       if (planId) {
-        const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at,access,expires_at,user_id").eq("id", planId).maybeSingle();
+        const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at,access,expires_at,user_id,total_days_planned,days_generated,generation_status,generation_error").eq("id", planId).maybeSingle();
         if (planErr) {
           return withCors(JSON.stringify({
             error: planErr.message
@@ -208,7 +208,7 @@ serve(async (req)=>{
       const from = (page - 1) * size;
       const to = from + size - 1;
       // base query - only show public (ALL) plans on listing
-      let query = supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at", {
+      let query = supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at,total_days_planned,days_generated,generation_status", {
         count: "exact"
       }).eq("access", "ALL");
       if (q) {

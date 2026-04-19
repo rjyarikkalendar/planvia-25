@@ -479,6 +479,7 @@ export type Database = {
           total_days_planned: number | null
           updated_at: string | null
           user_id: string | null
+          views_count: number
         }
         Insert: {
           access?: Database["public"]["Enums"]["access"] | null
@@ -500,6 +501,7 @@ export type Database = {
           total_days_planned?: number | null
           updated_at?: string | null
           user_id?: string | null
+          views_count?: number
         }
         Update: {
           access?: Database["public"]["Enums"]["access"] | null
@@ -521,6 +523,7 @@ export type Database = {
           total_days_planned?: number | null
           updated_at?: string | null
           user_id?: string | null
+          views_count?: number
         }
         Relationships: []
       }
@@ -595,7 +598,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      increment_plan_views: { Args: { plan_id: string }; Returns: undefined }
     }
     Enums: {
       access: "ALL" | "PERSON" | "TEMPORARY"

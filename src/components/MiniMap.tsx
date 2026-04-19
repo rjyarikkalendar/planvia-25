@@ -1,6 +1,3 @@
-import { ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
-
 interface MiniMapProps {
   lat: number;
   lng: number;
@@ -21,7 +18,6 @@ const MiniMap = ({ lat, lng, label, className = "" }: MiniMapProps) => {
   const zoom = 15;
   const marker = `color:red%7Clabel:%E2%80%A2%7C${lat},${lng}`;
   const src = `https://maps.googleapis.com/maps/api/staticmap?center=${lat},${lng}&zoom=${zoom}&size=${size}&scale=2&markers=${marker}&key=${GOOGLE_MAPS_API_KEY}`;
-  const externalHref = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
   return (
     <div className={`relative w-full overflow-hidden rounded-xl border border-border bg-muted ${className}`}>
@@ -33,17 +29,6 @@ const MiniMap = ({ lat, lng, label, className = "" }: MiniMapProps) => {
           loading="lazy"
         />
       </div>
-      <a
-        href={externalHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="absolute right-2 bottom-2"
-      >
-        <Button size="sm" variant="secondary" className="gap-1 shadow-md">
-          <ExternalLink className="h-3.5 w-3.5" />
-          <span className="text-xs">Open on map</span>
-        </Button>
-      </a>
     </div>
   );
 };

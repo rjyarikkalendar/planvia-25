@@ -96,6 +96,7 @@ const FilterControls = ({
   selectedTypes,
   toggleType,
   onReset,
+  t,
 }: {
   region: string;
   setRegion: (v: string) => void;
@@ -104,12 +105,13 @@ const FilterControls = ({
   selectedTypes: string[];
   toggleType: (t: string) => void;
   onReset: () => void;
+  t: (k: string, opts?: any) => string;
 }) => (
   <div className="space-y-6">
     <div>
-      <label className="text-sm font-medium text-foreground mb-2 block">City or country</label>
+      <label className="text-sm font-medium text-foreground mb-2 block">{t('plans.cityOrCountry')}</label>
       <Input
-        placeholder="e.g. Paris"
+        placeholder={t('plans.cityPlaceholder')}
         value={region}
         onChange={(e) => setRegion(e.target.value)}
       />
@@ -117,9 +119,9 @@ const FilterControls = ({
 
     <div>
       <label className="text-sm font-medium text-foreground mb-2 flex items-center justify-between">
-        <span>Trip length</span>
+        <span>{t('plans.tripLength')}</span>
         <span className="text-xs text-muted-foreground">
-          {daysRange[0]}–{daysRange[1] >= 14 ? "14+" : daysRange[1]} days
+          {daysRange[0]}–{daysRange[1] >= 14 ? "14+" : daysRange[1]} {t('days_plural')}
         </span>
       </label>
       <Slider
@@ -133,7 +135,7 @@ const FilterControls = ({
     </div>
 
     <div>
-      <label className="text-sm font-medium text-foreground mb-2 block">Place types</label>
+      <label className="text-sm font-medium text-foreground mb-2 block">{t('plans.placeTypes')}</label>
       <div className="grid grid-cols-1 gap-1.5 max-h-64 overflow-auto pr-1">
         {TYPE_OPTIONS.map((opt) => {
           const checked = selectedTypes.includes(opt.id);
@@ -143,7 +145,7 @@ const FilterControls = ({
               className="flex items-center gap-2 text-sm cursor-pointer rounded-md px-2 py-1.5 hover:bg-muted"
             >
               <Checkbox checked={checked} onCheckedChange={() => toggleType(opt.id)} />
-              <span>{opt.label}</span>
+              <span>{t(opt.labelKey)}</span>
             </label>
           );
         })}
@@ -151,7 +153,7 @@ const FilterControls = ({
     </div>
 
     <Button variant="ghost" size="sm" onClick={onReset} className="w-full">
-      <X className="h-4 w-4 mr-1" /> Reset filters
+      <X className="h-4 w-4 mr-1" /> {t('plans.resetFilters')}
     </Button>
   </div>
 );

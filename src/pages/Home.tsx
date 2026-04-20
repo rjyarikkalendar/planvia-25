@@ -247,12 +247,12 @@ const Home = () => {
       <section className="bg-secondary/40 py-14">
         <div className="container mx-auto px-4">
           <div className="text-center mb-10">
-            <h2 className="text-2xl font-bold text-foreground">Everything you need for your trip</h2>
-            <p className="text-muted-foreground mt-2">From inspiration to booking and earning rewards, we've got you covered.</p>
+            <h2 className="text-2xl font-bold text-foreground">{t('home.featuresTitle')}</h2>
+            <p className="text-muted-foreground mt-2">{t('home.featuresSubtitle')}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {features.map(({ icon: Icon, defaultTitle, defaultDesc, to }, i) => (
+            {features.map(({ icon: Icon, titleKey, descKey, to }, i) => (
               <motion.div
                 key={to}
                 initial={{ opacity: 0, y: 20 }}
@@ -267,10 +267,10 @@ const Home = () => {
                   <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
                     <Icon className="h-6 w-6 text-primary" />
                   </div>
-                  <h3 className="font-semibold text-foreground text-lg mb-2">{defaultTitle}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{defaultDesc}</p>
+                  <h3 className="font-semibold text-foreground text-lg mb-2">{t(titleKey)}</h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed">{t(descKey)}</p>
                   <div className="flex items-center gap-1 text-primary text-sm font-medium mt-4">
-                    Learn more <ChevronRight className="h-4 w-4" />
+                    {t('home.learnMore')} <ChevronRight className="h-4 w-4" />
                   </div>
                 </Link>
               </motion.div>

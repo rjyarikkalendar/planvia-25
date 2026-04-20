@@ -155,11 +155,11 @@ const Home = () => {
       <section className="container mx-auto px-4 py-14">
         <div className="flex items-end justify-between mb-6 gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-foreground">{t('popularDestinations') || 'Popular Destinations'}</h2>
-            <p className="text-muted-foreground mt-1 text-sm">Trending places travelers are exploring right now</p>
+            <h2 className="text-2xl font-bold text-foreground">{t('popularDestinations')}</h2>
+            <p className="text-muted-foreground mt-1 text-sm">{t('home.trendingSubtitle')}</p>
           </div>
           <Button asChild variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10 shrink-0">
-            <Link to="/plans">View all <ArrowRight className="h-4 w-4 ml-1" /></Link>
+            <Link to="/plans">{t('home.viewAll')} <ArrowRight className="h-4 w-4 ml-1" /></Link>
           </Button>
         </div>
 

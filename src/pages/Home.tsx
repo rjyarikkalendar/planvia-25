@@ -124,18 +124,18 @@ const Home = () => {
         >
           <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md text-white text-sm font-medium px-4 py-1.5 rounded-full mb-5 border border-white/40 shadow-lg">
             <Sparkles className="h-4 w-4" />
-            AI-Powered Travel Planning
+            {t('home.aiBadge')}
           </div>
 
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-3 leading-tight">
-            Discover Your Next
+            {t('home.heroTitle1')}
           </h1>
           <h1 className="text-4xl md:text-6xl font-bold text-primary mb-6 leading-tight">
-            Perfect Adventure
+            {t('home.heroTitle2')}
           </h1>
 
           <p className="text-white/80 text-lg mb-8 max-w-xl mx-auto">
-            Experience the perfect blend of tradition and modernity. Let AI build your dream itinerary in seconds.
+            {t('home.heroSubtitle')}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -145,7 +145,7 @@ const Home = () => {
               className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 px-8 gap-2"
             >
               <Sparkles className="h-5 w-5" />
-              Create Plan with AI
+              {t('createPlanWithAI')}
             </Button>
           </div>
         </motion.div>
@@ -155,11 +155,11 @@ const Home = () => {
       <section className="container mx-auto px-4 py-14">
         <div className="flex items-end justify-between mb-6 gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-foreground">{t('popularDestinations') || 'Popular Destinations'}</h2>
-            <p className="text-muted-foreground mt-1 text-sm">Trending places travelers are exploring right now</p>
+            <h2 className="text-2xl font-bold text-foreground">{t('popularDestinations')}</h2>
+            <p className="text-muted-foreground mt-1 text-sm">{t('home.trendingSubtitle')}</p>
           </div>
           <Button asChild variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10 shrink-0">
-            <Link to="/plans">View all <ArrowRight className="h-4 w-4 ml-1" /></Link>
+            <Link to="/plans">{t('home.viewAll')} <ArrowRight className="h-4 w-4 ml-1" /></Link>
           </Button>
         </div>
 
@@ -247,12 +247,12 @@ const Home = () => {
       <section className="bg-secondary/40 py-14">
         <div className="container mx-auto px-4">
           <div className="text-center mb-10">
-            <h2 className="text-2xl font-bold text-foreground">Everything you need for your trip</h2>
-            <p className="text-muted-foreground mt-2">From inspiration to booking and earning rewards, we've got you covered.</p>
+            <h2 className="text-2xl font-bold text-foreground">{t('home.featuresTitle')}</h2>
+            <p className="text-muted-foreground mt-2">{t('home.featuresSubtitle')}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {features.map(({ icon: Icon, defaultTitle, defaultDesc, to }, i) => (
+            {features.map(({ icon: Icon, titleKey, descKey, to }, i) => (
               <motion.div
                 key={to}
                 initial={{ opacity: 0, y: 20 }}
@@ -267,10 +267,10 @@ const Home = () => {
                   <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
                     <Icon className="h-6 w-6 text-primary" />
                   </div>
-                  <h3 className="font-semibold text-foreground text-lg mb-2">{defaultTitle}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{defaultDesc}</p>
+                  <h3 className="font-semibold text-foreground text-lg mb-2">{t(titleKey)}</h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed">{t(descKey)}</p>
                   <div className="flex items-center gap-1 text-primary text-sm font-medium mt-4">
-                    Learn more <ChevronRight className="h-4 w-4" />
+                    {t('home.learnMore')} <ChevronRight className="h-4 w-4" />
                   </div>
                 </Link>
               </motion.div>

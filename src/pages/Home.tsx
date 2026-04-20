@@ -124,18 +124,18 @@ const Home = () => {
         >
           <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md text-white text-sm font-medium px-4 py-1.5 rounded-full mb-5 border border-white/40 shadow-lg">
             <Sparkles className="h-4 w-4" />
-            AI-Powered Travel Planning
+            {t('home.aiBadge')}
           </div>
 
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-3 leading-tight">
-            Discover Your Next
+            {t('home.heroTitle1')}
           </h1>
           <h1 className="text-4xl md:text-6xl font-bold text-primary mb-6 leading-tight">
-            Perfect Adventure
+            {t('home.heroTitle2')}
           </h1>
 
           <p className="text-white/80 text-lg mb-8 max-w-xl mx-auto">
-            Experience the perfect blend of tradition and modernity. Let AI build your dream itinerary in seconds.
+            {t('home.heroSubtitle')}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -145,7 +145,7 @@ const Home = () => {
               className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 px-8 gap-2"
             >
               <Sparkles className="h-5 w-5" />
-              Create Plan with AI
+              {t('createPlanWithAI')}
             </Button>
           </div>
         </motion.div>

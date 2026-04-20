@@ -38,6 +38,19 @@ const Index = () => {
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
   usePlanViewTracker(tripId || null);
   const { t, language } = useLanguage();
+
+  // Always start at the top (first day) when navigating to a plan.
+  // Disable browser scroll restoration that may jump to mid-page.
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      const prev = window.history.scrollRestoration;
+      window.history.scrollRestoration = 'manual';
+      window.scrollTo(0, 0);
+      return () => { window.history.scrollRestoration = prev; };
+    }
+    window.scrollTo(0, 0);
+  }, [currentTripId]);
+
   const localizedTripPlan = useLocalizedContent(tripPlan);
   const [addingAttractions, setAddingAttractions] = useState(false);
   const [deleteDayDialogOpen, setDeleteDayDialogOpen] = useState(false);

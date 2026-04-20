@@ -1,0 +1,1 @@
+UPDATE public.warm_cache_jobs SET status='failed', finished_at=now(), error='Manually stopped: worker stalled on Munich (heartbeat >2 days old)' WHERE id='acd04727-0711-4959-924e-fb2070505310';

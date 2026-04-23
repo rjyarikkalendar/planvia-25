@@ -8,6 +8,12 @@ const corsHeaders = {
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^[+\d][\d\s().-]{5,24}$/;
 
+const jsonResponse = (body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -19,28 +25,16 @@ Deno.serve(async (req) => {
     const normalizedPhone = String(phone || "").trim();
 
     if (!emailPattern.test(normalizedEmail) || normalizedEmail.length > 255) {
-      return new Response(JSON.stringify({ error: "Invalid email" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ success: false, errorCode: "INVALID_EMAIL" });
     }
     if (rawPassword.length < 6 || rawPassword.length > 128) {
-      return new Response(JSON.stringify({ error: "Password must be 6-128 characters" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ success: false, errorCode: "INVALID_PASSWORD" });
     }
     if (normalizedName.length < 2 || normalizedName.length > 80) {
-      return new Response(JSON.stringify({ error: "Name must be 2-80 characters" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ success: false, errorCode: "INVALID_NAME" });
     }
     if (normalizedPhone && !phonePattern.test(normalizedPhone)) {
-      return new Response(JSON.stringify({ error: "Invalid phone number" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ success: false, errorCode: "INVALID_PHONE" });
     }
 
     const supabase = createClient(
@@ -55,9 +49,9 @@ Deno.serve(async (req) => {
     });
     if (error) {
       const duplicate = error.message.toLowerCase().includes("already") || error.status === 422;
-      return new Response(JSON.stringify({ error: duplicate ? "This email is already registered" : error.message }), {
-        status: duplicate ? 409 : 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      return jsonResponse({
+        success: false,
+        errorCode: duplicate ? "EMAIL_ALREADY_REGISTERED" : "REGISTRATION_FAILED",
       });
     }
 
@@ -69,13 +63,8 @@ Deno.serve(async (req) => {
       email_verified: false,
     });
 
-    return new Response(JSON.stringify({ success: true }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ success: true });
   } catch (e: any) {
-    return new Response(JSON.stringify({ error: e.message || "Registration failed" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ success: false, errorCode: "REGISTRATION_FAILED" });
   }
 });

@@ -27,6 +27,9 @@ const DEFAULT_FILTERS = {
 };
 
 const DAYS_PER_PLAN = 7;
+const HEARTBEAT_STALE_MS = 5 * 60 * 1000;
+const MAX_CITIES_PER_INVOCATION = 3;
+const INVOCATION_BUDGET_MS = 2.5 * 60 * 1000;
 
 // Single-flight per worker (cheap guard; DB is source of truth across workers).
 let RUNNING_JOB_ID: string | null = null;
@@ -118,19 +121,36 @@ async function runJob(
 ) {
   const supabase = createClient(supabaseUrl, serviceRoleKey);
   RUNNING_JOB_ID = jobId;
-  console.log(`[warm-cache] starting job ${jobId} with ${cities.length} cities`);
+  const invocationStartedAt = Date.now();
+  console.log(`[warm-cache] running job ${jobId} with ${cities.length} cities`);
+
+  const { data: jobRow, error: jobErr } = await supabase
+    .from("warm_cache_jobs")
+    .select("completed, completed_count, failed_count, started_at, status")
+    .eq("id", jobId)
+    .maybeSingle();
+  if (jobErr) throw jobErr;
+  if (!jobRow || ["done", "failed"].includes(jobRow.status)) {
+    console.log(`[warm-cache] job ${jobId} is no longer runnable`);
+    return;
+  }
 
   await supabase
     .from("warm_cache_jobs")
-    .update({ status: "running", started_at: new Date().toISOString(), last_heartbeat: new Date().toISOString() })
+    .update({ status: "running", started_at: jobRow.started_at || new Date().toISOString(), last_heartbeat: new Date().toISOString(), error: null })
     .eq("id", jobId);
 
-  const completed: CompletedEntry[] = [];
-  let okCount = 0;
-  let failCount = 0;
+  const completed: CompletedEntry[] = Array.isArray(jobRow.completed) ? jobRow.completed as CompletedEntry[] : [];
+  let okCount = Number(jobRow.completed_count || completed.filter((c) => c.status === "done").length);
+  let failCount = Number(jobRow.failed_count || completed.filter((c) => c.status === "error").length);
+  const completedKeys = new Set(completed.map((c) => `${c.countryCode}/${c.city}`));
+  let processedThisInvocation = 0;
 
   try {
     for (const cp of cities) {
+      if (completedKeys.has(`${cp.countryCode}/${cp.city}`)) continue;
+      if (processedThisInvocation >= MAX_CITIES_PER_INVOCATION || Date.now() - invocationStartedAt > INVOCATION_BUDGET_MS) break;
+
       // Heartbeat + current city
       await supabase
         .from("warm_cache_jobs")
@@ -161,6 +181,8 @@ async function runJob(
         console.warn(`[warm-cache] ✗ ${cp.countryCode}/${cp.city}: ${entry.error}`);
       }
       completed.push(entry);
+      completedKeys.add(`${cp.countryCode}/${cp.city}`);
+      processedThisInvocation++;
 
       // Persist progress after each city
       await supabase
@@ -175,6 +197,21 @@ async function runJob(
 
       // Small pause between cities (rate-limit Google + post-work breathing room)
       await new Promise((r) => setTimeout(r, 2000));
+    }
+
+    const remaining = cities.length - completedKeys.size;
+    if (remaining > 0) {
+      await supabase
+        .from("warm_cache_jobs")
+        .update({
+          status: "queued",
+          current_city: null,
+          last_heartbeat: new Date().toISOString(),
+        })
+        .eq("id", jobId);
+      console.log(`[warm-cache] job ${jobId}: ${remaining} cities left, scheduling next batch`);
+      scheduleContinuation(jobId, supabaseUrl, serviceRoleKey);
+      return;
     }
 
     await supabase
@@ -200,6 +237,17 @@ async function runJob(
   } finally {
     if (RUNNING_JOB_ID === jobId) RUNNING_JOB_ID = null;
   }
+}
+
+function scheduleContinuation(jobId: string, supabaseUrl: string, serviceRoleKey: string) {
+  const next = fetch(`${supabaseUrl}/functions/v1/warm-cache-plans`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceRoleKey}` },
+    body: JSON.stringify({ action: "resume", jobId }),
+  }).catch((e) => console.warn(`[warm-cache] failed to schedule continuation for ${jobId}:`, e));
+
+  // @ts-ignore EdgeRuntime is provided by Supabase
+  if (typeof EdgeRuntime !== "undefined" && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(next);
 }
 
 Deno.serve(async (req) => {
@@ -258,9 +306,41 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "resume") {
+      const jobId = body?.jobId;
+      if (!jobId) {
+        return new Response(JSON.stringify({ error: "jobId is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: job, error } = await supabase
+        .from("warm_cache_jobs")
+        .select("id, status, cities")
+        .eq("id", jobId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!job) {
+        return new Response(JSON.stringify({ error: "job not found" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (["done", "failed"].includes(job.status)) {
+        return new Response(JSON.stringify({ jobId, status: job.status }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      // @ts-ignore EdgeRuntime is provided by Supabase
+      EdgeRuntime.waitUntil(runJob(jobId, job.cities as CityRef[], supabaseUrl, serviceRoleKey));
+      return new Response(JSON.stringify({ jobId, resumed: true }), {
+        status: 202,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // ---- start ----
     // DB-level single-flight: refuse if a job is currently running with fresh heartbeat.
-    const HEARTBEAT_STALE_MS = 5 * 60 * 1000; // 5 min
     const { data: liveJobs } = await supabase
       .from("warm_cache_jobs")
       .select("id, status, last_heartbeat, completed_count, failed_count, total_plans")

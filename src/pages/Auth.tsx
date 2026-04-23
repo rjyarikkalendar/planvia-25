@@ -12,6 +12,9 @@ const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -70,8 +73,27 @@ const Auth = () => {
 
     try {
       if (isSignUp) {
+        const normalizedName = fullName.trim().replace(/\s+/g, " ");
+        const normalizedPhone = phone.trim();
+
+        if (normalizedName.length < 2) {
+          toast.error(t("auth.nameRequired"));
+          setIsLoading(false);
+          return;
+        }
+        if (password !== confirmPassword) {
+          toast.error(t("auth.passwordsDoNotMatch"));
+          setIsLoading(false);
+          return;
+        }
+        if (normalizedPhone && !/^[+\d][\d\s().-]{5,24}$/.test(normalizedPhone)) {
+          toast.error(t("auth.invalidPhone"));
+          setIsLoading(false);
+          return;
+        }
+
         const { data, error } = await supabase.functions.invoke('register-user', {
-          body: { email, password },
+          body: { email, password, fullName: normalizedName, phone: normalizedPhone || null },
         });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
@@ -82,7 +104,7 @@ const Auth = () => {
         });
         if (signInError) throw signInError;
         
-        toast.success(t("Registration successful!"));
+        toast.success(t("auth.registrationSuccessful"));
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,

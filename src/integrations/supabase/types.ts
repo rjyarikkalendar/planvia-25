@@ -400,7 +400,9 @@ export type Database = {
           email_verification_expires_at: string | null
           email_verified: boolean
           email_verified_at: string | null
+          full_name: string | null
           id: string
+          phone: string | null
           updated_at: string
           username: string | null
         }
@@ -411,7 +413,9 @@ export type Database = {
           email_verification_expires_at?: string | null
           email_verified?: boolean
           email_verified_at?: string | null
+          full_name?: string | null
           id: string
+          phone?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -422,7 +426,9 @@ export type Database = {
           email_verification_expires_at?: string | null
           email_verified?: boolean
           email_verified_at?: string | null
+          full_name?: string | null
           id?: string
+          phone?: string | null
           updated_at?: string
           username?: string | null
         }

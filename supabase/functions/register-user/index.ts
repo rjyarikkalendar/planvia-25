@@ -6,14 +6,17 @@ const corsHeaders = {
 };
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const phonePattern = /^[+\d][\d\s().-]{5,24}$/;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { email, password } = await req.json().catch(() => ({}));
+    const { email, password, fullName, phone } = await req.json().catch(() => ({}));
     const normalizedEmail = String(email || "").trim().toLowerCase();
     const rawPassword = String(password || "");
+    const normalizedName = String(fullName || "").trim().replace(/\s+/g, " ");
+    const normalizedPhone = String(phone || "").trim();
 
     if (!emailPattern.test(normalizedEmail) || normalizedEmail.length > 255) {
       return new Response(JSON.stringify({ error: "Invalid email" }), {
@@ -23,6 +26,18 @@ Deno.serve(async (req) => {
     }
     if (rawPassword.length < 6 || rawPassword.length > 128) {
       return new Response(JSON.stringify({ error: "Password must be 6-128 characters" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (normalizedName.length < 2 || normalizedName.length > 80) {
+      return new Response(JSON.stringify({ error: "Name must be 2-80 characters" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (normalizedPhone && !phonePattern.test(normalizedPhone)) {
+      return new Response(JSON.stringify({ error: "Invalid phone number" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -46,7 +61,13 @@ Deno.serve(async (req) => {
       });
     }
 
-    await supabase.from("profiles").upsert({ id: data.user.id, username: normalizedEmail, email_verified: false });
+    await supabase.from("profiles").upsert({
+      id: data.user.id,
+      username: normalizedEmail,
+      full_name: normalizedName,
+      phone: normalizedPhone || null,
+      email_verified: false,
+    });
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

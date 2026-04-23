@@ -8,19 +8,37 @@ import { useLanguage } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 
+const getRegistrationErrorMessage = (errorCode?: string, fallbackMessage?: string) => {
+  switch (errorCode) {
+    case "EMAIL_ALREADY_REGISTERED":
+      return "auth.emailAlreadyRegistered";
+    case "INVALID_EMAIL":
+      return "auth.invalidEmail";
+    case "INVALID_PASSWORD":
+      return "auth.invalidPassword";
+    case "INVALID_NAME":
+      return "auth.nameRequired";
+    case "INVALID_PHONE":
+      return "auth.invalidPhone";
+    default:
+      return fallbackMessage || "auth.registrationFailed";
+  }
+};
+
 const getEdgeFunctionErrorMessage = async (error: any) => {
   const context = error?.context;
 
   if (context instanceof Response) {
     try {
       const body = await context.clone().json();
+      if (body?.errorCode) return getRegistrationErrorMessage(body.errorCode);
       if (body?.error) return String(body.error);
     } catch {
       // Fall through to the Supabase SDK error message below.
     }
   }
 
-  return error?.message || "Registration failed";
+  return getRegistrationErrorMessage(undefined, error?.message);
 };
 
 const Auth = () => {
@@ -111,7 +129,9 @@ const Auth = () => {
           body: { email, password, fullName: normalizedName, phone: normalizedPhone || null },
         });
         if (error) throw new Error(await getEdgeFunctionErrorMessage(error));
-        if (data?.error) throw new Error(data.error);
+        if (!data?.success) {
+          throw new Error(getRegistrationErrorMessage(data?.errorCode));
+        }
 
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email,
@@ -129,7 +149,7 @@ const Auth = () => {
         // Navigation handled by onAuthStateChange
       }
     } catch (error: any) {
-      toast.error(error.message);
+      toast.error(t(error.message) || error.message);
     } finally {
       setIsLoading(false);
     }

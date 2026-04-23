@@ -5,8 +5,9 @@ import { useLanguage } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { MapPin, Clock, AlertTriangle, LogOut, User } from "lucide-react";
+import { MapPin, AlertTriangle, LogOut, User, ShieldCheck, ShieldAlert } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface UserPlan {
@@ -24,8 +25,11 @@ const Profile = () => {
   const { language } = useLanguage();
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
   const [plans, setPlans] = useState<UserPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [emailCode, setEmailCode] = useState("");
+  const [emailActionLoading, setEmailActionLoading] = useState(false);
 
   const isRu = language === "ru";
   const isEs = language === "es";
@@ -38,6 +42,12 @@ const Profile = () => {
         return;
       }
       setUser(user);
+      const { data: profileRow } = await (supabase as any)
+        .from("profiles")
+        .select("email_verified,email_verified_at,email_verification_expires_at")
+        .eq("id", user.id)
+        .maybeSingle();
+      setProfile(profileRow || null);
 
       try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -74,6 +84,45 @@ const Profile = () => {
     navigate("/");
   };
 
+  const requestEmailCode = async () => {
+    setEmailActionLoading(true);
+    try {
+      toast.info(isRu ? "Email-домен ещё не настроен для отправки кодов" : isEs ? "El dominio de email aún no está configurado" : "Email domain is not configured yet");
+    } finally {
+      setEmailActionLoading(false);
+    }
+  };
+
+  const verifyEmailCode = async () => {
+    const code = emailCode.trim();
+    if (!/^\d{6}$/.test(code)) {
+      toast.error(isRu ? "Введите 6-значный код" : isEs ? "Introduce un código de 6 dígitos" : "Enter a 6-digit code");
+      return;
+    }
+    setEmailActionLoading(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from("profiles")
+        .select("email_verification_code,email_verification_expires_at")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data?.email_verification_code || data.email_verification_code !== code) throw new Error("invalid");
+      if (data.email_verification_expires_at && new Date(data.email_verification_expires_at).getTime() < Date.now()) throw new Error("expired");
+      const { error: updateError } = await (supabase as any)
+        .from("profiles")
+        .update({ email_verified: true, email_verified_at: new Date().toISOString(), email_verification_code: null, email_verification_expires_at: null })
+        .eq("id", user.id);
+      if (updateError) throw updateError;
+      setProfile((prev: any) => ({ ...(prev || {}), email_verified: true, email_verified_at: new Date().toISOString() }));
+      toast.success(isRu ? "Email подтверждён" : isEs ? "Email verificado" : "Email verified");
+    } catch (e: any) {
+      toast.error(e.message === "expired" ? (isRu ? "Код истёк" : isEs ? "El código expiró" : "Code expired") : (isRu ? "Неверный код" : isEs ? "Código incorrecto" : "Invalid code"));
+    } finally {
+      setEmailActionLoading(false);
+    }
+  };
+
   const getTimeRemaining = (expiresAt: string) => {
     const diff = new Date(expiresAt).getTime() - Date.now();
     if (diff <= 0) return isRu ? "Истёк" : isEs ? "Expirado" : "Expired";
@@ -106,6 +155,31 @@ const Profile = () => {
             <LogOut className="h-4 w-4" />
             {isRu ? "Выйти" : isEs ? "Salir" : "Sign Out"}
           </Button>
+        </div>
+
+        <div className="mb-8 rounded-2xl border border-border bg-card p-5 space-y-4">
+          <div className="flex items-start gap-3">
+            {profile?.email_verified ? <ShieldCheck className="h-5 w-5 text-primary mt-0.5" /> : <ShieldAlert className="h-5 w-5 text-destructive mt-0.5" />}
+            <div className="flex-1">
+              <h2 className="font-semibold text-foreground">{isRu ? "Подтверждение email" : isEs ? "Verificación de email" : "Email verification"}</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                {profile?.email_verified
+                  ? (isRu ? "Ваш email подтверждён." : isEs ? "Tu email está verificado." : "Your email is verified.")
+                  : (isRu ? "Подтверждение теперь можно пройти позже из профиля." : isEs ? "Ahora puedes verificarlo más tarde desde el perfil." : "You can now verify it later from your profile.")}
+              </p>
+            </div>
+          </div>
+          {!profile?.email_verified && (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button onClick={requestEmailCode} disabled={emailActionLoading} variant="outline">
+                {isRu ? "Отправить код" : isEs ? "Enviar código" : "Send code"}
+              </Button>
+              <Input value={emailCode} onChange={(e) => setEmailCode(e.target.value)} inputMode="numeric" maxLength={6} placeholder={isRu ? "6-значный код" : isEs ? "Código de 6 dígitos" : "6-digit code"} />
+              <Button onClick={verifyEmailCode} disabled={emailActionLoading}>
+                {isRu ? "Подтвердить" : isEs ? "Verificar" : "Verify"}
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* My Plans */}

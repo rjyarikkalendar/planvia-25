@@ -115,6 +115,20 @@ export const WarmCachePlansButton = () => {
     }
   };
 
+  const stopJob = async (jobId: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("warm-cache-plans", {
+        body: { action: "stop", jobId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Прогрев остановлен");
+      fetchStatus();
+    } catch (e: any) {
+      toast.error(`Не удалось остановить: ${e.message}`);
+    }
+  };
+
   const anyRunning = activeJobs.length > 0;
 
   return (
@@ -258,6 +272,9 @@ export const WarmCachePlansButton = () => {
                   <span>id: <code>{job.id.slice(0, 8)}</code></span>
                   <span>heartbeat: {fmtAgo(job.last_heartbeat)} назад</span>
                   <span>ok: {job.completed_count} / fail: {job.failed_count}</span>
+                  <Button size="sm" variant="destructive" className="h-7 ml-auto" onClick={() => stopJob(job.id)}>
+                    Остановить
+                  </Button>
                 </div>
               </div>
             );

@@ -8,23 +8,42 @@ import { useLanguage } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 
+const getRegistrationErrorMessage = (errorCode?: string, fallbackMessage?: string) => {
+  switch (errorCode) {
+    case "EMAIL_ALREADY_REGISTERED":
+      return "auth.emailAlreadyRegistered";
+    case "INVALID_EMAIL":
+      return "auth.invalidEmail";
+    case "INVALID_PASSWORD":
+      return "auth.invalidPassword";
+    case "INVALID_NAME":
+      return "auth.nameRequired";
+    case "INVALID_PHONE":
+      return "auth.invalidPhone";
+    default:
+      return fallbackMessage || "auth.registrationFailed";
+  }
+};
+
 const getEdgeFunctionErrorMessage = async (error: any) => {
   const context = error?.context;
 
   if (context instanceof Response) {
     try {
       const body = await context.clone().json();
+      if (body?.errorCode) return getRegistrationErrorMessage(body.errorCode);
       if (body?.error) return String(body.error);
     } catch {
       // Fall through to the Supabase SDK error message below.
     }
   }
 
-  return error?.message || "Registration failed";
+  return getRegistrationErrorMessage(undefined, error?.message);
 };
 
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -85,6 +104,7 @@ const Auth = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setAuthError("");
 
     try {
       if (isSignUp) {
@@ -111,7 +131,9 @@ const Auth = () => {
           body: { email, password, fullName: normalizedName, phone: normalizedPhone || null },
         });
         if (error) throw new Error(await getEdgeFunctionErrorMessage(error));
-        if (data?.error) throw new Error(data.error);
+        if (!data?.success) {
+          throw new Error(getRegistrationErrorMessage(data?.errorCode));
+        }
 
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email,
@@ -129,7 +151,9 @@ const Auth = () => {
         // Navigation handled by onAuthStateChange
       }
     } catch (error: any) {
-      toast.error(error.message);
+      const message = t(error.message) || error.message;
+      setAuthError(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }
@@ -220,6 +244,12 @@ const Auth = () => {
               </div>
             )}
 
+            {authError && (
+              <p className="text-sm text-destructive" role="alert">
+                {authError}
+              </p>
+            )}
+
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading
                 ? t("loading")
@@ -233,6 +263,7 @@ const Auth = () => {
               onClick={() => {
                 setIsSignUp(!isSignUp);
                 setConfirmPassword("");
+                setAuthError("");
               }}
               className="text-primary"
             >

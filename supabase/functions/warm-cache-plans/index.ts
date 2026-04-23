@@ -306,9 +306,41 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "resume") {
+      const jobId = body?.jobId;
+      if (!jobId) {
+        return new Response(JSON.stringify({ error: "jobId is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: job, error } = await supabase
+        .from("warm_cache_jobs")
+        .select("id, status, cities")
+        .eq("id", jobId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!job) {
+        return new Response(JSON.stringify({ error: "job not found" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (["done", "failed"].includes(job.status)) {
+        return new Response(JSON.stringify({ jobId, status: job.status }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      // @ts-ignore EdgeRuntime is provided by Supabase
+      EdgeRuntime.waitUntil(runJob(jobId, job.cities as CityRef[], supabaseUrl, serviceRoleKey));
+      return new Response(JSON.stringify({ jobId, resumed: true }), {
+        status: 202,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // ---- start ----
     // DB-level single-flight: refuse if a job is currently running with fresh heartbeat.
-    const HEARTBEAT_STALE_MS = 5 * 60 * 1000; // 5 min
     const { data: liveJobs } = await supabase
       .from("warm_cache_jobs")
       .select("id, status, last_heartbeat, completed_count, failed_count, total_plans")

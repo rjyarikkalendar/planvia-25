@@ -1,45 +1,34 @@
 project_id = "nuhiqahpbaqblcraazwn"
 
-[functions.sync-geodata]
-verify_jwt = false
-
-[functions.api-banners]
-verify_jwt = false
-
-[functions.ai-trip-planner]
-verify_jwt = false
-
-[functions.enrich-places]
-verify_jwt = false
-
-[functions.cleanup-expired-plans]
-verify_jwt = false
-
-[functions.api-plans]
-verify_jwt = false
-
-[functions.retry-geocode]
-
-[functions.get-trip-plans]
-verify_jwt = false
-
-[functions.admin-plans]
-verify_jwt = false
-
-[functions.translate-plan]
-verify_jwt = false
-
-[functions.bulk-sync-cities]
-verify_jwt = false
-
-[functions.warm-cache-plans]
-verify_jwt = false
-
-[functions.warm-cache-status]
-verify_jwt = false
-
-[functions.get-place-details]
-verify_jwt = false
-
-[functions.register-user]
-verify_jwt = false
+[functions]
+  [functions.admin-plans]
+    verify_jwt = false
+  [functions.ai-trip-planner]
+    verify_jwt = false
+  [functions.api-banners]
+    verify_jwt = false
+  [functions.api-plans]
+    verify_jwt = false
+  [functions.auth-email-hook]
+    verify_jwt = false
+  [functions.bulk-sync-cities]
+    verify_jwt = false
+  [functions.cleanup-expired-plans]
+    verify_jwt = false
+  [functions.enrich-places]
+    verify_jwt = false
+  [functions.get-place-details]
+    verify_jwt = false
+  [functions.get-trip-plans]
+    verify_jwt = false
+  [functions.register-user]
+    verify_jwt = false
+  [functions.retry-geocode]
+  [functions.sync-geodata]
+    verify_jwt = false
+  [functions.translate-plan]
+    verify_jwt = false
+  [functions.warm-cache-plans]
+    verify_jwt = false
+  [functions.warm-cache-status]
+    verify_jwt = false

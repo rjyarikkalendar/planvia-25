@@ -64,11 +64,6 @@ const Auth = () => {
     }
   };
 
-  // Get the base URL for redirects
-  const getBaseUrl = () => {
-    return window.location.origin;
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);

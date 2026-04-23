@@ -43,6 +43,7 @@ const getEdgeFunctionErrorMessage = async (error: any) => {
 
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -103,6 +104,7 @@ const Auth = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setAuthError("");
 
     try {
       if (isSignUp) {
@@ -149,7 +151,9 @@ const Auth = () => {
         // Navigation handled by onAuthStateChange
       }
     } catch (error: any) {
-      toast.error(t(error.message) || error.message);
+      const message = t(error.message) || error.message;
+      setAuthError(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }
@@ -240,6 +244,12 @@ const Auth = () => {
               </div>
             )}
 
+            {authError && (
+              <p className="text-sm text-destructive" role="alert">
+                {authError}
+              </p>
+            )}
+
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading
                 ? t("loading")
@@ -253,6 +263,7 @@ const Auth = () => {
               onClick={() => {
                 setIsSignUp(!isSignUp);
                 setConfirmPassword("");
+                setAuthError("");
               }}
               className="text-primary"
             >

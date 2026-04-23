@@ -127,14 +127,46 @@ const Auth = () => {
         <div className="max-w-md mx-auto bg-card rounded-2xl shadow-sm border border-border p-6 sm:p-8 space-y-6">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-2 text-foreground">
-              {t(isSignUp ? "signUp" : "signIn")}
+              {t(isSignUp ? "auth.signUpTitle" : "auth.signInTitle")}
             </h1>
             <p className="text-muted-foreground text-sm">
-              {t(isSignUp ? "createAccount" : "welcomeBack")}
+              {t(isSignUp ? "auth.signUpSubtitle" : "auth.signInSubtitle")}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {isSignUp && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="fullName">{t("auth.fullName")}</Label>
+                  <Input
+                    id="fullName"
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    autoComplete="name"
+                    placeholder={t("auth.fullNamePlaceholder")}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="phone">{t("auth.phoneOptional")}</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    maxLength={25}
+                    autoComplete="tel"
+                    placeholder={t("auth.phonePlaceholder")}
+                  />
+                </div>
+              </>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="email">{t("email")}</Label>
               <Input
@@ -159,6 +191,20 @@ const Auth = () => {
               />
             </div>
 
+            {isSignUp && (
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">{t("auth.confirmPassword")}</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  autoComplete="new-password"
+                />
+              </div>
+            )}
+
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading
                 ? t("loading")
@@ -169,7 +215,10 @@ const Auth = () => {
           <div className="text-center">
             <Button
               variant="link"
-              onClick={() => setIsSignUp(!isSignUp)}
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setConfirmPassword("");
+              }}
               className="text-primary"
             >
               {t(isSignUp ? "alreadyHaveAccount" : "needAccount")}

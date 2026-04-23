@@ -64,37 +64,25 @@ const Auth = () => {
     }
   };
 
-  // Get the base URL for redirects
-  const getBaseUrl = () => {
-    return window.location.origin;
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
       if (isSignUp) {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo: `${getBaseUrl()}/verify`,
-          },
+        const { data, error } = await supabase.functions.invoke('register-user', {
+          body: { email, password },
         });
         if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (signInError) throw signInError;
         
-        // Check if email confirmation is required
-        if (data?.user?.identities?.length === 0) {
-          toast.error(t("This email is already registered"));
-        } else if (data?.session) {
-          // Auto-confirmed, user is logged in
-          toast.success(t("Registration successful!"));
-          navigate("/");
-        } else {
-          // Email confirmation required
-          toast.success(t("Registration successful! Please check your email."));
-        }
+        toast.success(t("Registration successful!"));
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,

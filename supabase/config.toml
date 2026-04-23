@@ -40,3 +40,6 @@ verify_jwt = false
 
 [functions.get-place-details]
 verify_jwt = false
+
+[functions.register-user]
+verify_jwt = false

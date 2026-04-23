@@ -339,6 +339,31 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "stop") {
+      const jobId = body?.jobId;
+      if (!jobId) {
+        return new Response(JSON.stringify({ error: "jobId is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { error } = await supabase
+        .from("warm_cache_jobs")
+        .update({
+          status: "failed",
+          finished_at: new Date().toISOString(),
+          current_city: null,
+          last_heartbeat: new Date().toISOString(),
+          error: "Manually stopped by admin",
+        })
+        .eq("id", jobId)
+        .in("status", ["queued", "running"]);
+      if (error) throw error;
+      return new Response(JSON.stringify({ jobId, stopped: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // ---- start ----
     // DB-level single-flight: refuse if a job is currently running with fresh heartbeat.
     const { data: liveJobs } = await supabase

@@ -396,6 +396,10 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          email_verification_code: string | null
+          email_verification_expires_at: string | null
+          email_verified: boolean
+          email_verified_at: string | null
           id: string
           updated_at: string
           username: string | null
@@ -403,6 +407,10 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          email_verification_code?: string | null
+          email_verification_expires_at?: string | null
+          email_verified?: boolean
+          email_verified_at?: string | null
           id: string
           updated_at?: string
           username?: string | null
@@ -410,6 +418,10 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string
+          email_verification_code?: string | null
+          email_verification_expires_at?: string | null
+          email_verified?: boolean
+          email_verified_at?: string | null
           id?: string
           updated_at?: string
           username?: string | null

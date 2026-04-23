@@ -8,6 +8,21 @@ import { useLanguage } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 
+const getEdgeFunctionErrorMessage = async (error: any) => {
+  const context = error?.context;
+
+  if (context instanceof Response) {
+    try {
+      const body = await context.clone().json();
+      if (body?.error) return String(body.error);
+    } catch {
+      // Fall through to the Supabase SDK error message below.
+    }
+  }
+
+  return error?.message || "Registration failed";
+};
+
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -95,7 +110,7 @@ const Auth = () => {
         const { data, error } = await supabase.functions.invoke('register-user', {
           body: { email, password, fullName: normalizedName, phone: normalizedPhone || null },
         });
-        if (error) throw error;
+        if (error) throw new Error(await getEdgeFunctionErrorMessage(error));
         if (data?.error) throw new Error(data.error);
 
         const { error: signInError } = await supabase.auth.signInWithPassword({

@@ -1,4 +1,8 @@
+import * as React from 'npm:react@18.3.1'
+import { renderAsync } from 'npm:@react-email/components@0.0.22'
+import { sendLovableEmail } from 'npm:@lovable.dev/email-js'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { template as emailVerificationTemplate } from '../_shared/transactional-email-templates/email-verification-code.tsx'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -19,6 +23,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
+  const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!
 
   try {
     const authHeader = req.headers.get('Authorization') || ''
@@ -71,33 +76,40 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Forward user JWT to send-transactional-email (it has verify_jwt = true)
-    const sendRes = await fetch(
-      `${supabaseUrl}/functions/v1/send-transactional-email`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-          'apikey': anonKey,
-        },
-        body: JSON.stringify({
-          templateName: 'email-verification-code',
-          recipientEmail: user.email,
-          idempotencyKey: `email-verify-${user.id}-${code}`,
-          templateData: { code, language, siteName: 'Planvia' },
-        }),
-      },
-    )
-
-    if (!sendRes.ok) {
-      const errText = await sendRes.text()
-      console.error('send-transactional-email failed', sendRes.status, errText)
-      return new Response(JSON.stringify({ error: 'Failed to send email' }), {
+    if (!lovableApiKey) {
+      console.error('LOVABLE_API_KEY is missing')
+      return new Response(JSON.stringify({ error: 'Email service is not configured' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
+
+    const templateData = { code, language, siteName: 'Planvia' }
+    const html = await renderAsync(
+      React.createElement(emailVerificationTemplate.component, templateData)
+    )
+    const text = await renderAsync(
+      React.createElement(emailVerificationTemplate.component, templateData),
+      { plainText: true }
+    )
+    const subject =
+      typeof emailVerificationTemplate.subject === 'function'
+        ? emailVerificationTemplate.subject(templateData)
+        : emailVerificationTemplate.subject
+
+    await sendLovableEmail(
+      {
+        to: user.email ?? '',
+        from: 'Planvia <noreply@yourplanvia.com>',
+        sender_domain: 'auth.yourplanvia.com',
+        subject,
+        html,
+        text,
+        purpose: 'transactional',
+        idempotency_key: `email-verify-${user.id}-${code}`,
+      },
+      { apiKey: lovableApiKey }
+    )
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,

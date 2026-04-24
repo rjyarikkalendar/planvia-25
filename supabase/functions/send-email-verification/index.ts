@@ -71,19 +71,22 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Trigger transactional email send via internal edge function
+    // Trigger transactional email send via internal edge function.
+    // send-transactional-email has verify_jwt = true, so we forward the
+    // user's JWT (not the service role key) to satisfy the auth gateway.
     const sendRes = await fetch(
       `${supabaseUrl}/functions/v1/send-transactional-email`,
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${serviceKey}`,
-          'apikey': serviceKey,
+          'Authorization': `Bearer ${token}`,
+          'apikey': anonKey,
         },
         body: JSON.stringify({
           templateName: 'email-verification-code',
           recipientEmail: user.email,
+          idempotencyKey: `email-verify-${user.id}-${code}`,
           templateData: { code, language, siteName: 'Planvia' },
         }),
       },

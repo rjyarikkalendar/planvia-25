@@ -87,7 +87,15 @@ const Profile = () => {
   const requestEmailCode = async () => {
     setEmailActionLoading(true);
     try {
-      toast.info(isRu ? "Email-домен ещё не настроен для отправки кодов" : isEs ? "El dominio de email aún no está configurado" : "Email domain is not configured yet");
+      const { data, error } = await supabase.functions.invoke("send-email-verification", {
+        body: { language },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error("send_failed");
+      toast.success(isRu ? "Код отправлен на ваш email" : isEs ? "Código enviado a tu email" : "Code sent to your email");
+    } catch (e: any) {
+      console.error("send-email-verification failed", e);
+      toast.error(isRu ? "Не удалось отправить код" : isEs ? "No se pudo enviar el código" : "Failed to send code");
     } finally {
       setEmailActionLoading(false);
     }

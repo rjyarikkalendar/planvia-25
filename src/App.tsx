@@ -14,6 +14,7 @@ import AdminPlans from './pages/AdminPlans';
 import Booking from './pages/Booking';
 import Cashback from './pages/Cashback';
 import Profile from './pages/Profile';
+import Unsubscribe from './pages/Unsubscribe';
 import { LanguageProvider } from './i18n';
 import { GenerationProgressProvider } from './contexts/GenerationProgressContext';
 import { PlaceDetailProvider } from './contexts/PlaceDetailContext';
@@ -49,6 +50,7 @@ function App() {
             <Route path="/booking" element={<Booking />} />
             <Route path="/cashback" element={<Cashback />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="/admin/sync" element={<AdminSync />} />
             <Route path="/admin/plans" element={<AdminPlans />} />
           </Routes>

@@ -72,18 +72,20 @@ Deno.serve(async (req) => {
     }
 
     // Trigger transactional email send via internal edge function
+    // Forward the user's JWT so verify_jwt passes on send-transactional-email
     const sendRes = await fetch(
       `${supabaseUrl}/functions/v1/send-transactional-email`,
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${serviceKey}`,
-          'apikey': serviceKey,
+          'Authorization': `Bearer ${token}`,
+          'apikey': anonKey,
         },
         body: JSON.stringify({
           templateName: 'email-verification-code',
           recipientEmail: user.email,
+          idempotencyKey: `email-verify-${user.id}-${Date.now()}`,
           templateData: { code, language, siteName: 'Planvia' },
         }),
       },
@@ -92,7 +94,7 @@ Deno.serve(async (req) => {
     if (!sendRes.ok) {
       const errText = await sendRes.text()
       console.error('send-transactional-email failed', sendRes.status, errText)
-      return new Response(JSON.stringify({ error: 'Failed to send email' }), {
+      return new Response(JSON.stringify({ error: 'Failed to send email', details: errText }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })

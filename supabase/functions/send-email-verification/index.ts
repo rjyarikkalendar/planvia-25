@@ -107,6 +107,7 @@ Deno.serve(async (req) => {
         text,
         purpose: 'transactional',
         idempotency_key: `email-verify-${user.id}-${code}`,
+        unsubscribe_token: `email-verify-${user.id}`,
       },
       { apiKey: lovableApiKey }
     )

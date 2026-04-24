@@ -1,12 +1,4 @@
-import * as React from 'npm:react@18.3.1'
-import { renderAsync } from 'npm:@react-email/components@0.0.22'
-import { sendLovableEmail } from 'npm:@lovable.dev/email-js'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { template as emailVerificationTemplate } from '../_shared/transactional-email-templates/email-verification-code.tsx'
-
-const SITE_NAME = 'Planvia'
-const SENDER_DOMAIN = 'auth.yourplanvia.com'
-const FROM_DOMAIN = 'yourplanvia.com'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,7 +19,6 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
-  const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!
 
   try {
     const authHeader = req.headers.get('Authorization') || ''
@@ -80,32 +71,33 @@ Deno.serve(async (req) => {
       })
     }
 
-    const templateData = { code, language, siteName: SITE_NAME }
-    const html = await renderAsync(
-      React.createElement(emailVerificationTemplate.component, templateData)
-    )
-    const text = await renderAsync(
-      React.createElement(emailVerificationTemplate.component, templateData),
-      { plainText: true }
-    )
-    const subject =
-      typeof emailVerificationTemplate.subject === 'function'
-        ? emailVerificationTemplate.subject(templateData)
-        : emailVerificationTemplate.subject
-
-    await sendLovableEmail(
+    // Forward user JWT to send-transactional-email (it has verify_jwt = true)
+    const sendRes = await fetch(
+      `${supabaseUrl}/functions/v1/send-transactional-email`,
       {
-        to: user.email ?? '',
-        from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
-        sender_domain: SENDER_DOMAIN,
-        subject,
-        html,
-        text,
-        purpose: 'transactional',
-        idempotency_key: `email-verify-${user.id}-${code}`,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          'apikey': anonKey,
+        },
+        body: JSON.stringify({
+          templateName: 'email-verification-code',
+          recipientEmail: user.email,
+          idempotencyKey: `email-verify-${user.id}-${code}`,
+          templateData: { code, language, siteName: 'Planvia' },
+        }),
       },
-      { apiKey: lovableApiKey }
     )
+
+    if (!sendRes.ok) {
+      const errText = await sendRes.text()
+      console.error('send-transactional-email failed', sendRes.status, errText)
+      return new Response(JSON.stringify({ error: 'Failed to send email' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DestinationLocation, DynamicDestinationSelector } from "@/components/DynamicDestinationSelector";
+import { DestinationCombobox, DestinationLocation } from "@/components/DestinationCombobox";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import MainNav from "@/components/MainNav";
@@ -325,7 +325,7 @@ const AiPlanner = () => {
                     {stepIndex === 3 && (isRu ? "Какой бюджет?" : "What's your budget?")}
                   </h2>
                   <p className="text-muted-foreground text-sm mt-1">
-                    {stepIndex === 0 && (isRu ? "Выберите континент, страну или город" : "Select a continent, country or city")}
+                    {stepIndex === 0 && (isRu ? "Введите город или страну" : language === "es" ? "Escribe una ciudad o país" : "Type a city or country")}
                     {stepIndex === 1 && (isRu ? "Выберите один или несколько интересов" : "Pick one or more activities")}
                     {stepIndex === 2 && (isRu ? "Выберите продолжительность поездки" : "Choose your trip duration")}
                     {stepIndex === 3 && (isRu ? "Выберите уровень расходов" : "Select your spending level")}
@@ -334,7 +334,7 @@ const AiPlanner = () => {
 
                 {/* Step content */}
                 {stepIndex === 0 && (
-                  <DynamicDestinationSelector
+                  <DestinationCombobox
                     selectedDestinations={selectedFilters.destinations || []}
                     onDestinationChange={(destinations, location) => {
                       setSelectedFilters((p) => ({ ...p, destinations }));

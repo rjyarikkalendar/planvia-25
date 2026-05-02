@@ -206,8 +206,12 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
       try {
         const { getCachedPlaceDetails } = await import("../_shared/placesCache.ts");
         const cached = await getCachedPlaceDetails(googlePlaceIdFinal);
-        if (cached?.data && Array.isArray(cached.data.photos) && cached.data.photos.length > 0) {
-          detailsData = { status: "OK", result: cached.data };
+        if (cached?.data) {
+          // Cache stores everything except photos (we serve photos from our own Storage).
+          // Carry over previously-saved photo_reference list from places.place_details so
+          // downloadPhotosToStorage still has a fresh-enough source.
+          const carriedPhotos = Array.isArray(place?.place_details?.photos) ? place.place_details.photos : [];
+          detailsData = { status: "OK", result: { ...cached.data, photos: carriedPhotos } };
           console.log(`[enrich-places] ✅ cache HIT for "${place.name}" (${googlePlaceIdFinal})`);
         }
       } catch (err) {

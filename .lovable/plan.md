@@ -1,127 +1,118 @@
-# Оптимизация Google API запросов
+# Этап 3: Выбор направления + локальный бюджет
 
-## Замер по плану 8c5d4bcc (Москва, 7 дней, 2026-05-02)
+## Часть A. UX выбора направления — ресёрч и решение
 
-В БД создано всего **4 новых места** (Beluga, Sixty, Chistye prudy, Kitay-Gorod) + ~3 enrich-обновлений старых. Но логи `ai-trip-planner` за этот же период показывают **минимум 30+ "city mismatch rejected"** записей по AI-backup-кандидатам (Zaryadye, Patriarshy Ponds, Sparrow Hills, VDNKh, Tretyakov, и т.д., каждый отклонялся **по 4 раза** — Day 6 пытался заполниться 4 раза подряд).
+### Что плохо сейчас
+- Континент в первом шаге — лишний (не все знают, где Тайланд).
+- Страна — `<Select>` со всеми 247 странами, без поиска.
+- Город — текстовый инпут, появляется только после выбора страны, без подсказок «топ городов» и без популярных подсказок.
+- Поиск только по `name` (en) и `multilingual->>{lang}`, но `multilingual` заполнен лишь у ~150 городов (RU) и ~240 (ES) из 13 150 → русско/испаноязычные пользователи почти ничего не находят.
+- Нет понятия «популярности» — `population` есть, но «туристическая популярность» ≠ население (Венеция, Дубровник, Канкун).
 
-Грубая оценка фактических Google-вызовов на этот план:
+### Рассмотренные варианты UX
 
+| Вариант | Плюсы | Минусы |
+|---|---|---|
+| **A. Один Combobox «куда едем?»** (поиск по городам и странам в одном поле, типа Booking/Skyscanner) | Минимум кликов, привычно, мобильно, не надо знать страну | Нужен хороший ранжированный поиск + алиасы на 3 языках |
+| B. Две независимые карточки: «Популярные направления» (сетка с фото) + поиск | Красиво, вдохновляет | Занимает много места, плохо для повторных пользователей |
+| C. Country-first wizard со списком топ-100 стран и табами «Top cities / All» | Структурировано | Лишний клик, плохо если едут «в любой город Италии» |
 
-| Источник                                                         | Вызовов    | Тип                         |
-| ---------------------------------------------------------------- | ---------- | --------------------------- |
-| Валидация AI-backup кандидатов (Day 6, 4 ретрая × ~5 кандидатов) | ~20–25     | findplacefromtext + details |
-| Enrich 4 новых мест (find + details ×3 языка + photo ×3)         | ~28        | find + details + photo      |
-| Re-enrich старых мест с external photos (Cafe Pushkin merge)     | ~7         | find + details + photo      |
-| Cover photos / city photos                                       | ~3         | find + details + photo      |
-| **Итого**                                                        | **~60–70** | &nbsp;                      |
+**Рекомендация: A — единый Combobox** (как у Airbnb/Booking). Под полем — чипсы «Популярные» (топ-8 городов глобально) для пустого состояния. Результаты группируются: «Города» / «Страны».
 
+### Поведение Combobox
+- Пустой запрос → секция «Популярные направления» (8 чипсов, например Paris, Rome, Barcelona, Tokyo, Dubai, NYC, London, Bangkok).
+- Ввод 1+ символа → поиск дебаунсом 250 мс, по `name` + `multilingual->>en/ru/es` + поле `aliases[]`. Лимит 8 строк: до 3 стран + до 5 городов.
+- Каждая строка показывает: иконка (🌆/🏳️), локализованное имя, под ним серым — страна на текущем языке + флаг. Совпавший подстрок подсвечивается.
+- Выбор страны → бейдж «Италия» (тип country).
+- Выбор города → бейдж «Рим, Италия» (тип city, страна подтягивается из `country_code`).
+- Можно добавить несколько (мультигород) — текущая логика мультибейджей сохраняется.
+- Континент полностью убираем из UI; в `DestinationLocation` поле `continent` остаётся опциональным (заполняется автоматически из country_code → continent через geo_countries при отправке в AI, чтобы не ломать prompt).
 
-Цель: **≤20 на план** в популярном городе, **≤80** на полностью новый город (вместо 175+).
+### Ограничение справочника до «топ-500 городов / топ-100 стран»
 
----
+Решение: **не удалять данные**, добавить флаг `is_popular boolean` (и `popularity_rank int`) в `geo_cities` и `geo_countries`. Combobox ищет ТОЛЬКО среди `is_popular=true`. Остальные ~12 650 городов остаются в БД для других нужд (валидация координат, AI-планирование).
 
-## Корневые причины перерасхода
+**Источник топа:**
+- Страны: топ-100 по международным турприбытиям UNWTO 2023.
+- Города: для каждой из 100 стран — топ-5 городов по `population` ∩ известные туристические (используем уже существующий `TOP_TOURIST_CITIES_BY_COUNTRY` из `_shared/topTouristCities.ts` как seed для топ-2, дополняем до топ-5 через `population DESC` + ручной curation для аномалий типа Венеции/Канкуна).
+- Сид-данные пишем в миграцию: SQL UPDATE по списку `(country_code, city_name)`.
 
-1. **Мультиязычный Place Details ×3.** Для каждого нового места дергаем `place/details` 3 раза (en/ru/es) — даёт **×3 к самой дорогой части** (Place Details = $17/1000). Решение: один вызов на en + перевод через Lovable AI Gateway.
-2. **Валидация backup-кандидатов через Google.** В `ai-trip-planner` при отбраковке "city mismatch" каждый AI-предложенный backup проходит `findplacefromtext + place/details` (через `locationValidator.fetchPlaceDetails`). Москва: 5 кандидатов × 4 ретрая Day 6 = **20+ платных вызовов**, и все отклонены ложно (адреса вида "Krymsky Val, Moskva, Russia" воспринимаются как "не Moscow"). Решение: (a) починить city-match (короткое имя `locality`/`administrative_area_level_2`, транслит "Moskva"↔"Moscow"), (b) валидировать только координатами через cityCenter+radius без Google-вызова, (c) лимит 2 кандидата/день и не повторять отклонённые между ретраями.
-3. **Re-enrich мест с external photo URLs.** Любое место, у которого хоть одна фотография не в Storage, гоняется через полный enrich заново (find + details ×3 + 3 photo). Это давно сделано для миграции старых данных, но сейчас триггерится постоянно. Решение: чинить только фото — `place/photo` напрямую по сохранённой `place_details.photos[].photo_reference`, без повторного find/details.
-4. **Кэш в памяти процесса.** `detailsCache` в `locationValidator.ts` — Map в памяти, живёт только в одном инстансе функции. Между ретраями Day 6 (новые AI-вызовы) кэш сохраняется, но между разными планами/инстансами — нет. Решение: persistent кэш в таблице `google_places_cache` (place_id → details, TTL 90 дней).
-5. **Бессмысленный поиск при наличии `google_place_id`.** В `enrich-places` при `needsPhotoFix` мы всё равно делаем search + details. Если `google_place_id` уже есть, можно сразу идти в `details` (только photos field).
-6. **Photo download ×3 на место.** Сейчас всегда тащим 3 фото. Решение: 2 фото для не-якорных мест (рестораны, кафе), 3 — только для главных достопримечательностей. Экономия 33% photo-вызовов.
+### Алиасы на 3 языках
 
----
+Проблема: 98% городов не имеют RU/ES имён в `multilingual`. Решения:
 
-## План оптимизации
+1. **Для топ-500 городов** — заполнить `multilingual.ru` и `multilingual.es` через одноразовый скрипт (edge function `translate-popular-cities`), который берёт пакетами по 50 городов и переводит через Lovable AI Gateway (gemini-2.5-flash, очень дешёво — ~500 городов × 2 языка = ~1000 коротких переводов, ≤ $0.01).
+2. Добавить колонку `aliases text[]` в `geo_cities` (для альтернативных написаний: «Питер»→Saint Petersburg, «NYC»→New York). Заполняется AI вместе с переводами.
+3. Поиск в SQL: `name ILIKE %q% OR multilingual->>'ru' ILIKE %q% OR multilingual->>'es' ILIKE %q% OR EXISTS(SELECT 1 FROM unnest(aliases) a WHERE a ILIKE %q%)`.
 
-### Этап 1 — самое крупное (×2.5 экономии)
-
-**1.1. Убрать мультиязычные Place Details.**
-
-- В `ai-trip-planner/index.ts` (`enrichSinglePlace`, стр. 1609–1633) и `enrich-places/index.ts` (стр. 238–249): дергать Google details только на `en`.
-- Перевод `name`/`address`/`description` для `ru`/`es` делать через Lovable AI Gateway batch-функцией (уже используется в `translate-plan`). Один LLM-вызов на 10 мест × 2 языка вместо 20 платных Google-вызовов.
-- Экономия: **−66% Place Details** = ~$11/1000 мест.
-
-**1.2. Чинить city-match вместо Google-валидации backup-ов.**
-
-- В `_shared/locationValidator.ts`:
-  - При сравнении города нормализовать: `Moskva` ↔ `Moscow`, `Sankt-Peterburg` ↔ `Saint Petersburg`, и т.д. через Intl.DisplayNames + ручной список транслитов RU↔EN.
-  - Принимать совпадение по `address_components.locality.short_name` ИЛИ по координатам (haversine ≤ radius от cityCenter).
-  - Если уже есть `lat/lng` от AI-кандидата — валидировать **только координатами**, без Google-вызова.
-- В `ai-trip-planner` `validate*`: ограничить 2 backup-кандидата/день, дедуплицировать отклонённых между ретраями fill-day.
-- Экономия: **−15–25 вызовов на проблемный план**.
-
-### Этап 2 — структурные (ещё ×1.3)
-
-**2.1. Persistent Google cache.**
-
-- Новая таблица `google_places_cache (google_place_id PK, details jsonb, photos jsonb, fetched_at)`, TTL 180 дней.
-- `fetchPlaceDetails` в `locationValidator.ts` и enrich-функциях читает из неё перед Google-вызовом.
-- Покрывает: повторные генерации в один город, валидацию популярных backup-ов между планами, warm-cache джобы.
-
-**2.2. Photo-only refresh для re-enrich.**
-
-- Если у места уже есть `google_place_id` и `place_details.photos[].photo_reference`, при обновлении фото идти сразу в `place/photo` (бесплатный CDN-redirect не считается; сам endpoint ~$7/1000 но без `details`-вызова).
-- Удалить полный re-enrich в `ai-trip-planner` ветке `hasExternalPhotos` (стр. 1571) — только photos.
-
-**2.3. Skip-search при наличии `google_place_id`.**
-
-- В `enrich-places` (стр. 168) и `add-places-to-day` (стр. 502): если `google_place_id` есть и не помечен как невалидный — пропускать `findplacefromtext`, идти сразу в `details`.
-
-### Этап 3 — снижение объёма (ещё ×1.2)
-
-**3.1. 2 фото для ресторанов/баров/кафе** вместо 3 (типы `restaurant`, `cafe`, `bar`, `bakery`, `meal_takeaway`).
-
-**3.2. Дедупликация photo-references.** Хранить в `places.place_details.photos[].photo_reference` и не перезагружать при последующих enrich, если ref не изменился.
-
-**3.3. Auth-guard на `warm-cache-plans`.** Только `admin` (через `has_role`). Уже отдельная задача — упомянуто в [warm-cache analysis](mem://architecture/place-data-ingestion). Без этого джоб может случайно стартовать с UI и сжечь $50+ за час.
+Только для `is_popular=true` — поиск дешёвый (500 строк, индекс по `is_popular`).
 
 ---
 
-## Технические детали
+## Часть B. Бюджетные тиры по локации
 
-### Файлы под правки
+### Текущая проблема
+В шаге «Бюджет» хардкод: `<$50/day`, `$50–150/day`, `$150+/day`. Это неадекватно для Дубая (люкс ≠ $150) и Бангкока (бюджет ≠ $50).
 
+### Подход: справочник `geo_country_budget`
 
-| Файл                                              | Что меняется                                                                                                                         |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `supabase/functions/_shared/locationValidator.ts` | Транслит-нормализация городов, persistent cache, валидация по координатам без Google                                                 |
-| `supabase/functions/ai-trip-planner/index.ts`     | Убрать ru/es details (стр. 1609–1633), batch-перевод через Lovable AI, лимит backup-кандидатов, дедуп rejected, photo-only re-enrich |
-| `supabase/functions/enrich-places/index.ts`       | Убрать ru/es details (стр. 238–249), skip-search при `google_place_id`, photo-only при `needsPhotoFix`                               |
-| `supabase/functions/add-places-to-day/index.ts`   | Та же логика skip-search и en-only details                                                                                           |
-| `supabase/functions/add-attractions/index.ts`     | en-only details + AI-перевод                                                                                                         |
-| `supabase/functions/warm-cache-plans/index.ts`    | Auth-guard `has_role('admin')`                                                                                                       |
-| Миграция                                          | Таблица `google_places_cache`, RLS service-role-only                                                                                 |
-| `supabase/functions/translate-plan/index.ts`      | Расширить — принимать сырые en поля и возвращать ru/es (уже умеет, проверить API)                                                    |
+Новая таблица:
+```sql
+geo_country_budget (
+  country_code text PK,
+  currency text default 'USD',
+  budget_min int,    -- бюджетно, $/день/чел
+  budget_mid int,    -- средний
+  budget_max int,    -- люкс
+  source text,       -- 'numbeo' | 'manual' | 'ai'
+  updated_at timestamptz
+)
+```
 
+**Источник данных** (3 опции — нужно решение):
 
-### Замеры до/после
+1. **Numbeo Cost-of-Living API** (платный, ~€100/мес) — самые точные, обновляются.
+2. **Один раз сгенерить через Perplexity Sonar** (с поиском в реальном времени) для всех 100 стран. Стоимость ~$1, точность приемлемая, обновлять раз в год вручную.
+3. **Захардкодить вручную** для топ-30 стран, остальным — глобальный fallback ($30/$80/$200).
 
-Добавить в каждую функцию счётчик `googleCallsCount` и логировать в конце генерации `[google-cost] plan=<id> calls=<N> breakdown={find:X,details:Y,photo:Z}` — тогда дальнейшая регрессия ловится по логам.
+Рекомендую **(2) Perplexity** — баланс цены и точности. Скрипт-миграция один раз заполнит таблицу, дальше edge function `refresh-budget-tiers` для ежегодного апдейта.
 
-### Прогноз
-
-
-| Сценарий                             | Сейчас | После  | Экономия |
-| ------------------------------------ | ------ | ------ | -------- |
-| План в новом городе (10 новых мест)  | ~175   | ~55    | −69%     |
-| План в популярном городе (2–4 новых) | ~60–70 | ~12–18 | −75%     |
-| Warm-cache 1 город × 7 дней          | ~120   | ~35    | −71%     |
-| Добавление 1 места в день            | ~6     | ~2     | −67%     |
-
-
-Целевой минимум **×3 экономии** достигается уже после Этапа 1 (~70% экономии). Этапы 2–3 добавляют запас и устойчивость.
-
-### Риски
-
-- **Качество переводов через LLM** vs Google native. Митигация: для `name` сохранять оригинал en + транслит, переводить только `description` и человеко-читаемый `address` (фактически адрес в UI всегда показываем оригинальный).
-- **Cache stale photos.** Google `photo_reference` иногда протухает. TTL 90 дней + fallback на свежий `details` при 404 от photo endpoint.
-- **City-match false positives.** После нормализации валидация может пропустить пригороды. Доп. защита: всегда координатный гард `haversineKm ≤ radiusKm`.
-
-### Что вне scope
-
-- Перенос на Google Places API **(New)** — там Field Masks и более тонкая тарификация, но это отдельная большая миграция.
-- Sharing photo-references между местами с одинаковым `google_place_id` (уже частично есть через дедуп при insert).
+### Использование
+- Шаг «Бюджет» в `AiPlanner` подгружает тиры по выбранной стране (если выбран город — берём его страну): «Бюджетно: до $X/день», «Средний: $X–Y», «Люкс: от $Y».
+- Если выбрано несколько стран — берём максимум по `budget_max` и минимум по `budget_min` (показываем диапазон «Бюджетно $25–60/день»).
+- Если страна не в справочнике — глобальный fallback.
+- В AI prompt (`ai-trip-planner`) добавить контекст: `User budget: $X-Y/day per person in {currency}` — чтобы AI рекомендовал соответствующие отели/рестораны.
 
 ---
 
-После апрува: Этап 1 (1.1 + 1.2) — основная экономия, проверим на новом плане в Москву и сравним по логам `[google-cost]`. Если эффект подтвердится (×3+), идём в Этап 2.
+## Технические задачи
+
+### Backend
+1. **Migration**: добавить `is_popular boolean default false`, `popularity_rank int`, `aliases text[]` в `geo_cities` и `geo_countries`. Индексы: `(is_popular, popularity_rank)`.
+2. **Migration**: seed топ-100 стран (UPDATE … SET is_popular=true).
+3. **Migration**: seed топ-500 городов (5 на страну) — захардкоженный список в SQL.
+4. **Edge function `translate-popular-locations`** (одноразовая, админский endpoint): для всех `is_popular=true` стран и городов без `multilingual.ru`/`multilingual.es` — батчами по 50, AI-перевод + 2-3 алиаса.
+5. **Migration**: создать `geo_country_budget`, RLS public read.
+6. **Edge function `refresh-budget-tiers`** (админский): Perplexity-запрос per country, апдейт таблицы.
+7. **Edge function `search-destinations`** (новая, public): принимает `{q, lang}`, возвращает `{cities[], countries[]}` (только popular, лимит 8). Поиск по multilingual+aliases.
+
+### Frontend
+8. **Новый компонент `DestinationCombobox.tsx`** — заменяет `DynamicDestinationSelector`. Использует shadcn `Command` + `Popover`. Дебаунс 250мс, вызывает `search-destinations`.
+9. **`AiPlanner.tsx` шаг 0**: убрать упоминание континента в подзаголовке, подключить `DestinationCombobox`. Хелп-текст: «Город или страна».
+10. **`AiPlanner.tsx` шаг 3 (бюджет)**: динамические подписи на основе `geo_country_budget` + страна(ы) из `selectedFilters.destinations`. Хук `useBudgetTiers(countryCodes)`.
+11. **AI prompt** (`ai-trip-planner/index.ts`): добавить блок `Budget context: $X-Y/day` из выбранного тира.
+12. Убрать старый `DestinationSelector.tsx` (хардкоженный `destinations.ts`) и `DynamicDestinationSelector.tsx` после миграции.
+
+### Очерёдность реализации (фазы)
+- **Фаза 3.1** (UX): миграция флагов + сид + Combobox + edge function поиска. Континент убираем. *Без переводов — пока работает по тому, что есть.*
+- **Фаза 3.2** (i18n): переводы топ-500 через AI.
+- **Фаза 3.3** (бюджет): таблица + Perplexity-сидинг + динамические тиры в шаге 4 + проброс в AI prompt.
+
+---
+
+## Открытые вопросы (нужны решения перед стартом)
+
+1. **Combobox vs. альтернатива** — устраивает вариант A (единое поле поиска)? Или хочешь вариант B (сетка популярных + поиск отдельно)?
+2. **Список топ-100 стран и топ-500 городов** — могу сгенерировать сам (UNWTO + population + curation) и положить в миграцию, или хочешь предоставить готовый CSV?
+3. **Источник бюджетных данных** — Perplexity (рекомендую), Numbeo (платно), или ручной хардкод топ-30?
+4. **Подключить Perplexity** сейчас (для бюджетов) или отложить до Фазы 3.3?

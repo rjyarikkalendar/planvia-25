@@ -848,7 +848,8 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
     }
     if (!mainDetails) return;
 
-    const photoRefs = (mainDetails.photos || []).slice(0, 3);
+    const { maxPhotosForTypes } = await import("../_shared/photoLimits.ts");
+    const photoRefs = (mainDetails.photos || []).slice(0, maxPhotosForTypes(mainDetails.types));
     const photoUrls = await Promise.all(
       photoRefs.map(async (photo: any, idx: number) => {
         try {

@@ -138,7 +138,8 @@ async function fixAllExternalImages(supabase: any, limit: number) {
         continue;
       }
 
-      const googlePhotos = detailsData.result.photos.slice(0, 3);
+      const { maxPhotosForTypes } = await import("../_shared/photoLimits.ts");
+      const googlePhotos = detailsData.result.photos.slice(0, maxPhotosForTypes(place.types));
       const photoUrls: string[] = [];
 
       for (let i = 0; i < googlePhotos.length; i++) {

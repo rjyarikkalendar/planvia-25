@@ -1712,8 +1712,9 @@ async function enrichSinglePlace(
       return;
     }
 
-    // Download photos to storage (max 3, parallel)
-    const photoRefs = (mainDetails.photos || []).slice(0, 3);
+    // Download photos to storage (parallel). Stage 3.1: 2 for food, 3 otherwise.
+    const { maxPhotosForTypes } = await import("../_shared/photoLimits.ts");
+    const photoRefs = (mainDetails.photos || []).slice(0, maxPhotosForTypes(mainDetails.types));
     const photoUrls = await Promise.all(
       photoRefs.map(async (photo: any, idx: number) => {
         try {

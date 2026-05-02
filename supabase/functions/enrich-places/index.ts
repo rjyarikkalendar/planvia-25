@@ -200,28 +200,42 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       console.log(`[enrich-places] Processing google_place_id: ${googlePlaceIdFinal} for "${place.name}"`);
 
-      // Get full place details
+      // Get full place details — try persistent cache first (Stage 2 cost optimization).
       const detailsFields = "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary";
-      let detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceIdFinal}&fields=${detailsFields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
-      let detailsRes = await fetch(detailsUrl);
-      let detailsData = await detailsRes.json();
-
-      // If details failed (NOT_FOUND, INVALID_REQUEST etc.), re-search by name
-      if (detailsData.status !== "OK" || !detailsData.result) {
-        console.warn(`[enrich-places] Details failed for ${googlePlaceIdFinal}: ${detailsData.status}. Re-searching by name...`);
-        const newGooglePlaceId = await searchGooglePlaceId();
-        if (newGooglePlaceId && newGooglePlaceId !== googlePlaceIdFinal) {
-          console.log(`[enrich-places] Found new google_place_id: ${newGooglePlaceId} (was ${googlePlaceIdFinal})`);
-          detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${newGooglePlaceId}&fields=${detailsFields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
-          detailsRes = await fetch(detailsUrl);
-          detailsData = await detailsRes.json();
-          googlePlaceId = newGooglePlaceId;
+      let detailsData: any = null;
+      try {
+        const { getCachedPlaceDetails } = await import("../_shared/placesCache.ts");
+        const cached = await getCachedPlaceDetails(googlePlaceIdFinal);
+        if (cached?.data && Array.isArray(cached.data.photos) && cached.data.photos.length > 0) {
+          detailsData = { status: "OK", result: cached.data };
+          console.log(`[enrich-places] ✅ cache HIT for "${place.name}" (${googlePlaceIdFinal})`);
         }
+      } catch (err) {
+        console.warn(`[enrich-places] cache lookup failed:`, String(err));
+      }
 
+      if (!detailsData) {
+        let detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceIdFinal}&fields=${detailsFields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
+        const detailsRes = await fetch(detailsUrl);
+        detailsData = await detailsRes.json();
+
+        // If details failed (NOT_FOUND, INVALID_REQUEST etc.), re-search by name
         if (detailsData.status !== "OK" || !detailsData.result) {
-          console.warn(`[enrich-places] Details still failed after re-search: ${detailsData.status}`);
-          results.push({ placeId, name: place.name, status: "details_failed" });
-          continue;
+          console.warn(`[enrich-places] Details failed for ${googlePlaceIdFinal}: ${detailsData.status}. Re-searching by name...`);
+          const newGooglePlaceId = await searchGooglePlaceId();
+          if (newGooglePlaceId && newGooglePlaceId !== googlePlaceIdFinal) {
+            console.log(`[enrich-places] Found new google_place_id: ${newGooglePlaceId} (was ${googlePlaceIdFinal})`);
+            detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${newGooglePlaceId}&fields=${detailsFields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
+            const detailsRes2 = await fetch(detailsUrl);
+            detailsData = await detailsRes2.json();
+            googlePlaceId = newGooglePlaceId;
+          }
+
+          if (detailsData.status !== "OK" || !detailsData.result) {
+            console.warn(`[enrich-places] Details still failed after re-search: ${detailsData.status}`);
+            results.push({ placeId, name: place.name, status: "details_failed" });
+            continue;
+          }
         }
       }
 

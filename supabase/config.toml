@@ -44,3 +44,5 @@ project_id = "nuhiqahpbaqblcraazwn"
     verify_jwt = false
   [functions.search-destinations]
     verify_jwt = false
+  [functions.translate-popular-destinations]
+    verify_jwt = false

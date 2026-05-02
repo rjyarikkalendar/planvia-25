@@ -69,6 +69,7 @@ serve(async (req) => {
   }
 
   const tStart = T0();
+  beginGoogleMetrics();
 
   try {
     const { filters, aiModel = "openai", language = "en", userId, location, locationType, locationRadiusKm, existingPlaceNames = [], cacheSeed = 0 } = await req.json();
@@ -320,6 +321,7 @@ serve(async (req) => {
       console.log(`[bg][timing] all post-work + translation settled: ${dt(tBg)}`);
 
       console.log(`[bg][timing] total background: ${dt(tBg)}`);
+      endGoogleMetrics("ai-trip-planner", { plan: planId });
     };
 
     // @ts-ignore: EdgeRuntime is a Supabase Edge global

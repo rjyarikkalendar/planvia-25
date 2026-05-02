@@ -227,26 +227,14 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       const gPlace = detailsData.result;
 
-      // Fetch multilingual details
+      // English-only details. RU/ES translations are produced later by translate-plan via Lovable AI.
+      // Saves 2 Place Details calls per place — biggest single cost driver.
       const multilingual: any = place.multilingual || {};
       multilingual.en = {
         name: gPlace.name || place.name,
         address: gPlace.formatted_address || place.address || "",
         description: gPlace.editorial_summary?.overview || multilingual.en?.description || "",
       };
-
-      for (const lang of ["ru", "es"]) {
-        const langUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=name,formatted_address,editorial_summary&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
-        const langRes = await fetch(langUrl);
-        const langData = await langRes.json();
-        if (langData.status === "OK" && langData.result) {
-          multilingual[lang] = {
-            name: langData.result.name || multilingual[lang]?.name || gPlace.name,
-            address: langData.result.formatted_address || multilingual[lang]?.address || "",
-            description: langData.result.editorial_summary?.overview || multilingual[lang]?.description || "",
-          };
-        }
-      }
 
       // Download and save photos to storage
       let photoUrls = await downloadPhotosToStorage(supabase, gPlace.photos?.slice(0, 3) || [], `places/${placeId}`, storageBaseUrl);

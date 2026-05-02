@@ -151,40 +151,49 @@ export type Database = {
       }
       geo_cities: {
         Row: {
+          aliases: string[]
           country_code: string
           created_at: string | null
           division1_code: string | null
           id: number
+          is_popular: boolean
           latitude: number | null
           longitude: number | null
           multilingual: Json | null
           name: string
+          popularity_rank: number | null
           population: string | null
           timezone: string | null
           updated_at: string | null
         }
         Insert: {
+          aliases?: string[]
           country_code: string
           created_at?: string | null
           division1_code?: string | null
           id: number
+          is_popular?: boolean
           latitude?: number | null
           longitude?: number | null
           multilingual?: Json | null
           name: string
+          popularity_rank?: number | null
           population?: string | null
           timezone?: string | null
           updated_at?: string | null
         }
         Update: {
+          aliases?: string[]
           country_code?: string
           created_at?: string | null
           division1_code?: string | null
           id?: number
+          is_popular?: boolean
           latitude?: number | null
           longitude?: number | null
           multilingual?: Json | null
           name?: string
+          popularity_rank?: number | null
           population?: string | null
           timezone?: string | null
           updated_at?: string | null
@@ -234,40 +243,49 @@ export type Database = {
       }
       geo_countries: {
         Row: {
+          aliases: string[]
           code: string
           continent_code: string
           created_at: string | null
           id: number
+          is_popular: boolean
           latitude: number | null
           longitude: number | null
           multilingual: Json | null
           name: string
+          popularity_rank: number | null
           population: string | null
           timezone: string | null
           updated_at: string | null
         }
         Insert: {
+          aliases?: string[]
           code: string
           continent_code: string
           created_at?: string | null
           id: number
+          is_popular?: boolean
           latitude?: number | null
           longitude?: number | null
           multilingual?: Json | null
           name: string
+          popularity_rank?: number | null
           population?: string | null
           timezone?: string | null
           updated_at?: string | null
         }
         Update: {
+          aliases?: string[]
           code?: string
           continent_code?: string
           created_at?: string | null
           id?: number
+          is_popular?: boolean
           latitude?: number | null
           longitude?: number | null
           multilingual?: Json | null
           name?: string
+          popularity_rank?: number | null
           population?: string | null
           timezone?: string | null
           updated_at?: string | null
@@ -281,6 +299,42 @@ export type Database = {
             referencedColumns: ["code"]
           },
         ]
+      }
+      geo_country_budget: {
+        Row: {
+          budget_max: number
+          budget_mid: number
+          budget_min: number
+          country_code: string
+          created_at: string
+          currency: string
+          notes: string | null
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          budget_max: number
+          budget_mid: number
+          budget_min: number
+          country_code: string
+          created_at?: string
+          currency?: string
+          notes?: string | null
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          budget_max?: number
+          budget_mid?: number
+          budget_min?: number
+          country_code?: string
+          created_at?: string
+          currency?: string
+          notes?: string | null
+          source?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       geo_regions: {
         Row: {

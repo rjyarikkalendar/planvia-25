@@ -82,6 +82,63 @@ export function normalize(s: string): string {
     .trim();
 }
 
+// Aliases for cities whose Google address uses a transliterated/local form
+// that doesn't text-match the canonical English name. Bidirectional.
+// Add more as you encounter "city mismatch" false positives in logs.
+const CITY_ALIASES: Record<string, string[]> = {
+  moscow: ["moskva", "moskau", "moscou", "москва"],
+  "saint petersburg": ["sankt peterburg", "st petersburg", "saint-petersburg", "санкт петербург", "питер", "leningrad"],
+  kyiv: ["kiev", "київ", "киев"],
+  istanbul: ["constantinople", "стамбул"],
+  rome: ["roma", "рим"],
+  florence: ["firenze", "флоренция"],
+  venice: ["venezia", "венеция"],
+  milan: ["milano", "милан"],
+  naples: ["napoli", "неаполь"],
+  prague: ["praha", "прага"],
+  warsaw: ["warszawa", "варшава"],
+  vienna: ["wien", "вена"],
+  munich: ["münchen", "munchen", "мюнхен"],
+  cologne: ["köln", "koln", "кёльн", "кельн"],
+  athens: ["athina", "афины"],
+  lisbon: ["lisboa", "лиссабон"],
+  seville: ["sevilla", "севилья"],
+  copenhagen: ["københavn", "kobenhavn", "копенгаген"],
+  beijing: ["peking", "пекин"],
+  tokyo: ["токио"],
+  seoul: ["сеул"],
+  bangkok: ["krung thep", "бангкок"],
+  cairo: ["al qahirah", "каир"],
+  paris: ["париж"],
+  london: ["лондон"],
+  berlin: ["берлин"],
+  madrid: ["мадрид"],
+  barcelona: ["барселона"],
+  amsterdam: ["амстердам"],
+  dubai: ["дубай"],
+  yerevan: ["ереван"],
+  tbilisi: ["тбилиси"],
+  baku: ["баку", "bakı"],
+  almaty: ["алматы"],
+  tashkent: ["ташкент", "toshkent"],
+  minsk: ["минск", "мінск"],
+};
+
+/** Returns the set of normalized aliases for a city name (including itself). */
+export function cityAliases(city: string): Set<string> {
+  const norm = normalize(city);
+  const out = new Set<string>([norm]);
+  const direct = CITY_ALIASES[norm];
+  if (direct) direct.forEach((a) => out.add(normalize(a)));
+  for (const [canonical, aliases] of Object.entries(CITY_ALIASES)) {
+    if (aliases.some((a) => normalize(a) === norm)) {
+      out.add(canonical);
+      aliases.forEach((a) => out.add(normalize(a)));
+    }
+  }
+  return out;
+}
+
 interface AddressComponent {
   long_name: string;
   short_name: string;

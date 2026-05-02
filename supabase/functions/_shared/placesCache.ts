@@ -113,12 +113,16 @@ export async function getCachedPlaceDetails(
 
   const derived = extractDerived(result);
 
-  // 3) Upsert into cache (90-day TTL via DB default; we set it explicitly)
-  const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
+  // 3) Upsert into cache (135-day TTL).
+  // Photos are intentionally stripped — we serve them from our own Storage,
+  // so caching the volatile photo_reference array is wasteful.
+  const expiresAt = new Date(Date.now() + 135 * 24 * 60 * 60 * 1000).toISOString();
   const fetchedAt = new Date().toISOString();
+  const dataNoPhotos = { ...derived.data };
+  delete dataNoPhotos.photos;
   const row = {
     google_place_id: googlePlaceId,
-    data: derived.data,
+    data: dataNoPhotos,
     name: derived.name,
     formatted_address: derived.formatted_address,
     country_code: derived.country_code,

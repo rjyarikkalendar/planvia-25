@@ -263,6 +263,32 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = body?.action ?? "start";
 
+    // ---- AUTH GUARD (Stage 3.3) ----
+    // Mutating actions (start/resume/stop) must be triggered by an admin only.
+    // A misclick from any anon user could burn $50+ in Google API credits.
+    // Allow read-only "status" without auth so the admin UI can poll progress.
+    const MUTATING = new Set(["start", "resume", "stop"]);
+    if (MUTATING.has(action)) {
+      const adminEmailsRaw = Deno.env.get("ADMIN_EMAILS") || "";
+      const adminEmails = adminEmailsRaw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+      const authHeader = req.headers.get("Authorization") || "";
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+      // Service-role token always passes (cron / internal callers).
+      let isAdmin = token === serviceRoleKey;
+      if (!isAdmin && token) {
+        const { data: { user } } = await supabase.auth.getUser(token);
+        const email = user?.email?.toLowerCase();
+        if (email && adminEmails.includes(email)) isAdmin = true;
+      }
+      if (!isAdmin) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden: warm-cache requires admin auth (ADMIN_EMAILS allowlist)" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+    }
+
+
     // ---- status (for backwards compat: read directly from DB) ----
     if (action === "status") {
       const jobId = body?.jobId;

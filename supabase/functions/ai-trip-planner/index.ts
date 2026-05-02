@@ -1626,16 +1626,11 @@ async function enrichSinglePlace(
       return;
     }
 
-    // Skip only if fully enriched AND all photos are already in our Storage (no external Google URLs)
-    const hasExternalPhotos = (place.photos || []).some((u: string) =>
-      typeof u === "string" && u.includes("maps.googleapis.com")
-    );
-    if (place.google_place_id && place.photos && place.photos.length > 0 && !hasExternalPhotos) {
-      console.log(`[enrich] Skipping "${place.name}" (already fully enriched)`);
+    // RULE: place in DB with google_place_id + photos = source of truth.
+    // We never re-fetch from Google. No auto-refresh of rating/hours/photos.
+    if (place.google_place_id && place.photos && place.photos.length > 0) {
+      console.log(`[enrich] Skipping "${place.name}" (already in DB — trusted source)`);
       return;
-    }
-    if (hasExternalPhotos) {
-      console.log(`[enrich] Re-enriching "${place.name}" (has external Google photo URLs)`);
     }
 
     // Find on Google Places — with locationBias if we have a center

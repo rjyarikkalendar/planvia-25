@@ -11,6 +11,35 @@ import {
 import { buildBatchFromCache } from "../_shared/dbCacheBuilder.ts";
 import { resolveCityCenter, buildLocationBias, type CityCenter } from "../_shared/cityCenter.ts";
 import { upsertBackupPlace, findBackupCandidates } from "../_shared/backupPlacesStore.ts";
+import { startGoogleMetrics, bumpForUrl, logGoogleMetrics, type GoogleMetrics } from "../_shared/googleMetrics.ts";
+
+// Per-invocation Google API call counter. Using a module-level mutable ref so
+// that all in-flight fetches inside one request can write to the same counter.
+// Each request resets it via beginGoogleMetrics().
+let _googleMetrics: GoogleMetrics | null = null;
+const _origFetch = globalThis.fetch;
+// Patch fetch ONCE — every request reuses the same wrapper but writes to the
+// metrics object that's currently active.
+globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+  try {
+    const url = typeof input === "string" ? input : (input instanceof URL ? input.toString() : input.url);
+    if (_googleMetrics && url.includes("maps.googleapis.com")) {
+      bumpForUrl(_googleMetrics, url);
+    }
+  } catch { /* ignore */ }
+  return _origFetch(input, init);
+}) as typeof fetch;
+
+function beginGoogleMetrics(): GoogleMetrics {
+  _googleMetrics = startGoogleMetrics();
+  return _googleMetrics;
+}
+function endGoogleMetrics(fnName: string, ctx: Record<string, unknown> = {}): void {
+  if (_googleMetrics) {
+    logGoogleMetrics(_googleMetrics, fnName, ctx);
+    _googleMetrics = null;
+  }
+}
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const DASHSCOPE_API_KEY = Deno.env.get("DASHSCOPE_API_KEY");
@@ -40,6 +69,7 @@ serve(async (req) => {
   }
 
   const tStart = T0();
+  beginGoogleMetrics();
 
   try {
     const { filters, aiModel = "openai", language = "en", userId, location, locationType, locationRadiusKm, existingPlaceNames = [], cacheSeed = 0 } = await req.json();
@@ -291,6 +321,7 @@ serve(async (req) => {
       console.log(`[bg][timing] all post-work + translation settled: ${dt(tBg)}`);
 
       console.log(`[bg][timing] total background: ${dt(tBg)}`);
+      endGoogleMetrics("ai-trip-planner", { plan: planId });
     };
 
     // @ts-ignore: EdgeRuntime is a Supabase Edge global
@@ -748,6 +779,11 @@ async function validateAndReplaceWithBackups(
 
   type ValidatedPlace = { place: any; lat?: number; lng?: number };
 
+  // Per-plan cache of names we already proved invalid in this run — never re-check them
+  // (saves repeated Google calls when the same backup is offered across days/retries).
+  const rejectedNames = new Set<string>();
+  const MAX_AI_BACKUP_CHECKS_PER_INVALID = 2;
+
   for (const day of plan.data) {
     const validatedPlaces: ValidatedPlace[] = [];
     const aiBackups: any[] = Array.isArray(day.backup_places) ? [...day.backup_places] : [];
@@ -776,33 +812,12 @@ async function validateAndReplaceWithBackups(
         continue;
       }
 
-      console.log(`[validate] Day ${day.day} — invalid "${place.name}": ${verdict.reason}. Trying AI backups...`);
+      console.log(`[validate] Day ${day.day} — invalid "${place.name}": ${verdict.reason}. Trying DB backups first, then AI...`);
 
       let replaced = false;
-      // (1) Try AI-suggested backups first
-      for (const bp of aiBackups) {
-        if (!bp?.name || usedBackupNames.has(bp.name)) continue;
-        const bgid = await findGooglePlaceId(bp.name, locationCtx, center);
-        if (!bgid) continue;
-        const bv = await verifyPlaceInLocation(bgid, locationCtx);
-        if (!bv.ok) {
-          console.log(`[validate]  └ AI backup "${bp.name}" rejected: ${bv.reason}`);
-          continue;
-        }
-        usedBackupNames.add(bp.name);
-        validatedPlaces.push({
-          place: { name: bp.name, types: bp.types || place.types, description: bp.description || "" },
-          lat: bv.lat,
-          lng: bv.lng,
-        });
-        replaced = true;
-        totalReplaced++;
-        console.log(`[validate]  └ replaced with AI backup "${bp.name}"`);
-        break;
-      }
 
-      // (2) Fallback to DB backup_places pool
-      if (!replaced && dbBackupPool.length > 0) {
+      // (1) Prefer DB backup pool — already validated, no Google calls needed.
+      if (dbBackupPool.length > 0) {
         const placeTypesLower = (place.types || []).map((t: string) => t.toLowerCase());
         const candidate = dbBackupPool.find((c) => {
           if (usedDbBackupIds.has(c.google_place_id)) return false;
@@ -818,14 +833,65 @@ async function validateAndReplaceWithBackups(
               types: candidate.types || place.types,
               description: "",
             },
-            lat: typeof candidate.latitude === "number" ? candidate.latitude : undefined,
-            lng: typeof candidate.longitude === "number" ? candidate.longitude : undefined,
+            lat: candidate.latitude,
+            lng: candidate.longitude,
           });
           replaced = true;
           totalReplacedFromDb++;
           console.log(`[validate]  └ replaced with DB backup "${candidate.name}"`);
         }
       }
+
+      // (2) AI-suggested backups — capped at MAX_AI_BACKUP_CHECKS_PER_INVALID Google checks
+      // and skipping any name we already rejected in this run.
+      if (!replaced) {
+        let aiChecks = 0;
+        for (const bp of aiBackups) {
+          if (!bp?.name || usedBackupNames.has(bp.name)) continue;
+          if (rejectedNames.has(bp.name)) {
+            console.log(`[validate]  └ AI backup "${bp.name}" skipped (already rejected earlier)`);
+            continue;
+          }
+          if (aiChecks >= MAX_AI_BACKUP_CHECKS_PER_INVALID) {
+            console.log(`[validate]  └ AI backup check budget reached (${MAX_AI_BACKUP_CHECKS_PER_INVALID}); giving up on this place`);
+            break;
+          }
+          aiChecks++;
+          const bgid = await findGooglePlaceId(bp.name, locationCtx, center);
+          if (!bgid) {
+            rejectedNames.add(bp.name);
+            continue;
+          }
+          // Pass coords from the AI candidate (if any) so verifyPlaceInLocation can
+          // use the fast coord-only path and skip a Place Details call.
+          const knownLatLng = (typeof bp.latitude === "number" && typeof bp.longitude === "number")
+            ? { lat: bp.latitude, lng: bp.longitude }
+            : undefined;
+          const bv = await verifyPlaceInLocation(
+            bgid,
+            locationCtx,
+            center ? { centerLat: center.lat, centerLng: center.lng, radiusKm: maxIntraDayKm * 2 } : undefined,
+            knownLatLng,
+          );
+          if (!bv.ok) {
+            rejectedNames.add(bp.name);
+            console.log(`[validate]  └ AI backup "${bp.name}" rejected: ${bv.reason}`);
+            continue;
+          }
+          usedBackupNames.add(bp.name);
+          validatedPlaces.push({
+            place: { name: bp.name, types: bp.types || place.types, description: bp.description || "" },
+            lat: bv.lat,
+            lng: bv.lng,
+          });
+          replaced = true;
+          totalReplaced++;
+          console.log(`[validate]  └ replaced with AI backup "${bp.name}"`);
+          break;
+        }
+      }
+
+      // (DB pool already tried above as step (1) — preferred over AI backups now.)
 
       if (!replaced) {
         totalDropped++;
@@ -1606,30 +1672,22 @@ async function enrichSinglePlace(
       return;
     }
 
-    // Fetch details in all languages in parallel (en includes address_components for country code)
-    const languages = ["en", "ru", "es"];
-    const detailsPromises = languages.map(async (lang) => {
-      const fields = lang === "en"
-        ? "name,formatted_address,address_components,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary"
-        : "name,formatted_address,editorial_summary";
-      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
-      const res = await fetch(url);
-      return { lang, data: await res.json() };
-    });
-
-    const detailsResults = await Promise.all(detailsPromises);
+    // Fetch details ONLY in English. RU/ES are filled later by translate-plan via Lovable AI.
+    // Saves 2 Google Place Details calls per place (~66% reduction on the most expensive endpoint).
+    const fields = "name,formatted_address,address_components,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary";
+    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
     const multilingual: any = place.multilingual || {};
     let mainDetails: any = null;
 
-    for (const { lang, data } of detailsResults) {
-      if (data.status !== "OK" || !data.result) continue;
-      const r = data.result;
-      multilingual[lang] = {
-        name: r.name || place.name,
-        address: r.formatted_address || "",
-        description: r.editorial_summary?.overview || multilingual[lang]?.description || "",
+    if (data.status === "OK" && data.result) {
+      mainDetails = data.result;
+      multilingual.en = {
+        name: mainDetails.name || place.name,
+        address: mainDetails.formatted_address || "",
+        description: mainDetails.editorial_summary?.overview || multilingual.en?.description || "",
       };
-      if (lang === "en") mainDetails = r;
     }
 
     if (!mainDetails) {

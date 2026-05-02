@@ -254,8 +254,21 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         description: gPlace.editorial_summary?.overview || multilingual.en?.description || "",
       };
 
-      // Download and save photos to storage
-      let photoUrls = await downloadPhotosToStorage(supabase, gPlace.photos?.slice(0, 3) || [], `places/${placeId}`, storageBaseUrl);
+      // Download and save photos to storage (Stage 3.1: fewer photos for food places).
+      // Stage 3.2: if existing photo_references match Google's fresh ones, reuse stored URLs.
+      const { maxPhotosForTypes, photosUnchanged } = await import("../_shared/photoLimits.ts");
+      const photoLimit = maxPhotosForTypes(gPlace.types);
+      const freshPhotos = (gPlace.photos || []).slice(0, photoLimit);
+      const freshRefs = freshPhotos.map((p: any) => p?.photo_reference).filter(Boolean);
+      const storedRefs = (place?.place_details?.photos || []).slice(0, photoLimit).map((p: any) => p?.photo_reference).filter(Boolean);
+      const existingUrls: string[] = Array.isArray(place?.photos) ? place.photos : [];
+      let photoUrls: string[];
+      if (photosUnchanged(storedRefs, freshRefs) && existingUrls.length >= freshRefs.length) {
+        photoUrls = existingUrls.slice(0, freshRefs.length);
+        console.log(`[enrich-places] ♻️  reusing ${photoUrls.length} stored photos for "${place.name}" (refs unchanged)`);
+      } else {
+        photoUrls = await downloadPhotosToStorage(supabase, freshPhotos, `places/${placeId}`, storageBaseUrl);
+      }
 
       // Fallback: if no photos from Google, search real photos via Wikimedia/AI
       if (photoUrls.length === 0) {

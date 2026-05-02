@@ -209,9 +209,35 @@ export async function verifyPlaceInLocation(
   googlePlaceId: string,
   ctx: LocationContext,
   coordCheck?: { centerLat: number; centerLng: number; radiusKm: number },
+  knownLatLng?: { lat: number; lng: number } | null,
 ): Promise<{ ok: boolean; reason?: string; lat?: number; lng?: number }> {
-  if (!GOOGLE_PLACES_API_KEY || !googlePlaceId) return { ok: true };
   if (ctx.type === "unknown") return { ok: true };
+
+  // FAST PATH: if we have a coord check AND known coords from the AI candidate,
+  // validate by distance only — no Google Place Details call. Saves ~$17/1000 each.
+  // Only safe for `city`/`region` (the radius-based contexts).
+  if (
+    coordCheck &&
+    knownLatLng &&
+    Number.isFinite(knownLatLng.lat) &&
+    Number.isFinite(knownLatLng.lng) &&
+    (ctx.type === "city" || ctx.type === "region")
+  ) {
+    const dist = haversineKm(coordCheck.centerLat, coordCheck.centerLng, knownLatLng.lat, knownLatLng.lng);
+    if (dist <= coordCheck.radiusKm) {
+      return { ok: true, lat: knownLatLng.lat, lng: knownLatLng.lng };
+    }
+    // Far from center — fall through to full check (city alias might still rescue,
+    // but cheaper to just reject when coords are clearly wrong).
+    return {
+      ok: false,
+      reason: `coord too far (fast-path): ${dist.toFixed(1)}km > ${coordCheck.radiusKm}km from center`,
+      lat: knownLatLng.lat,
+      lng: knownLatLng.lng,
+    };
+  }
+
+  if (!GOOGLE_PLACES_API_KEY || !googlePlaceId) return { ok: true };
 
   const details = await fetchPlaceDetails(googlePlaceId);
   if (!details) return { ok: true }; // fail-open
@@ -226,6 +252,17 @@ export async function verifyPlaceInLocation(
     !target || componentValues.some((v) => v === normalize(target) || v.includes(normalize(target))) ||
     formattedNorm.includes(normalize(target));
 
+  // City matcher with transliteration aliases (Moscow ↔ Moskva ↔ Москва, etc.)
+  const matchCity = (target?: string) => {
+    if (!target) return true;
+    const aliases = cityAliases(target);
+    for (const a of aliases) {
+      if (componentValues.some((v) => v === a || v.includes(a))) return true;
+      if (formattedNorm.includes(a)) return true;
+    }
+    return false;
+  };
+
   // Country check (always required when type >= country)
   if (ctx.type === "country" || ctx.type === "region" || ctx.type === "city") {
     if (ctx.country && !matchToken(ctx.country)) {
@@ -233,9 +270,16 @@ export async function verifyPlaceInLocation(
     }
   }
 
-  // City check
+  // City check — uses alias-aware matcher
   if (ctx.type === "city") {
-    if (ctx.city && !matchToken(ctx.city)) {
+    if (ctx.city && !matchCity(ctx.city)) {
+      // Last resort: if coords are within radius, accept anyway (suburb with weird name).
+      if (coordCheck && details.lat != null && details.lng != null) {
+        const d = haversineKm(coordCheck.centerLat, coordCheck.centerLng, details.lat, details.lng);
+        if (d <= coordCheck.radiusKm) {
+          return { ok: true, lat: details.lat, lng: details.lng };
+        }
+      }
       return { ok: false, reason: `city mismatch: expected "${ctx.city}", got "${details.formatted}"` };
     }
   }
@@ -243,7 +287,6 @@ export async function verifyPlaceInLocation(
   // Region check (administrative_area_level_1 / state / oblast)
   if (ctx.type === "region") {
     if (ctx.region && !matchToken(ctx.region)) {
-      // soft check — also try formatted
       if (!formattedNorm.includes(normalize(ctx.region))) {
         return { ok: false, reason: `region mismatch: expected "${ctx.region}", got "${details.formatted}"` };
       }

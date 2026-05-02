@@ -118,23 +118,14 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         continue;
       }
 
-      // Check if photos are from our storage
-      const storageHost = SUPABASE_URL!;
-      const hasStoragePhotos = place.photos && place.photos.length > 0 &&
-        place.photos.every((url: string) => url.includes(storageHost) || url.includes("supabase.co/storage"));
-      const hasMultilingual = place.multilingual && Object.keys(place.multilingual).length >= 2;
-
-      // Skip only if fully enriched with storage photos
-      if (place.google_place_id && hasStoragePhotos && hasMultilingual) {
-        console.log(`[enrich-places] Place "${place.name}" already fully enriched, skipping`);
+      // RULE: if a place is in our DB with google_place_id + at least 1 photo,
+      // we trust our DB completely and never go back to Google. No auto-refresh.
+      // External photo URLs (rare legacy) are migrated separately by migrate-place-images,
+      // not by re-running the full enrich pipeline.
+      if (place.google_place_id && place.photos && place.photos.length > 0) {
+        console.log(`[enrich-places] Place "${place.name}" already in DB (gpid + photos), skipping Google calls`);
         results.push({ placeId, name: place.name, status: "skipped" });
         continue;
-      }
-
-      // If we have google_place_id but photos are external, skip search and go straight to details
-      const needsPhotoFix = place.photos && place.photos.length > 0 && !hasStoragePhotos;
-      if (needsPhotoFix) {
-        console.log(`[enrich-places] Place "${place.name}" has external photo URLs, will re-fetch from Google`);
       }
 
       let googlePlaceId = place.google_place_id;

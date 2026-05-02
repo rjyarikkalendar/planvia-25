@@ -235,9 +235,20 @@ export async function verifyPlaceInLocation(
     return false;
   };
 
+  // Country matcher with aliases (Türkiye ↔ Turkey ↔ Турция, USA ↔ United States, etc.)
+  const matchCountry = (target?: string) => {
+    if (!target) return true;
+    const aliases = countryAliases(target);
+    for (const a of aliases) {
+      if (componentValues.some((v) => v === a || v.includes(a))) return true;
+      if (formattedNorm.includes(a)) return true;
+    }
+    return false;
+  };
+
   // Country check (always required when type >= country)
   if (ctx.type === "country" || ctx.type === "region" || ctx.type === "city") {
-    if (ctx.country && !matchToken(ctx.country)) {
+    if (ctx.country && !matchCountry(ctx.country)) {
       return { ok: false, reason: `country mismatch: expected "${ctx.country}", got "${details.formatted}"` };
     }
   }

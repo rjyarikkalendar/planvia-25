@@ -42,3 +42,5 @@ project_id = "nuhiqahpbaqblcraazwn"
     verify_jwt = false
   [functions.send-email-verification]
     verify_jwt = false
+  [functions.search-destinations]
+    verify_jwt = false

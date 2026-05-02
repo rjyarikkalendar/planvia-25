@@ -817,27 +817,21 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
       return;
     }
 
-    const languages = ["en", "ru", "es"];
-    const detailsResults = await Promise.all(languages.map(async (lang) => {
-      const fields = lang === "en"
-        ? "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary"
-        : "name,formatted_address,editorial_summary";
-      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=${lang}&key=${GOOGLE_PLACES_API_KEY}`;
-      const res = await fetch(url);
-      return { lang, data: await res.json() };
-    }));
+    // English-only Place Details. RU/ES are filled later by translate-plan via Lovable AI.
+    const fields = "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary";
+    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
 
     const multilingual: any = place.multilingual || {};
     let mainDetails: any = null;
-    for (const { lang, data } of detailsResults) {
-      if (data.status !== "OK" || !data.result) continue;
-      const r = data.result;
-      multilingual[lang] = {
-        name: r.name || place.name,
-        address: r.formatted_address || "",
-        description: r.editorial_summary?.overview || multilingual[lang]?.description || "",
+    if (data.status === "OK" && data.result) {
+      mainDetails = data.result;
+      multilingual.en = {
+        name: mainDetails.name || place.name,
+        address: mainDetails.formatted_address || "",
+        description: mainDetails.editorial_summary?.overview || multilingual.en?.description || "",
       };
-      if (lang === "en") mainDetails = r;
     }
     if (!mainDetails) return;
 

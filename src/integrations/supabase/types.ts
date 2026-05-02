@@ -726,6 +726,7 @@ export type Database = {
         Args: { p_plan_id: string }
         Returns: undefined
       }
+      unaccent: { Args: { "": string }; Returns: string }
     }
     Enums: {
       access: "ALL" | "PERSON" | "TEMPORARY"

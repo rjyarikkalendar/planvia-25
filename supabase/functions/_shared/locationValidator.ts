@@ -125,11 +125,35 @@ interface PlaceDetailsResult {
   lng: number | null;
 }
 
+// In-memory per-invocation cache (process-local).
 const detailsCache = new Map<string, PlaceDetailsResult | null>();
 
 export async function fetchPlaceDetails(googlePlaceId: string): Promise<PlaceDetailsResult | null> {
-  if (!GOOGLE_PLACES_API_KEY || !googlePlaceId) return null;
+  if (!googlePlaceId) return null;
   if (detailsCache.has(googlePlaceId)) return detailsCache.get(googlePlaceId) || null;
+
+  // Try persistent cache first (90-day TTL). On miss, helper will hit Google
+  // and write through. Failures fall through to direct Google call.
+  try {
+    const { getCachedPlaceDetails } = await import("./placesCache.ts");
+    const cached = await getCachedPlaceDetails(googlePlaceId);
+    if (cached?.data) {
+      const components: AddressComponent[] = cached.data.address_components || [];
+      const result: PlaceDetailsResult = {
+        components,
+        formatted: cached.formatted_address || cached.data.formatted_address || "",
+        countryCode: cached.country_code,
+        lat: cached.latitude != null ? Number(cached.latitude) : null,
+        lng: cached.longitude != null ? Number(cached.longitude) : null,
+      };
+      detailsCache.set(googlePlaceId, result);
+      return result;
+    }
+  } catch (err) {
+    console.warn(`[locationValidator] persistent cache lookup failed for ${googlePlaceId}, falling back:`, String(err));
+  }
+
+  if (!GOOGLE_PLACES_API_KEY) return null;
 
   try {
     const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=address_components,formatted_address,geometry&key=${GOOGLE_PLACES_API_KEY}`;

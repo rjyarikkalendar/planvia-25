@@ -332,6 +332,57 @@ export type Database = {
           },
         ]
       }
+      google_places_cache: {
+        Row: {
+          country_code: string | null
+          created_at: string
+          data: Json
+          expires_at: string
+          fetched_at: string
+          formatted_address: string | null
+          google_place_id: string
+          hit_count: number
+          last_hit_at: string | null
+          latitude: number | null
+          longitude: number | null
+          name: string | null
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          country_code?: string | null
+          created_at?: string
+          data: Json
+          expires_at?: string
+          fetched_at?: string
+          formatted_address?: string | null
+          google_place_id: string
+          hit_count?: number
+          last_hit_at?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string | null
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string | null
+          created_at?: string
+          data?: Json
+          expires_at?: string
+          fetched_at?: string
+          formatted_address?: string | null
+          google_place_id?: string
+          hit_count?: number
+          last_hit_at?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: string | null
+          source?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       places: {
         Row: {
           address: string | null

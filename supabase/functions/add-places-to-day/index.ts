@@ -507,15 +507,28 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
     }
 
     // English-only Place Details. RU/ES are filled later by translate-plan via Lovable AI.
+    // Stage 2: try persistent google_places_cache first (90-day TTL).
     const fields = "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary";
-    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${gid}&fields=${fields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
-    const res = await fetch(url);
-    const data = await res.json();
+    let mainDetails: any = null;
+    try {
+      const { getCachedPlaceDetails } = await import("../_shared/placesCache.ts");
+      const cached = await getCachedPlaceDetails(gid);
+      if (cached?.data && Array.isArray(cached.data.photos) && cached.data.photos.length > 0) {
+        mainDetails = cached.data;
+        console.log(`[add-places-to-day] ✅ cache HIT for ${gid}`);
+      }
+    } catch (err) {
+      console.warn(`[add-places-to-day] cache lookup failed:`, String(err));
+    }
+    if (!mainDetails) {
+      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${gid}&fields=${fields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.status === "OK" && data.result) mainDetails = data.result;
+    }
 
     const multilingual: any = place.multilingual || {};
-    let mainDetails: any = null;
-    if (data.status === "OK" && data.result) {
-      mainDetails = data.result;
+    if (mainDetails) {
       multilingual.en = {
         name: mainDetails.name || place.name,
         address: mainDetails.formatted_address || "",

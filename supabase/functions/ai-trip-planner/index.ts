@@ -1674,20 +1674,37 @@ async function enrichSinglePlace(
 
     // Fetch details ONLY in English. RU/ES are filled later by translate-plan via Lovable AI.
     // Saves 2 Google Place Details calls per place (~66% reduction on the most expensive endpoint).
+    // Stage 2: try persistent google_places_cache first (90-day TTL).
     const fields = "name,formatted_address,address_components,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary";
-    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    const multilingual: any = place.multilingual || {};
     let mainDetails: any = null;
-
-    if (data.status === "OK" && data.result) {
-      mainDetails = data.result;
+    let detailsFromCache = false;
+    try {
+      const { getCachedPlaceDetails } = await import("../_shared/placesCache.ts");
+      const cached = await getCachedPlaceDetails(googlePlaceId);
+      // Cache hit is useful only if it has photos (otherwise we'd still need a fresh Google call to download them).
+      if (cached?.data && Array.isArray(cached.data.photos) && cached.data.photos.length > 0) {
+        mainDetails = cached.data;
+        detailsFromCache = true;
+      }
+    } catch (err) {
+      console.warn(`[enrich] persistent cache lookup failed:`, String(err));
+    }
+    if (!mainDetails) {
+      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.status === "OK" && data.result) {
+        mainDetails = data.result;
+      }
+    }
+    const multilingual: any = place.multilingual || {};
+    if (mainDetails) {
       multilingual.en = {
         name: mainDetails.name || place.name,
         address: mainDetails.formatted_address || "",
         description: mainDetails.editorial_summary?.overview || multilingual.en?.description || "",
       };
+      if (detailsFromCache) console.log(`[enrich] ✅ Place Details cache HIT for "${place.name}"`);
     }
 
     if (!mainDetails) {

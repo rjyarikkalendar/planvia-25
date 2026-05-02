@@ -860,31 +860,7 @@ async function validateAndReplaceWithBackups(
         }
       }
 
-      // (2) Fallback to DB backup_places pool
-      if (!replaced && dbBackupPool.length > 0) {
-        const placeTypesLower = (place.types || []).map((t: string) => t.toLowerCase());
-        const candidate = dbBackupPool.find((c) => {
-          if (usedDbBackupIds.has(c.google_place_id)) return false;
-          if (placeTypesLower.length === 0) return true;
-          const cTypes = (c.types || []).map((t) => t.toLowerCase());
-          return cTypes.some((t) => placeTypesLower.includes(t));
-        }) || dbBackupPool.find((c) => !usedDbBackupIds.has(c.google_place_id));
-        if (candidate) {
-          usedDbBackupIds.add(candidate.google_place_id);
-          validatedPlaces.push({
-            place: {
-              name: candidate.name,
-              types: candidate.types || place.types,
-              description: "",
-            },
-            lat: typeof candidate.latitude === "number" ? candidate.latitude : undefined,
-            lng: typeof candidate.longitude === "number" ? candidate.longitude : undefined,
-          });
-          replaced = true;
-          totalReplacedFromDb++;
-          console.log(`[validate]  └ replaced with DB backup "${candidate.name}"`);
-        }
-      }
+      // (DB pool already tried above as step (1) — preferred over AI backups now.)
 
       if (!replaced) {
         totalDropped++;

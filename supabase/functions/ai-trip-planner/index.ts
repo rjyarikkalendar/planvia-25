@@ -11,6 +11,35 @@ import {
 import { buildBatchFromCache } from "../_shared/dbCacheBuilder.ts";
 import { resolveCityCenter, buildLocationBias, type CityCenter } from "../_shared/cityCenter.ts";
 import { upsertBackupPlace, findBackupCandidates } from "../_shared/backupPlacesStore.ts";
+import { startGoogleMetrics, bumpForUrl, logGoogleMetrics, type GoogleMetrics } from "../_shared/googleMetrics.ts";
+
+// Per-invocation Google API call counter. Using a module-level mutable ref so
+// that all in-flight fetches inside one request can write to the same counter.
+// Each request resets it via beginGoogleMetrics().
+let _googleMetrics: GoogleMetrics | null = null;
+const _origFetch = globalThis.fetch;
+// Patch fetch ONCE — every request reuses the same wrapper but writes to the
+// metrics object that's currently active.
+globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+  try {
+    const url = typeof input === "string" ? input : (input instanceof URL ? input.toString() : input.url);
+    if (_googleMetrics && url.includes("maps.googleapis.com")) {
+      bumpForUrl(_googleMetrics, url);
+    }
+  } catch { /* ignore */ }
+  return _origFetch(input, init);
+}) as typeof fetch;
+
+function beginGoogleMetrics(): GoogleMetrics {
+  _googleMetrics = startGoogleMetrics();
+  return _googleMetrics;
+}
+function endGoogleMetrics(fnName: string, ctx: Record<string, unknown> = {}): void {
+  if (_googleMetrics) {
+    logGoogleMetrics(_googleMetrics, fnName, ctx);
+    _googleMetrics = null;
+  }
+}
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const DASHSCOPE_API_KEY = Deno.env.get("DASHSCOPE_API_KEY");

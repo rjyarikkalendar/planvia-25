@@ -748,6 +748,11 @@ async function validateAndReplaceWithBackups(
 
   type ValidatedPlace = { place: any; lat?: number; lng?: number };
 
+  // Per-plan cache of names we already proved invalid in this run — never re-check them
+  // (saves repeated Google calls when the same backup is offered across days/retries).
+  const rejectedNames = new Set<string>();
+  const MAX_AI_BACKUP_CHECKS_PER_INVALID = 2;
+
   for (const day of plan.data) {
     const validatedPlaces: ValidatedPlace[] = [];
     const aiBackups: any[] = Array.isArray(day.backup_places) ? [...day.backup_places] : [];
@@ -776,29 +781,83 @@ async function validateAndReplaceWithBackups(
         continue;
       }
 
-      console.log(`[validate] Day ${day.day} — invalid "${place.name}": ${verdict.reason}. Trying AI backups...`);
+      console.log(`[validate] Day ${day.day} — invalid "${place.name}": ${verdict.reason}. Trying DB backups first, then AI...`);
 
       let replaced = false;
-      // (1) Try AI-suggested backups first
-      for (const bp of aiBackups) {
-        if (!bp?.name || usedBackupNames.has(bp.name)) continue;
-        const bgid = await findGooglePlaceId(bp.name, locationCtx, center);
-        if (!bgid) continue;
-        const bv = await verifyPlaceInLocation(bgid, locationCtx);
-        if (!bv.ok) {
-          console.log(`[validate]  └ AI backup "${bp.name}" rejected: ${bv.reason}`);
-          continue;
+
+      // (1) Prefer DB backup pool — already validated, no Google calls needed.
+      if (dbBackupPool.length > 0) {
+        const placeTypesLower = (place.types || []).map((t: string) => t.toLowerCase());
+        const candidate = dbBackupPool.find((c) => {
+          if (usedDbBackupIds.has(c.google_place_id)) return false;
+          if (placeTypesLower.length === 0) return true;
+          const cTypes = (c.types || []).map((t) => t.toLowerCase());
+          return cTypes.some((t) => placeTypesLower.includes(t));
+        }) || dbBackupPool.find((c) => !usedDbBackupIds.has(c.google_place_id));
+        if (candidate) {
+          usedDbBackupIds.add(candidate.google_place_id);
+          validatedPlaces.push({
+            place: {
+              name: candidate.name,
+              types: candidate.types || place.types,
+              description: "",
+            },
+            lat: candidate.latitude,
+            lng: candidate.longitude,
+          });
+          replaced = true;
+          totalReplacedFromDb++;
+          console.log(`[validate]  └ replaced with DB backup "${candidate.name}"`);
         }
-        usedBackupNames.add(bp.name);
-        validatedPlaces.push({
-          place: { name: bp.name, types: bp.types || place.types, description: bp.description || "" },
-          lat: bv.lat,
-          lng: bv.lng,
-        });
-        replaced = true;
-        totalReplaced++;
-        console.log(`[validate]  └ replaced with AI backup "${bp.name}"`);
-        break;
+      }
+
+      // (2) AI-suggested backups — capped at MAX_AI_BACKUP_CHECKS_PER_INVALID Google checks
+      // and skipping any name we already rejected in this run.
+      if (!replaced) {
+        let aiChecks = 0;
+        for (const bp of aiBackups) {
+          if (!bp?.name || usedBackupNames.has(bp.name)) continue;
+          if (rejectedNames.has(bp.name)) {
+            console.log(`[validate]  └ AI backup "${bp.name}" skipped (already rejected earlier)`);
+            continue;
+          }
+          if (aiChecks >= MAX_AI_BACKUP_CHECKS_PER_INVALID) {
+            console.log(`[validate]  └ AI backup check budget reached (${MAX_AI_BACKUP_CHECKS_PER_INVALID}); giving up on this place`);
+            break;
+          }
+          aiChecks++;
+          const bgid = await findGooglePlaceId(bp.name, locationCtx, center);
+          if (!bgid) {
+            rejectedNames.add(bp.name);
+            continue;
+          }
+          // Pass coords from the AI candidate (if any) so verifyPlaceInLocation can
+          // use the fast coord-only path and skip a Place Details call.
+          const knownLatLng = (typeof bp.latitude === "number" && typeof bp.longitude === "number")
+            ? { lat: bp.latitude, lng: bp.longitude }
+            : undefined;
+          const bv = await verifyPlaceInLocation(
+            bgid,
+            locationCtx,
+            center ? { centerLat: center.lat, centerLng: center.lng, radiusKm: maxIntraDayKm * 2 } : undefined,
+            knownLatLng,
+          );
+          if (!bv.ok) {
+            rejectedNames.add(bp.name);
+            console.log(`[validate]  └ AI backup "${bp.name}" rejected: ${bv.reason}`);
+            continue;
+          }
+          usedBackupNames.add(bp.name);
+          validatedPlaces.push({
+            place: { name: bp.name, types: bp.types || place.types, description: bp.description || "" },
+            lat: bv.lat,
+            lng: bv.lng,
+          });
+          replaced = true;
+          totalReplaced++;
+          console.log(`[validate]  └ replaced with AI backup "${bp.name}"`);
+          break;
+        }
       }
 
       // (2) Fallback to DB backup_places pool

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import planneHeroVideo from "@/assets/planner-hero.mp4.asset.json";
 import { DestinationCombobox, DestinationLocation } from "@/components/DestinationCombobox";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -221,37 +222,42 @@ const AiPlanner = () => {
     <div className="min-h-screen bg-background">
       <MainNav />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-foreground py-14 px-4">
-        <div className="absolute inset-0 opacity-10"
-          style={{ backgroundImage: "radial-gradient(circle at 30% 50%, hsl(var(--primary)) 0%, transparent 60%)" }}
+      {/* Hero — compact with video background */}
+      <section className="relative overflow-hidden bg-foreground">
+        <video
+          src={planneHeroVideo.url}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover opacity-60"
         />
-        <div className="container mx-auto text-center relative z-10">
+        <div className="absolute inset-0 bg-gradient-to-t from-foreground via-foreground/75 to-foreground/30" />
+        <div className="container mx-auto relative z-10 px-4 py-8 md:py-12">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: 0.5 }}
+            className="max-w-2xl"
           >
-            <div className="inline-flex items-center gap-2 bg-primary/20 text-primary text-sm font-medium px-4 py-1.5 rounded-full mb-5 border border-primary/30">
-              <Sparkles className="h-4 w-4" />
-              {isRu ? "AI-планировщик путешествий" : "AI-Powered Trip Planner"}
+            <div className="inline-flex items-center gap-2 bg-primary/20 text-primary text-xs font-medium px-3 py-1 rounded-full mb-3 border border-primary/30 backdrop-blur-sm">
+              <Sparkles className="h-3.5 w-3.5" />
+              {isRu ? "AI-планировщик" : "AI-Powered Planner"}
             </div>
-            <h1 className="text-3xl md:text-5xl font-bold text-primary-foreground mb-3">
-              {isRu ? "Создай идеальное" : "Create Your Perfect"}
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-primary-foreground leading-tight">
+              {isRu ? "Создай идеальное " : "Create your perfect "}
+              <span className="text-primary">{isRu ? "путешествие" : "trip"}</span>
             </h1>
-            <h2 className="text-3xl md:text-5xl font-bold text-primary mb-4">
-              {isRu ? "путешествие" : "Trip"}
-            </h2>
-            <p className="text-primary-foreground/70 text-base md:text-lg max-w-xl mx-auto">
+            <p className="hidden sm:block text-primary-foreground/70 text-sm md:text-base mt-2">
               {isRu
-                ? "Ответь на 4 простых вопроса, и AI создаст персональный маршрут за секунды"
-                : "Answer 4 quick questions and AI will craft a personalized itinerary in seconds"}
+                ? "4 простых шага — и AI соберёт маршрут за секунды"
+                : "4 quick steps — AI crafts your itinerary in seconds"}
             </p>
           </motion.div>
         </div>
       </section>
 
-      <main className="container mx-auto px-4 py-10 max-w-2xl">
+      <main className="container mx-auto px-4 py-6 md:py-10 max-w-2xl">
         {/* Progress bar */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-3">
@@ -301,7 +307,7 @@ const AiPlanner = () => {
         </div>
 
         {/* Step card */}
-        <div className="relative overflow-hidden">
+        <div className="relative">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={stepIndex}
@@ -436,24 +442,27 @@ const AiPlanner = () => {
           </AnimatePresence>
         </div>
 
-        {/* Navigation buttons */}
-        <div className="flex gap-3 mt-6">
-          {stepIndex > 0 && (
+        {/* Navigation buttons — bottom right */}
+        <div className="flex justify-between items-center gap-3 mt-6">
+          {stepIndex > 0 ? (
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => goTo(stepIndex - 1)}
-              className="flex-1 rounded-xl"
+              className="rounded-xl text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft className="h-4 w-4 mr-1" />
               {isRu ? "Назад" : "Back"}
             </Button>
+          ) : (
+            <span />
           )}
 
           {stepIndex < STEPS.length - 1 ? (
             <Button
               onClick={() => goTo(stepIndex + 1)}
               disabled={!canNext()}
-              className="flex-1 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
+              size="lg"
+              className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 px-6 sm:px-8 shadow-md"
             >
               {isRu ? "Далее" : "Next"}
               <ChevronRight className="h-4 w-4 ml-1" />
@@ -462,7 +471,8 @@ const AiPlanner = () => {
             <Button
               onClick={handleGeneratePlan}
               disabled={isGenerating || !canNext()}
-              className="flex-1 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 gap-2"
+              size="lg"
+              className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 gap-2 px-6 sm:px-8 shadow-md"
             >
               {isGenerating ? (
                 <>

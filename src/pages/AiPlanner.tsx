@@ -307,7 +307,7 @@ const AiPlanner = () => {
         </div>
 
         {/* Step card */}
-        <div className="relative overflow-hidden">
+        <div className="relative">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={stepIndex}

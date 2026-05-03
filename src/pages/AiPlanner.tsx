@@ -257,7 +257,7 @@ const AiPlanner = () => {
         </div>
       </section>
 
-      <main className="container mx-auto px-4 py-10 max-w-2xl">
+      <main className="container mx-auto px-4 py-6 md:py-10 max-w-2xl">
         {/* Progress bar */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-3">

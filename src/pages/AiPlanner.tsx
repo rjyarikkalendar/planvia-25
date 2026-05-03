@@ -1,4 +1,5 @@
 import { useState } from "react";
+import planneHeroVideo from "@/assets/planner-hero.mp4.asset.json";
 import { DestinationCombobox, DestinationLocation } from "@/components/DestinationCombobox";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";

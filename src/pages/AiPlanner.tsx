@@ -442,24 +442,27 @@ const AiPlanner = () => {
           </AnimatePresence>
         </div>
 
-        {/* Navigation buttons */}
-        <div className="flex gap-3 mt-6">
-          {stepIndex > 0 && (
+        {/* Navigation buttons — bottom right */}
+        <div className="flex justify-between items-center gap-3 mt-6">
+          {stepIndex > 0 ? (
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => goTo(stepIndex - 1)}
-              className="flex-1 rounded-xl"
+              className="rounded-xl text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft className="h-4 w-4 mr-1" />
               {isRu ? "Назад" : "Back"}
             </Button>
+          ) : (
+            <span />
           )}
 
           {stepIndex < STEPS.length - 1 ? (
             <Button
               onClick={() => goTo(stepIndex + 1)}
               disabled={!canNext()}
-              className="flex-1 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
+              size="lg"
+              className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 px-6 sm:px-8 shadow-md"
             >
               {isRu ? "Далее" : "Next"}
               <ChevronRight className="h-4 w-4 ml-1" />
@@ -468,7 +471,8 @@ const AiPlanner = () => {
             <Button
               onClick={handleGeneratePlan}
               disabled={isGenerating || !canNext()}
-              className="flex-1 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 gap-2"
+              size="lg"
+              className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 gap-2 px-6 sm:px-8 shadow-md"
             >
               {isGenerating ? (
                 <>

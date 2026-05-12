@@ -19,6 +19,7 @@ import { LanguageProvider } from './i18n';
 import { GenerationProgressProvider } from './contexts/GenerationProgressContext';
 import { PlaceDetailProvider } from './contexts/PlaceDetailContext';
 import PlaceDetailPanel from './components/PlaceDetailPanel';
+import AdminGuard from './components/AdminGuard';
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({

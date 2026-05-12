@@ -23,6 +23,123 @@ serve(async (req) => {
 
     const url = new URL(req.url);
     const lang = url.searchParams.get('lang') || 'en';
+
+    // ---------- Single plan by id (path /api-plans/{uuid} or ?id=) ----------
+    const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
+    const idFromQuery = (url.searchParams.get('id') || '').trim();
+    const pathParts = url.pathname.split('/').filter(Boolean);
+    const lastSeg = pathParts[pathParts.length - 1] || '';
+    const idFromPath = /api-plans$/i.test(lastSeg) ? '' : lastSeg;
+    const planId = UUID_RE.test(idFromQuery)
+      ? idFromQuery
+      : UUID_RE.test(idFromPath)
+      ? idFromPath
+      : null;
+
+    const formatPlace = (row: any) => {
+      const ml = row?.multilingual?.[lang] || row?.multilingual?.en || {};
+      return {
+        id: row.id,
+        google_place_id: row.google_place_id,
+        lat: row.latitude,
+        lng: row.longitude,
+        latitude: row.latitude,
+        longitude: row.longitude,
+        rating: row.rating ?? null,
+        types: row.types ?? [],
+        photos: row.photos ?? [],
+        name: ml.name || row.name || null,
+        address: ml.address || row.address || null,
+        description: ml.description || row.description || null,
+        phone: row.phone ?? null,
+        website: row.website ?? null,
+      };
+    };
+
+    if (planId) {
+      console.log('[api-plans] Single plan:', planId);
+      const { data: plan, error: planErr } = await adminClient
+        .from('trip_plans')
+        .select('id,name,description,photos,multilingual,access,expires_at,created_at,updated_at,user_id,total_days_planned,days_generated,generation_status,generation_error,location_region,views_count')
+        .eq('id', planId)
+        .maybeSingle();
+      if (planErr) throw planErr;
+      if (!plan) {
+        return new Response(JSON.stringify({ error: 'Not found' }), {
+          status: 404,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      const { data: tpl, error: tplErr } = await adminClient
+        .from('trip_plan_places')
+        .select('id,place_id,day_number,order_number')
+        .eq('trip_plan_id', planId)
+        .order('day_number', { ascending: true })
+        .order('order_number', { ascending: true });
+      if (tplErr) throw tplErr;
+
+      const placeIds = Array.from(new Set((tpl || []).map((r: any) => r.place_id)));
+      let placesById: Record<string, any> = {};
+      if (placeIds.length) {
+        const { data: places, error: pErr } = await adminClient
+          .from('places')
+          .select('*')
+          .in('id', placeIds);
+        if (pErr) throw pErr;
+        placesById = Object.fromEntries((places || []).map((p: any) => [p.id, p]));
+      }
+
+      const daysMap = new Map<number, any[]>();
+      for (const r of tpl || []) {
+        const p = placesById[(r as any).place_id];
+        if (!p) continue;
+        const arr = daysMap.get((r as any).day_number) || [];
+        arr.push({ order: (r as any).order_number, tpp_id: (r as any).id, place: formatPlace(p) });
+        daysMap.set((r as any).day_number, arr);
+      }
+      const days = Array.from(daysMap.entries())
+        .sort((a, b) => a[0] - b[0])
+        .map(([day, arr]) => ({
+          day,
+          places: arr.sort((x, y) => x.order - y.order).map((x) => ({ ...x.place, tpp_id: x.tpp_id })),
+        }));
+
+      const ml = (plan as any).multilingual?.[lang] || (plan as any).multilingual?.en || {};
+      const photos = (plan as any).photos || [];
+      const placesFlat = days.flatMap((d) =>
+        d.places.map((pl: any, idx: number) => ({
+          id: pl.tpp_id,
+          day_number: d.day,
+          order_number: idx + 1,
+          place: pl,
+        })),
+      );
+
+      return new Response(JSON.stringify({
+        id: (plan as any).id,
+        name: ml.name || (plan as any).name,
+        description: ml.description || (plan as any).description,
+        photos,
+        cover_photo: photos[0] || null,
+        access: (plan as any).access,
+        expires_at: (plan as any).expires_at,
+        created_at: (plan as any).created_at,
+        updated_at: (plan as any).updated_at,
+        user_id: (plan as any).user_id,
+        generation_status: (plan as any).generation_status ?? 'done',
+        total_days_planned: (plan as any).total_days_planned ?? null,
+        days_generated: (plan as any).days_generated ?? null,
+        generation_error: (plan as any).generation_error ?? null,
+        location_region: (plan as any).location_region ?? null,
+        views_count: (plan as any).views_count ?? 0,
+        daysCount: days.length,
+        placesCount: placesFlat.length,
+        days,
+        places: placesFlat,
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     const page = Math.max(1, parseInt(url.searchParams.get('page') || '1'));
     const size = Math.min(50, Math.max(1, parseInt(url.searchParams.get('size') || '20')));
     const offset = (page - 1) * size;

@@ -19,6 +19,7 @@ import { LanguageProvider } from './i18n';
 import { GenerationProgressProvider } from './contexts/GenerationProgressContext';
 import { PlaceDetailProvider } from './contexts/PlaceDetailContext';
 import PlaceDetailPanel from './components/PlaceDetailPanel';
+import AdminGuard from './components/AdminGuard';
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({
@@ -51,8 +52,8 @@ function App() {
             <Route path="/cashback" element={<Cashback />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
-            <Route path="/admin/sync" element={<AdminSync />} />
-            <Route path="/admin/plans" element={<AdminPlans />} />
+            <Route path="/admin/sync" element={<AdminGuard><AdminSync /></AdminGuard>} />
+            <Route path="/admin/plans" element={<AdminGuard><AdminPlans /></AdminGuard>} />
           </Routes>
           <PlaceDetailPanel />
         </Router>

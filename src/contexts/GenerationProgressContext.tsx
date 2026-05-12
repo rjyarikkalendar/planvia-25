@@ -93,10 +93,13 @@ export const GenerationProgressProvider: React.FC<{ children: ReactNode }> = ({ 
   }, []);
 
   // Subscribe to Realtime + polling fallback whenever planId changes.
+  // Only poll while the plan is actually generating — once status is
+  // done/failed we tear down all timers/channels.
   useEffect(() => {
     cleanupSubs();
     const planId = state.planId;
     if (!planId) return;
+    if (state.status === "done" || state.status === "failed") return;
 
     const applyRow = (row: any) => {
       if (!row) return;
@@ -141,7 +144,7 @@ export const GenerationProgressProvider: React.FC<{ children: ReactNode }> = ({ 
     return () => {
       cleanupSubs();
     };
-  }, [state.planId, cleanupSubs]);
+  }, [state.planId, state.status, cleanupSubs]);
 
   const value: ProgressContextValue = {
     ...state,

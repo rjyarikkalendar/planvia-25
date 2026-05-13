@@ -237,8 +237,9 @@ serve(async (req) => {
 
     const planIds = (plans || []).map((p: any) => p.id);
 
-    // Aggregate place types per plan in a single round-trip
+    // Aggregate place types and counts per plan in a single round-trip
     let typesByPlan = new Map<string, Set<string>>();
+    let countsByPlan = new Map<string, number>();
     if (planIds.length > 0) {
       const { data: tppRows } = await adminClient
         .from('trip_plan_places')
@@ -250,6 +251,8 @@ serve(async (req) => {
         const placeTypes: string[] = row.places?.types || [];
         placeTypes.forEach((t) => t && setForPlan.add(String(t)));
         typesByPlan.set(row.trip_plan_id, setForPlan);
+
+        countsByPlan.set(row.trip_plan_id, (countsByPlan.get(row.trip_plan_id) || 0) + 1);
       }
     }
 
@@ -275,6 +278,7 @@ serve(async (req) => {
         location_region: plan.location_region,
         views_count: plan.views_count ?? 0,
         place_types: placeTypes,
+        placeCount: countsByPlan.get(plan.id) || 0,
       };
     });
 

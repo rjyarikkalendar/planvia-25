@@ -381,7 +381,8 @@ const AiPlanner = () => {
 
                 {stepIndex === 2 && (
                   <div className="grid grid-cols-2 gap-3">
-                    {durationOptions.map(({ id, labelRu, labelEn, days }) => {
+                    {durationOptions.map((opt) => {
+                      const { id, days } = opt;
                       const active = selectedFilters.duration?.includes(id);
                       return (
                         <button
@@ -397,14 +398,14 @@ const AiPlanner = () => {
                             {days}
                           </span>
                           <span className={`text-xs ${active ? "text-primary" : "text-muted-foreground"}`}>
-                            {isRu ? "дней" : "days"}
+                            {isRu ? "дней" : isEs ? "días" : "days"}
                           </span>
                           <span className={`text-sm font-medium mt-2 ${active ? "text-primary" : "text-foreground"}`}>
-                            {isRu ? labelRu : labelEn}
+                            {pickLabel(language, opt)}
                           </span>
                           {active && (
                             <div className="mt-2 flex items-center gap-1 text-primary text-xs">
-                              <Check className="h-3 w-3" /> {isRu ? "Выбрано" : "Selected"}
+                              <Check className="h-3 w-3" /> {isRu ? "Выбрано" : isEs ? "Seleccionado" : "Selected"}
                             </div>
                           )}
                         </button>

@@ -416,7 +416,8 @@ const AiPlanner = () => {
 
                 {stepIndex === 3 && (
                   <div className="space-y-3">
-                    {budgetOptions.map(({ id, labelRu, labelEn, desc, color }) => {
+                    {budgetOptions.map((opt) => {
+                      const { id, desc, color } = opt;
                       const active = selectedFilters.budget?.includes(id);
                       return (
                         <button
@@ -430,7 +431,7 @@ const AiPlanner = () => {
                         >
                           <div className="flex flex-col items-start">
                             <span className={`font-semibold text-base ${active ? "text-primary" : "text-foreground"}`}>
-                              {isRu ? labelRu : labelEn}
+                              {pickLabel(language, opt)}
                             </span>
                             <span className={`text-sm ${color} mt-0.5`}>{desc}</span>
                           </div>

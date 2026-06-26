@@ -41,6 +41,7 @@ const Profile = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [emailCode, setEmailCode] = useState("");
   const [emailActionLoading, setEmailActionLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const isRu = language === "ru";
   const isEs = language === "es";

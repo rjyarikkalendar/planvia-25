@@ -358,7 +358,8 @@ const AiPlanner = () => {
 
                 {stepIndex === 1 && (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {activityOptions.map(({ id, icon: Icon, labelRu, labelEn }) => {
+                    {activityOptions.map((opt) => {
+                      const { id, icon: Icon } = opt;
                       const active = selectedFilters.activities?.includes(id);
                       return (
                         <button
@@ -371,7 +372,7 @@ const AiPlanner = () => {
                           }`}
                         >
                           <Icon className="h-6 w-6" />
-                          <span className="text-sm font-medium">{pickLabel(language, { labelRu, labelEn, labelEs: (activityOptions.find(a=>a.id===id)?.labelEs) })}</span>
+                          <span className="text-sm font-medium">{pickLabel(language, opt)}</span>
                         </button>
                       );
                     })}

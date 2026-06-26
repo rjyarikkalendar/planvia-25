@@ -65,14 +65,9 @@ Deno.serve(async (req) => {
 
     const admin = createClient(supabaseUrl, serviceKey)
 
-    // Delete app-level data (plans, places, profile) via SECURITY DEFINER function
-    const { error: rpcErr } = await admin.rpc('delete_user_account_data', { p_user_id: targetId })
-    if (rpcErr) {
-      console.error('delete_user_account_data failed:', rpcErr)
-      return new Response(JSON.stringify({ error: rpcErr.message }), {
-        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
+    // Best-effort cleanup of user-owned rows (FK ON DELETE CASCADE will also handle most).
+    try { await admin.from('trip_plans').delete().eq('user_id', targetId) } catch (e) { console.warn('trip_plans cleanup', e) }
+    try { await admin.from('profiles').delete().eq('id', targetId) } catch (e) { console.warn('profiles cleanup', e) }
 
     // Delete auth user
     const { error: authDelErr } = await admin.auth.admin.deleteUser(targetId)

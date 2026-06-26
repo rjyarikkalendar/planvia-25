@@ -96,6 +96,26 @@ const Profile = () => {
     navigate("/");
   };
 
+  const handleDeleteAccount = async () => {
+    if (!user) return;
+    setDeleteLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-user-account", {
+        body: { id: user.id },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error("delete_failed");
+      toast.success(isRu ? "Аккаунт удалён" : isEs ? "Cuenta eliminada" : "Account deleted");
+      await supabase.auth.signOut();
+      navigate("/");
+    } catch (e: any) {
+      console.error("delete-user-account failed", e);
+      toast.error(isRu ? "Не удалось удалить аккаунт" : isEs ? "No se pudo eliminar la cuenta" : "Failed to delete account");
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
   const requestEmailCode = async () => {
     setEmailActionLoading(true);
     try {

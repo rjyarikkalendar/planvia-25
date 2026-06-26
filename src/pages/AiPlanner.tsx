@@ -329,19 +329,19 @@ const AiPlanner = () => {
                 {/* Step header */}
                 <div className="mb-6">
                   <p className="text-xs font-medium text-primary uppercase tracking-widest mb-1">
-                    {isRu ? `Шаг ${stepIndex + 1} из ${STEPS.length}` : `Step ${stepIndex + 1} of ${STEPS.length}`}
+                    {isRu ? `Шаг ${stepIndex + 1} из ${STEPS.length}` : isEs ? `Paso ${stepIndex + 1} de ${STEPS.length}` : `Step ${stepIndex + 1} of ${STEPS.length}`}
                   </p>
                   <h2 className="text-xl md:text-2xl font-bold text-foreground">
-                    {stepIndex === 0 && (isRu ? "Куда едем?" : "Where to?")}
-                    {stepIndex === 1 && (isRu ? "Что вас интересует?" : "What interests you?")}
-                    {stepIndex === 2 && (isRu ? "Как долго?" : "How long?")}
-                    {stepIndex === 3 && (isRu ? "Какой бюджет?" : "What's your budget?")}
+                    {stepIndex === 0 && (isRu ? "Куда едем?" : isEs ? "¿A dónde vamos?" : "Where to?")}
+                    {stepIndex === 1 && (isRu ? "Что вас интересует?" : isEs ? "¿Qué te interesa?" : "What interests you?")}
+                    {stepIndex === 2 && (isRu ? "Как долго?" : isEs ? "¿Cuánto tiempo?" : "How long?")}
+                    {stepIndex === 3 && (isRu ? "Какой бюджет?" : isEs ? "¿Cuál es tu presupuesto?" : "What's your budget?")}
                   </h2>
                   <p className="text-muted-foreground text-sm mt-1">
-                    {stepIndex === 0 && (isRu ? "Введите город или страну" : language === "es" ? "Escribe una ciudad o país" : "Type a city or country")}
-                    {stepIndex === 1 && (isRu ? "Выберите один или несколько интересов" : "Pick one or more activities")}
-                    {stepIndex === 2 && (isRu ? "Выберите продолжительность поездки" : "Choose your trip duration")}
-                    {stepIndex === 3 && (isRu ? "Выберите уровень расходов" : "Select your spending level")}
+                    {stepIndex === 0 && (isRu ? "Введите город или страну" : isEs ? "Escribe una ciudad o país" : "Type a city or country")}
+                    {stepIndex === 1 && (isRu ? "Выберите один или несколько интересов" : isEs ? "Elige una o más actividades" : "Pick one or more activities")}
+                    {stepIndex === 2 && (isRu ? "Выберите продолжительность поездки" : isEs ? "Elige la duración del viaje" : "Choose your trip duration")}
+                    {stepIndex === 3 && (isRu ? "Выберите уровень расходов" : isEs ? "Selecciona tu nivel de gasto" : "Select your spending level")}
                   </p>
                 </div>
 

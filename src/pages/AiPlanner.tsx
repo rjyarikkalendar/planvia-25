@@ -32,33 +32,36 @@ import {
 
 // Step definitions
 const STEPS = [
-  { id: "destinations", icon: MapPin, labelRu: "Направление", labelEn: "Destination" },
-  { id: "activities",   icon: Compass, labelRu: "Активности",  labelEn: "Activities" },
-  { id: "duration",     icon: Clock,   labelRu: "Длительность", labelEn: "Duration" },
-  { id: "budget",       icon: Wallet,  labelRu: "Бюджет",       labelEn: "Budget" },
+  { id: "destinations", icon: MapPin, labelRu: "Направление",  labelEn: "Destination", labelEs: "Destino" },
+  { id: "activities",   icon: Compass, labelRu: "Активности",  labelEn: "Activities",  labelEs: "Actividades" },
+  { id: "duration",     icon: Clock,   labelRu: "Длительность", labelEn: "Duration",    labelEs: "Duración" },
+  { id: "budget",       icon: Wallet,  labelRu: "Бюджет",       labelEn: "Budget",      labelEs: "Presupuesto" },
 ];
 
 const activityOptions = [
-  { id: "beach",         icon: Waves,           labelRu: "Пляж",                  labelEn: "Beach" },
-  { id: "culture",       icon: Landmark,        labelRu: "Культура",              labelEn: "Culture" },
-  { id: "nature",        icon: Mountain,        labelRu: "Природа",               labelEn: "Nature" },
-  { id: "food",          icon: UtensilsCrossed, labelRu: "Кухня",                 labelEn: "Food & Drink" },
-  { id: "adventure",     icon: Zap,             labelRu: "Приключения",           labelEn: "Adventure" },
-  { id: "entertainment", icon: Music,           labelRu: "Индустрия развлечений", labelEn: "Entertainment" },
+  { id: "beach",         icon: Waves,           labelRu: "Пляж",                  labelEn: "Beach",         labelEs: "Playa" },
+  { id: "culture",       icon: Landmark,        labelRu: "Культура",              labelEn: "Culture",       labelEs: "Cultura" },
+  { id: "nature",        icon: Mountain,        labelRu: "Природа",               labelEn: "Nature",        labelEs: "Naturaleza" },
+  { id: "food",          icon: UtensilsCrossed, labelRu: "Кухня",                 labelEn: "Food & Drink",  labelEs: "Gastronomía" },
+  { id: "adventure",     icon: Zap,             labelRu: "Приключения",           labelEn: "Adventure",     labelEs: "Aventura" },
+  { id: "entertainment", icon: Music,           labelRu: "Индустрия развлечений", labelEn: "Entertainment", labelEs: "Entretenimiento" },
 ];
 
 const durationOptions = [
-  { id: "weekend",   labelRu: "Выходные",  labelEn: "Weekend",  days: "2–3" },
-  { id: "week",      labelRu: "1 Неделя",  labelEn: "1 Week",   days: "7" },
-  { id: "twoweeks",  labelRu: "2 Недели",  labelEn: "2 Weeks",  days: "14" },
-  { id: "month",     labelRu: "1+ Месяц",  labelEn: "1+ Month", days: "30+" },
+  { id: "weekend",   labelRu: "Выходные",  labelEn: "Weekend",  labelEs: "Fin de semana", days: "2–3" },
+  { id: "week",      labelRu: "1 Неделя",  labelEn: "1 Week",   labelEs: "1 Semana",      days: "7" },
+  { id: "twoweeks",  labelRu: "2 Недели",  labelEn: "2 Weeks",  labelEs: "2 Semanas",     days: "14" },
+  { id: "month",     labelRu: "1+ Месяц",  labelEn: "1+ Month", labelEs: "1+ Mes",        days: "30+" },
 ];
 
 const budgetOptions = [
-  { id: "budget",    labelRu: "Бюджетно",    labelEn: "Budget",   desc: "< $50/day",  color: "text-emerald-600" },
-  { id: "midrange",  labelRu: "Средний",     labelEn: "Mid-range",desc: "$50–150/day", color: "text-blue-600" },
-  { id: "luxury",    labelRu: "Люкс",        labelEn: "Luxury",   desc: "$150+/day",  color: "text-amber-600" },
+  { id: "budget",    labelRu: "Бюджетно",    labelEn: "Budget",    labelEs: "Económico", desc: "< $50/day",   color: "text-emerald-600" },
+  { id: "midrange",  labelRu: "Средний",     labelEn: "Mid-range", labelEs: "Medio",     desc: "$50–150/day", color: "text-blue-600" },
+  { id: "luxury",    labelRu: "Люкс",        labelEn: "Luxury",    labelEs: "Lujo",      desc: "$150+/day",   color: "text-amber-600" },
 ];
+
+const pickLabel = (lang: string, item: { labelRu: string; labelEn: string; labelEs?: string }) =>
+  lang === "ru" ? item.labelRu : lang === "es" ? (item.labelEs || item.labelEn) : item.labelEn;
 
 const slideVariants = {
   enter: (dir: number) => ({ x: dir > 0 ? 60 : -60, opacity: 0 }),

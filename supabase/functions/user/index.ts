@@ -18,6 +18,24 @@ Deno.serve(async (req) => {
     .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
 
   try {
+    const url = new URL(req.url)
+    const parts = url.pathname.split('/').filter(Boolean)
+    // Expected: [..., 'user', 'delete', '{id}']
+    const userIdx = parts.lastIndexOf('user')
+    const action = userIdx >= 0 ? parts[userIdx + 1] : undefined
+    const pathId = userIdx >= 0 ? parts[userIdx + 2] : undefined
+
+    if (action !== 'delete') {
+      return new Response(JSON.stringify({ error: 'Not Found' }), {
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    if (req.method !== 'POST' && req.method !== 'DELETE') {
+      return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
+        status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
     const authHeader = req.headers.get('Authorization') || ''
     const token = authHeader.replace(/^Bearer\s+/i, '')
     if (!token) {
@@ -36,16 +54,10 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Determine target user id: from URL path /delete-user-account/{id}, query ?id=, or JSON body { id }
     let targetId: string | null = null
-    const url = new URL(req.url)
-    const pathParts = url.pathname.split('/').filter(Boolean)
-    const last = pathParts[pathParts.length - 1]
-    if (last && last !== 'delete-user-account' && /^[0-9a-f-]{36}$/i.test(last)) {
-      targetId = last
-    }
+    if (pathId && /^[0-9a-f-]{36}$/i.test(pathId)) targetId = pathId
     if (!targetId) targetId = url.searchParams.get('id')
-    if (!targetId && req.method !== 'GET') {
+    if (!targetId) {
       try {
         const body = await req.json().catch(() => ({}))
         if (body?.id) targetId = String(body.id)
@@ -65,11 +77,9 @@ Deno.serve(async (req) => {
 
     const admin = createClient(supabaseUrl, serviceKey)
 
-    // Best-effort cleanup of user-owned rows (FK ON DELETE CASCADE will also handle most).
     try { await admin.from('trip_plans').delete().eq('user_id', targetId) } catch (e) { console.warn('trip_plans cleanup', e) }
     try { await admin.from('profiles').delete().eq('id', targetId) } catch (e) { console.warn('profiles cleanup', e) }
 
-    // Delete auth user
     const { error: authDelErr } = await admin.auth.admin.deleteUser(targetId)
     if (authDelErr) {
       console.error('auth.admin.deleteUser failed:', authDelErr)
@@ -82,7 +92,7 @@ Deno.serve(async (req) => {
       status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (e: any) {
-    console.error('delete-user-account error:', e)
+    console.error('user/delete error:', e)
     return new Response(JSON.stringify({ error: e?.message || 'Internal error' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })

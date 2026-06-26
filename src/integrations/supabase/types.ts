@@ -721,6 +721,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_user_account_data: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       increment_plan_views: { Args: { plan_id: string }; Returns: undefined }
       recalc_total_days_planned: {
         Args: { p_plan_id: string }

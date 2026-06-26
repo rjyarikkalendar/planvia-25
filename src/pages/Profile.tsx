@@ -7,8 +7,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { MapPin, AlertTriangle, LogOut, User, ShieldCheck, ShieldAlert } from "lucide-react";
+import { MapPin, AlertTriangle, LogOut, User, ShieldCheck, ShieldAlert, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface UserPlan {
   id: string;
@@ -30,6 +41,7 @@ const Profile = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [emailCode, setEmailCode] = useState("");
   const [emailActionLoading, setEmailActionLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const isRu = language === "ru";
   const isEs = language === "es";
@@ -82,6 +94,26 @@ const Profile = () => {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     navigate("/");
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!user) return;
+    setDeleteLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-user-account", {
+        body: { id: user.id },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error("delete_failed");
+      toast.success(isRu ? "Аккаунт удалён" : isEs ? "Cuenta eliminada" : "Account deleted");
+      await supabase.auth.signOut();
+      navigate("/");
+    } catch (e: any) {
+      console.error("delete-user-account failed", e);
+      toast.error(isRu ? "Не удалось удалить аккаунт" : isEs ? "No se pudo eliminar la cuenta" : "Failed to delete account");
+    } finally {
+      setDeleteLoading(false);
+    }
   };
 
   const requestEmailCode = async () => {
@@ -254,6 +286,48 @@ const Profile = () => {
               })}
             </div>
           )}
+        </div>
+
+        {/* Delete account */}
+        <div className="mt-12 pt-6 border-t border-border flex justify-center">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground hover:text-destructive gap-2"
+                disabled={deleteLoading}
+              >
+                <Trash2 className="h-4 w-4" />
+                {isRu ? "Удалить аккаунт" : isEs ? "Eliminar cuenta" : "Delete account"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {isRu ? "Удалить аккаунт?" : isEs ? "¿Eliminar la cuenta?" : "Delete your account?"}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {isRu
+                    ? "Это действие необратимо. Все ваши планы и данные будут удалены навсегда."
+                    : isEs
+                    ? "Esta acción es irreversible. Todos tus planes y datos se eliminarán para siempre."
+                    : "This action cannot be undone. All your plans and data will be permanently deleted."}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>
+                  {isRu ? "Отмена" : isEs ? "Cancelar" : "Cancel"}
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleDeleteAccount}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  {isRu ? "Удалить" : isEs ? "Eliminar" : "Delete"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
     </div>

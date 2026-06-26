@@ -32,33 +32,36 @@ import {
 
 // Step definitions
 const STEPS = [
-  { id: "destinations", icon: MapPin, labelRu: "Направление", labelEn: "Destination" },
-  { id: "activities",   icon: Compass, labelRu: "Активности",  labelEn: "Activities" },
-  { id: "duration",     icon: Clock,   labelRu: "Длительность", labelEn: "Duration" },
-  { id: "budget",       icon: Wallet,  labelRu: "Бюджет",       labelEn: "Budget" },
+  { id: "destinations", icon: MapPin, labelRu: "Направление",  labelEn: "Destination", labelEs: "Destino" },
+  { id: "activities",   icon: Compass, labelRu: "Активности",  labelEn: "Activities",  labelEs: "Actividades" },
+  { id: "duration",     icon: Clock,   labelRu: "Длительность", labelEn: "Duration",    labelEs: "Duración" },
+  { id: "budget",       icon: Wallet,  labelRu: "Бюджет",       labelEn: "Budget",      labelEs: "Presupuesto" },
 ];
 
 const activityOptions = [
-  { id: "beach",         icon: Waves,           labelRu: "Пляж",                  labelEn: "Beach" },
-  { id: "culture",       icon: Landmark,        labelRu: "Культура",              labelEn: "Culture" },
-  { id: "nature",        icon: Mountain,        labelRu: "Природа",               labelEn: "Nature" },
-  { id: "food",          icon: UtensilsCrossed, labelRu: "Кухня",                 labelEn: "Food & Drink" },
-  { id: "adventure",     icon: Zap,             labelRu: "Приключения",           labelEn: "Adventure" },
-  { id: "entertainment", icon: Music,           labelRu: "Индустрия развлечений", labelEn: "Entertainment" },
+  { id: "beach",         icon: Waves,           labelRu: "Пляж",                  labelEn: "Beach",         labelEs: "Playa" },
+  { id: "culture",       icon: Landmark,        labelRu: "Культура",              labelEn: "Culture",       labelEs: "Cultura" },
+  { id: "nature",        icon: Mountain,        labelRu: "Природа",               labelEn: "Nature",        labelEs: "Naturaleza" },
+  { id: "food",          icon: UtensilsCrossed, labelRu: "Кухня",                 labelEn: "Food & Drink",  labelEs: "Gastronomía" },
+  { id: "adventure",     icon: Zap,             labelRu: "Приключения",           labelEn: "Adventure",     labelEs: "Aventura" },
+  { id: "entertainment", icon: Music,           labelRu: "Индустрия развлечений", labelEn: "Entertainment", labelEs: "Entretenimiento" },
 ];
 
 const durationOptions = [
-  { id: "weekend",   labelRu: "Выходные",  labelEn: "Weekend",  days: "2–3" },
-  { id: "week",      labelRu: "1 Неделя",  labelEn: "1 Week",   days: "7" },
-  { id: "twoweeks",  labelRu: "2 Недели",  labelEn: "2 Weeks",  days: "14" },
-  { id: "month",     labelRu: "1+ Месяц",  labelEn: "1+ Month", days: "30+" },
+  { id: "weekend",   labelRu: "Выходные",  labelEn: "Weekend",  labelEs: "Fin de semana", days: "2–3" },
+  { id: "week",      labelRu: "1 Неделя",  labelEn: "1 Week",   labelEs: "1 Semana",      days: "7" },
+  { id: "twoweeks",  labelRu: "2 Недели",  labelEn: "2 Weeks",  labelEs: "2 Semanas",     days: "14" },
+  { id: "month",     labelRu: "1+ Месяц",  labelEn: "1+ Month", labelEs: "1+ Mes",        days: "30+" },
 ];
 
 const budgetOptions = [
-  { id: "budget",    labelRu: "Бюджетно",    labelEn: "Budget",   desc: "< $50/day",  color: "text-emerald-600" },
-  { id: "midrange",  labelRu: "Средний",     labelEn: "Mid-range",desc: "$50–150/day", color: "text-blue-600" },
-  { id: "luxury",    labelRu: "Люкс",        labelEn: "Luxury",   desc: "$150+/day",  color: "text-amber-600" },
+  { id: "budget",    labelRu: "Бюджетно",    labelEn: "Budget",    labelEs: "Económico", desc: "< $50/day",   color: "text-emerald-600" },
+  { id: "midrange",  labelRu: "Средний",     labelEn: "Mid-range", labelEs: "Medio",     desc: "$50–150/day", color: "text-blue-600" },
+  { id: "luxury",    labelRu: "Люкс",        labelEn: "Luxury",    labelEs: "Lujo",      desc: "$150+/day",   color: "text-amber-600" },
 ];
+
+const pickLabel = (lang: string, item: { labelRu: string; labelEn: string; labelEs?: string }) =>
+  lang === "ru" ? item.labelRu : lang === "es" ? (item.labelEs || item.labelEn) : item.labelEn;
 
 const slideVariants = {
   enter: (dir: number) => ({ x: dir > 0 ? 60 : -60, opacity: 0 }),
@@ -69,7 +72,7 @@ const slideVariants = {
 const AiPlanner = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
-  const { startTracking } = useGenerationProgress();
+  const { startTracking, stopTracking } = useGenerationProgress();
 
   const [stepIndex, setStepIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -84,6 +87,7 @@ const AiPlanner = () => {
   const [selectedLocation, setSelectedLocation] = useState<DestinationLocation | undefined>();
 
   const isRu = language === "ru";
+  const isEs = language === "es";
   const currentStep = STEPS[stepIndex];
 
   const goTo = (next: number) => {
@@ -148,13 +152,16 @@ const AiPlanner = () => {
           }
           navigate(`/plan/${response.tripPlanId}`);
         } else {
-          toast.success(isRu ? "План создан!" : "Plan generated!");
+          toast.success(isRu ? "План создан!" : isEs ? "¡Plan creado!" : "Plan generated!");
         }
       } else {
-        toast.error(response.error || (isRu ? "Ошибка генерации" : "Error generating plan"));
+        // Stop polling __pending__ on failure
+        stopTracking();
+        toast.error(response.error || (isRu ? "Ошибка генерации" : isEs ? "Error al generar" : "Error generating plan"));
       }
     } catch {
-      toast.error(isRu ? "Произошла ошибка" : "An error occurred");
+      stopTracking();
+      toast.error(isRu ? "Произошла ошибка" : isEs ? "Ocurrió un error" : "An error occurred");
     } finally {
       setIsGenerating(false);
     }
@@ -288,7 +295,7 @@ const AiPlanner = () => {
                       active ? "text-primary" : done ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
-                    {isRu ? step.labelRu : step.labelEn}
+                    {pickLabel(language, step)}
                   </span>
                 </button>
               );
@@ -322,19 +329,19 @@ const AiPlanner = () => {
                 {/* Step header */}
                 <div className="mb-6">
                   <p className="text-xs font-medium text-primary uppercase tracking-widest mb-1">
-                    {isRu ? `Шаг ${stepIndex + 1} из ${STEPS.length}` : `Step ${stepIndex + 1} of ${STEPS.length}`}
+                    {isRu ? `Шаг ${stepIndex + 1} из ${STEPS.length}` : isEs ? `Paso ${stepIndex + 1} de ${STEPS.length}` : `Step ${stepIndex + 1} of ${STEPS.length}`}
                   </p>
                   <h2 className="text-xl md:text-2xl font-bold text-foreground">
-                    {stepIndex === 0 && (isRu ? "Куда едем?" : "Where to?")}
-                    {stepIndex === 1 && (isRu ? "Что вас интересует?" : "What interests you?")}
-                    {stepIndex === 2 && (isRu ? "Как долго?" : "How long?")}
-                    {stepIndex === 3 && (isRu ? "Какой бюджет?" : "What's your budget?")}
+                    {stepIndex === 0 && (isRu ? "Куда едем?" : isEs ? "¿A dónde vamos?" : "Where to?")}
+                    {stepIndex === 1 && (isRu ? "Что вас интересует?" : isEs ? "¿Qué te interesa?" : "What interests you?")}
+                    {stepIndex === 2 && (isRu ? "Как долго?" : isEs ? "¿Cuánto tiempo?" : "How long?")}
+                    {stepIndex === 3 && (isRu ? "Какой бюджет?" : isEs ? "¿Cuál es tu presupuesto?" : "What's your budget?")}
                   </h2>
                   <p className="text-muted-foreground text-sm mt-1">
-                    {stepIndex === 0 && (isRu ? "Введите город или страну" : language === "es" ? "Escribe una ciudad o país" : "Type a city or country")}
-                    {stepIndex === 1 && (isRu ? "Выберите один или несколько интересов" : "Pick one or more activities")}
-                    {stepIndex === 2 && (isRu ? "Выберите продолжительность поездки" : "Choose your trip duration")}
-                    {stepIndex === 3 && (isRu ? "Выберите уровень расходов" : "Select your spending level")}
+                    {stepIndex === 0 && (isRu ? "Введите город или страну" : isEs ? "Escribe una ciudad o país" : "Type a city or country")}
+                    {stepIndex === 1 && (isRu ? "Выберите один или несколько интересов" : isEs ? "Elige una o más actividades" : "Pick one or more activities")}
+                    {stepIndex === 2 && (isRu ? "Выберите продолжительность поездки" : isEs ? "Elige la duración del viaje" : "Choose your trip duration")}
+                    {stepIndex === 3 && (isRu ? "Выберите уровень расходов" : isEs ? "Selecciona tu nivel de gasto" : "Select your spending level")}
                   </p>
                 </div>
 
@@ -351,7 +358,8 @@ const AiPlanner = () => {
 
                 {stepIndex === 1 && (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {activityOptions.map(({ id, icon: Icon, labelRu, labelEn }) => {
+                    {activityOptions.map((opt) => {
+                      const { id, icon: Icon } = opt;
                       const active = selectedFilters.activities?.includes(id);
                       return (
                         <button
@@ -364,7 +372,7 @@ const AiPlanner = () => {
                           }`}
                         >
                           <Icon className="h-6 w-6" />
-                          <span className="text-sm font-medium">{isRu ? labelRu : labelEn}</span>
+                          <span className="text-sm font-medium">{pickLabel(language, opt)}</span>
                         </button>
                       );
                     })}
@@ -373,7 +381,8 @@ const AiPlanner = () => {
 
                 {stepIndex === 2 && (
                   <div className="grid grid-cols-2 gap-3">
-                    {durationOptions.map(({ id, labelRu, labelEn, days }) => {
+                    {durationOptions.map((opt) => {
+                      const { id, days } = opt;
                       const active = selectedFilters.duration?.includes(id);
                       return (
                         <button
@@ -389,14 +398,14 @@ const AiPlanner = () => {
                             {days}
                           </span>
                           <span className={`text-xs ${active ? "text-primary" : "text-muted-foreground"}`}>
-                            {isRu ? "дней" : "days"}
+                            {isRu ? "дней" : isEs ? "días" : "days"}
                           </span>
                           <span className={`text-sm font-medium mt-2 ${active ? "text-primary" : "text-foreground"}`}>
-                            {isRu ? labelRu : labelEn}
+                            {pickLabel(language, opt)}
                           </span>
                           {active && (
                             <div className="mt-2 flex items-center gap-1 text-primary text-xs">
-                              <Check className="h-3 w-3" /> {isRu ? "Выбрано" : "Selected"}
+                              <Check className="h-3 w-3" /> {isRu ? "Выбрано" : isEs ? "Seleccionado" : "Selected"}
                             </div>
                           )}
                         </button>
@@ -407,7 +416,8 @@ const AiPlanner = () => {
 
                 {stepIndex === 3 && (
                   <div className="space-y-3">
-                    {budgetOptions.map(({ id, labelRu, labelEn, desc, color }) => {
+                    {budgetOptions.map((opt) => {
+                      const { id, desc, color } = opt;
                       const active = selectedFilters.budget?.includes(id);
                       return (
                         <button
@@ -421,7 +431,7 @@ const AiPlanner = () => {
                         >
                           <div className="flex flex-col items-start">
                             <span className={`font-semibold text-base ${active ? "text-primary" : "text-foreground"}`}>
-                              {isRu ? labelRu : labelEn}
+                              {pickLabel(language, opt)}
                             </span>
                             <span className={`text-sm ${color} mt-0.5`}>{desc}</span>
                           </div>
@@ -451,7 +461,7 @@ const AiPlanner = () => {
               className="rounded-xl text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft className="h-4 w-4 mr-1" />
-              {isRu ? "Назад" : "Back"}
+              {isRu ? "Назад" : isEs ? "Atrás" : "Back"}
             </Button>
           ) : (
             <span />
@@ -464,7 +474,7 @@ const AiPlanner = () => {
               size="lg"
               className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 px-6 sm:px-8 shadow-md"
             >
-              {isRu ? "Далее" : "Next"}
+              {isRu ? "Далее" : isEs ? "Siguiente" : "Next"}
               <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           ) : (
@@ -477,12 +487,12 @@ const AiPlanner = () => {
               {isGenerating ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  {isRu ? "Создаём план..." : "Generating..."}
+                  {isRu ? "Создаём план..." : isEs ? "Creando plan..." : "Generating..."}
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  {isRu ? "Создать план" : "Generate Plan"}
+                  {isRu ? "Создать план" : isEs ? "Crear plan" : "Generate Plan"}
                 </>
               )}
             </Button>
@@ -506,7 +516,7 @@ const AiPlanner = () => {
                     <Sparkles className="h-4 w-4 text-primary" />
                   </div>
                   <h3 className="font-bold text-lg text-foreground">
-                    {isRu ? "Ваш план путешествия" : "Your Trip Plan"}
+                    {isRu ? "Ваш план путешествия" : isEs ? "Tu plan de viaje" : "Your Trip Plan"}
                   </h3>
                 </div>
               </div>

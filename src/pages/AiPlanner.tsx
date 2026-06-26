@@ -516,7 +516,7 @@ const AiPlanner = () => {
                     <Sparkles className="h-4 w-4 text-primary" />
                   </div>
                   <h3 className="font-bold text-lg text-foreground">
-                    {isRu ? "Ваш план путешествия" : "Your Trip Plan"}
+                    {isRu ? "Ваш план путешествия" : isEs ? "Tu plan de viaje" : "Your Trip Plan"}
                   </h3>
                 </div>
               </div>

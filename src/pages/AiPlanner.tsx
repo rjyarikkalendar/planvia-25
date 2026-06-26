@@ -295,7 +295,7 @@ const AiPlanner = () => {
                       active ? "text-primary" : done ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
-                    {isRu ? step.labelRu : step.labelEn}
+                    {pickLabel(language, step)}
                   </span>
                 </button>
               );

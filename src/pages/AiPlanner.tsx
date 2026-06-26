@@ -72,7 +72,7 @@ const slideVariants = {
 const AiPlanner = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
-  const { startTracking } = useGenerationProgress();
+  const { startTracking, stopTracking } = useGenerationProgress();
 
   const [stepIndex, setStepIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -87,6 +87,7 @@ const AiPlanner = () => {
   const [selectedLocation, setSelectedLocation] = useState<DestinationLocation | undefined>();
 
   const isRu = language === "ru";
+  const isEs = language === "es";
   const currentStep = STEPS[stepIndex];
 
   const goTo = (next: number) => {

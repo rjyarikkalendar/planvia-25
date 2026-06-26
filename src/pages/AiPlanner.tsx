@@ -461,7 +461,7 @@ const AiPlanner = () => {
               className="rounded-xl text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft className="h-4 w-4 mr-1" />
-              {isRu ? "Назад" : "Back"}
+              {isRu ? "Назад" : isEs ? "Atrás" : "Back"}
             </Button>
           ) : (
             <span />
@@ -474,7 +474,7 @@ const AiPlanner = () => {
               size="lg"
               className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 px-6 sm:px-8 shadow-md"
             >
-              {isRu ? "Далее" : "Next"}
+              {isRu ? "Далее" : isEs ? "Siguiente" : "Next"}
               <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           ) : (
@@ -487,12 +487,12 @@ const AiPlanner = () => {
               {isGenerating ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  {isRu ? "Создаём план..." : "Generating..."}
+                  {isRu ? "Создаём план..." : isEs ? "Creando plan..." : "Generating..."}
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  {isRu ? "Создать план" : "Generate Plan"}
+                  {isRu ? "Создать план" : isEs ? "Crear plan" : "Generate Plan"}
                 </>
               )}
             </Button>

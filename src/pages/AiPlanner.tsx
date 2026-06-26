@@ -371,7 +371,7 @@ const AiPlanner = () => {
                           }`}
                         >
                           <Icon className="h-6 w-6" />
-                          <span className="text-sm font-medium">{isRu ? labelRu : labelEn}</span>
+                          <span className="text-sm font-medium">{pickLabel(language, { labelRu, labelEn, labelEs: (activityOptions.find(a=>a.id===id)?.labelEs) })}</span>
                         </button>
                       );
                     })}

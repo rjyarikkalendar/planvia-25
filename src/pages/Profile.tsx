@@ -100,16 +100,23 @@ const Profile = () => {
     if (!user) return;
     setDeleteLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("delete-user-account", {
-        body: { id: user.id },
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+      const res = await fetch(`https://${projectId}.supabase.co/functions/v1/user/delete/${user.id}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
       });
-      if (error) throw error;
-      if (!data?.success) throw new Error("delete_failed");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) throw new Error(data?.error || "delete_failed");
       toast.success(isRu ? "Аккаунт удалён" : isEs ? "Cuenta eliminada" : "Account deleted");
       await supabase.auth.signOut();
       navigate("/");
     } catch (e: any) {
-      console.error("delete-user-account failed", e);
+      console.error("user/delete failed", e);
       toast.error(isRu ? "Не удалось удалить аккаунт" : isEs ? "No se pudo eliminar la cuenta" : "Failed to delete account");
     } finally {
       setDeleteLoading(false);

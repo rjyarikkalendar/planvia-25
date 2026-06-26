@@ -152,13 +152,16 @@ const AiPlanner = () => {
           }
           navigate(`/plan/${response.tripPlanId}`);
         } else {
-          toast.success(isRu ? "План создан!" : "Plan generated!");
+          toast.success(isRu ? "План создан!" : isEs ? "¡Plan creado!" : "Plan generated!");
         }
       } else {
-        toast.error(response.error || (isRu ? "Ошибка генерации" : "Error generating plan"));
+        // Stop polling __pending__ on failure
+        stopTracking();
+        toast.error(response.error || (isRu ? "Ошибка генерации" : isEs ? "Error al generar" : "Error generating plan"));
       }
     } catch {
-      toast.error(isRu ? "Произошла ошибка" : "An error occurred");
+      stopTracking();
+      toast.error(isRu ? "Произошла ошибка" : isEs ? "Ocurrió un error" : "An error occurred");
     } finally {
       setIsGenerating(false);
     }

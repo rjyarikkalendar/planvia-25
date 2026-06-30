@@ -191,6 +191,20 @@ serve(async (req) => {
     const batch1PlaceIds = savedTripPlan.placeIds;
     const batch1PlaceNames = collectPlaceNames(batch1.content);
 
+    // Log creation for limit accounting (fire and forget)
+    try {
+      const ctx = (globalThis as any).__planCreateCtx || {};
+      const logClient = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+      logClient.rpc("log_plan_creation", {
+        _user_id: userId || null,
+        _ip_hash: ctx.ipHash || null,
+        _fingerprint: ctx.fpHash || null,
+        _trip_plan_id: planId,
+      }).then(({ error }) => {
+        if (error) console.warn("[limit] log_plan_creation error:", error.message);
+      });
+    } catch (e) { console.warn("[limit] log error:", String(e)); }
+
     // Process a single batch's post-work (enrichment + photo replacement + place translation) in parallel
     const processBatchPostWork = async (batchLabel: string, placeIds: string[]) => {
       if (placeIds.length === 0) return;

@@ -90,6 +90,8 @@ export const aiTripPlannerService = {
         ? { ...location, type: effectiveType }
         : undefined;
 
+      const fingerprint = await getBrowserFingerprint().catch(() => null);
+
       const { data, error } = await supabase.functions.invoke("ai-trip-planner", {
         body: {
           filters: formattedFilters,
@@ -99,6 +101,7 @@ export const aiTripPlannerService = {
           location: enrichedLocation,
           locationType: effectiveType,
           locationRadiusKm: radiusKm,
+          fingerprint,
         }
       });
 

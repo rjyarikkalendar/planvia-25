@@ -1,118 +1,116 @@
-# Этап 3: Выбор направления + локальный бюджет
 
-## Часть A. UX выбора направления — ресёрч и решение
+## Этап 1. Лимиты создания планов
 
-### Что плохо сейчас
-- Континент в первом шаге — лишний (не все знают, где Тайланд).
-- Страна — `<Select>` со всеми 247 странами, без поиска.
-- Город — текстовый инпут, появляется только после выбора страны, без подсказок «топ городов» и без популярных подсказок.
-- Поиск только по `name` (en) и `multilingual->>{lang}`, но `multilingual` заполнен лишь у ~150 городов (RU) и ~240 (ES) из 13 150 → русско/испаноязычные пользователи почти ничего не находят.
-- Нет понятия «популярности» — `population` есть, но «туристическая популярность» ≠ население (Венеция, Дубровник, Канкун).
+**База данных:**
+- Таблица `plan_creation_log` (ip_hash, fingerprint, user_id, created_at) — для счётчиков.
+- Таблица `user_subscriptions` (user_id, status, plan_tier, current_period_end, stripe_subscription_id).
+- Security-definer функция `can_create_plan(user_id, ip_hash, fingerprint)` возвращает `{allowed, reason, used, limit}`.
 
-### Рассмотренные варианты UX
+**Правила:**
+- Аноним: 1 план (по IP-хешу + fingerprint, окно "за всё время").
+- Авторизованный без подписки: 5 планов суммарно (PERSON access).
+- С активной подпиской: без лимита.
 
-| Вариант | Плюсы | Минусы |
-|---|---|---|
-| **A. Один Combobox «куда едем?»** (поиск по городам и странам в одном поле, типа Booking/Skyscanner) | Минимум кликов, привычно, мобильно, не надо знать страну | Нужен хороший ранжированный поиск + алиасы на 3 языках |
-| B. Две независимые карточки: «Популярные направления» (сетка с фото) + поиск | Красиво, вдохновляет | Занимает много места, плохо для повторных пользователей |
-| C. Country-first wizard со списком топ-100 стран и табами «Top cities / All» | Структурировано | Лишний клик, плохо если едут «в любой город Италии» |
+**Edge функция:** В начале `ai-trip-planner` вызывать `can_create_plan` — при превышении вернуть 402 с `reason: "limit_reached" | "upgrade_required"`.
 
-**Рекомендация: A — единый Combobox** (как у Airbnb/Booking). Под полем — чипсы «Популярные» (топ-8 городов глобально) для пустого состояния. Результаты группируются: «Города» / «Страны».
-
-### Поведение Combobox
-- Пустой запрос → секция «Популярные направления» (8 чипсов, например Paris, Rome, Barcelona, Tokyo, Dubai, NYC, London, Bangkok).
-- Ввод 1+ символа → поиск дебаунсом 250 мс, по `name` + `multilingual->>en/ru/es` + поле `aliases[]`. Лимит 8 строк: до 3 стран + до 5 городов.
-- Каждая строка показывает: иконка (🌆/🏳️), локализованное имя, под ним серым — страна на текущем языке + флаг. Совпавший подстрок подсвечивается.
-- Выбор страны → бейдж «Италия» (тип country).
-- Выбор города → бейдж «Рим, Италия» (тип city, страна подтягивается из `country_code`).
-- Можно добавить несколько (мультигород) — текущая логика мультибейджей сохраняется.
-- Континент полностью убираем из UI; в `DestinationLocation` поле `continent` остаётся опциональным (заполняется автоматически из country_code → continent через geo_countries при отправке в AI, чтобы не ломать prompt).
-
-### Ограничение справочника до «топ-500 городов / топ-100 стран»
-
-Решение: **не удалять данные**, добавить флаг `is_popular boolean` (и `popularity_rank int`) в `geo_cities` и `geo_countries`. Combobox ищет ТОЛЬКО среди `is_popular=true`. Остальные ~12 650 городов остаются в БД для других нужд (валидация координат, AI-планирование).
-
-**Источник топа:**
-- Страны: топ-100 по международным турприбытиям UNWTO 2023.
-- Города: для каждой из 100 стран — топ-5 городов по `population` ∩ известные туристические (используем уже существующий `TOP_TOURIST_CITIES_BY_COUNTRY` из `_shared/topTouristCities.ts` как seed для топ-2, дополняем до топ-5 через `population DESC` + ручной curation для аномалий типа Венеции/Канкуна).
-- Сид-данные пишем в миграцию: SQL UPDATE по списку `(country_code, city_name)`.
-
-### Алиасы на 3 языках
-
-Проблема: 98% городов не имеют RU/ES имён в `multilingual`. Решения:
-
-1. **Для топ-500 городов** — заполнить `multilingual.ru` и `multilingual.es` через одноразовый скрипт (edge function `translate-popular-cities`), который берёт пакетами по 50 городов и переводит через Lovable AI Gateway (gemini-2.5-flash, очень дешёво — ~500 городов × 2 языка = ~1000 коротких переводов, ≤ $0.01).
-2. Добавить колонку `aliases text[]` в `geo_cities` (для альтернативных написаний: «Питер»→Saint Petersburg, «NYC»→New York). Заполняется AI вместе с переводами.
-3. Поиск в SQL: `name ILIKE %q% OR multilingual->>'ru' ILIKE %q% OR multilingual->>'es' ILIKE %q% OR EXISTS(SELECT 1 FROM unnest(aliases) a WHERE a ILIKE %q%)`.
-
-Только для `is_popular=true` — поиск дешёвый (500 строк, индекс по `is_popular`).
+**Фронт:** В `AiPlanner.tsx` ловить 402, показывать модалку «Лимит исчерпан» с CTA «Войти» (для анонима) или «Оформить подписку».
 
 ---
 
-## Часть B. Бюджетные тиры по локации
+## Этап 2. Stripe-подписка (10€ / 2 мес)
 
-### Текущая проблема
-В шаге «Бюджет» хардкод: `<$50/day`, `$50–150/day`, `$150+/day`. Это неадекватно для Дубая (люкс ≠ $150) и Бангкока (бюджет ≠ $50).
-
-### Подход: справочник `geo_country_budget`
-
-Новая таблица:
-```sql
-geo_country_budget (
-  country_code text PK,
-  currency text default 'USD',
-  budget_min int,    -- бюджетно, $/день/чел
-  budget_mid int,    -- средний
-  budget_max int,    -- люкс
-  source text,       -- 'numbeo' | 'manual' | 'ai'
-  updated_at timestamptz
-)
-```
-
-**Источник данных** (3 опции — нужно решение):
-
-1. **Numbeo Cost-of-Living API** (платный, ~€100/мес) — самые точные, обновляются.
-2. **Один раз сгенерить через Perplexity Sonar** (с поиском в реальном времени) для всех 100 стран. Стоимость ~$1, точность приемлемая, обновлять раз в год вручную.
-3. **Захардкодить вручную** для топ-30 стран, остальным — глобальный fallback ($30/$80/$200).
-
-Рекомендую **(2) Perplexity** — баланс цены и точности. Скрипт-миграция один раз заполнит таблицу, дальше edge function `refresh-budget-tiers` для ежегодного апдейта.
-
-### Использование
-- Шаг «Бюджет» в `AiPlanner` подгружает тиры по выбранной стране (если выбран город — берём его страну): «Бюджетно: до $X/день», «Средний: $X–Y», «Люкс: от $Y».
-- Если выбрано несколько стран — берём максимум по `budget_max` и минимум по `budget_min` (показываем диапазон «Бюджетно $25–60/день»).
-- Если страна не в справочнике — глобальный fallback.
-- В AI prompt (`ai-trip-planner`) добавить контекст: `User budget: $X-Y/day per person in {currency}` — чтобы AI рекомендовал соответствующие отели/рестораны.
+1. `recommend_payment_provider` → `enable_stripe_payments` (seamless, MoR — full compliance).
+2. `batch_create_product`: продукт «Planvia Plus», цена 10€ recurring каждые 2 месяца, tax code `txcd_10103001` (SaaS).
+3. Edge функции:
+   - `create-checkout` (auth) — создаёт Checkout Session, success/cancel URL → `/profile?sub=success`.
+   - `customer-portal` — для отмены/управления.
+   - `stripe-webhook` (verify_jwt=false) — слушает `customer.subscription.*`, `checkout.session.completed`, апдейтит `user_subscriptions`.
+4. Страница `/subscription` с описанием тарифа и кнопкой оплаты. CTA на лимит-модалке открывает её.
 
 ---
 
-## Технические задачи
+## Этап 3. Подтверждение почты через Supabase OTP
 
-### Backend
-1. **Migration**: добавить `is_popular boolean default false`, `popularity_rank int`, `aliases text[]` в `geo_cities` и `geo_countries`. Индексы: `(is_popular, popularity_rank)`.
-2. **Migration**: seed топ-100 стран (UPDATE … SET is_popular=true).
-3. **Migration**: seed топ-500 городов (5 на страну) — захардкоженный список в SQL.
-4. **Edge function `translate-popular-locations`** (одноразовая, админский endpoint): для всех `is_popular=true` стран и городов без `multilingual.ru`/`multilingual.es` — батчами по 50, AI-перевод + 2-3 алиаса.
-5. **Migration**: создать `geo_country_budget`, RLS public read.
-6. **Edge function `refresh-budget-tiers`** (админский): Perplexity-запрос per country, апдейт таблицы.
-7. **Edge function `search-destinations`** (новая, public): принимает `{q, lang}`, возвращает `{cities[], countries[]}` (только popular, лимит 8). Поиск по multilingual+aliases.
-
-### Frontend
-8. **Новый компонент `DestinationCombobox.tsx`** — заменяет `DynamicDestinationSelector`. Использует shadcn `Command` + `Popover`. Дебаунс 250мс, вызывает `search-destinations`.
-9. **`AiPlanner.tsx` шаг 0**: убрать упоминание континента в подзаголовке, подключить `DestinationCombobox`. Хелп-текст: «Город или страна».
-10. **`AiPlanner.tsx` шаг 3 (бюджет)**: динамические подписи на основе `geo_country_budget` + страна(ы) из `selectedFilters.destinations`. Хук `useBudgetTiers(countryCodes)`.
-11. **AI prompt** (`ai-trip-planner/index.ts`): добавить блок `Budget context: $X-Y/day` из выбранного тира.
-12. Убрать старый `DestinationSelector.tsx` (хардкоженный `destinations.ts`) и `DynamicDestinationSelector.tsx` после миграции.
-
-### Очерёдность реализации (фазы)
-- **Фаза 3.1** (UX): миграция флагов + сид + Combobox + edge function поиска. Континент убираем. *Без переводов — пока работает по тому, что есть.*
-- **Фаза 3.2** (i18n): переводы топ-500 через AI.
-- **Фаза 3.3** (бюджет): таблица + Perplexity-сидинг + динамические тиры в шаге 4 + проброс в AI prompt.
+- Перевести регистрацию на `supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })` + `verifyOtp({ type: 'email', token, email })`.
+- В `register-user` сохранять `fullName/phone` в `profiles` после verifyOtp.
+- Новый публичный API-эндпоинт `POST /functions/v1/auth/verify-otp` (для iOS) — принимает `{email, code}`, проксирует в `auth.verifyOtp`, возвращает session.
+- Параллельный эндпоинт `POST /functions/v1/auth/send-otp` — `{email}`.
+- Удалить ручную таблицу `email_verification_code` из profiles (или оставить для legacy).
+- Поправить редирект после verify в web — нормальная навигация в `/`.
 
 ---
 
-## Открытые вопросы (нужны решения перед стартом)
+## Этап 4. Профиль: Поддержка + О нас
 
-1. **Combobox vs. альтернатива** — устраивает вариант A (единое поле поиска)? Или хочешь вариант B (сетка популярных + поиск отдельно)?
-2. **Список топ-100 стран и топ-500 городов** — могу сгенерировать сам (UNWTO + population + curation) и положить в миграцию, или хочешь предоставить готовый CSV?
-3. **Источник бюджетных данных** — Perplexity (рекомендую), Numbeo (платно), или ручной хардкод топ-30?
-4. **Подключить Perplexity** сейчас (для бюджетов) или отложить до Фазы 3.3?
+- В `Profile.tsx` добавить:
+  - Кнопка «Поддержка» → `mailto:support@yourplanvia.com`.
+  - Ссылка «О нас» → `/about`.
+  - Ссылки «Условия использования», «Политика конфиденциальности».
+
+---
+
+## Этап 5. Легальные страницы (EU compliance)
+
+Новые роуты с контентом на EN/RU/ES (i18n):
+- `/about` — о компании, миссия, контакты.
+- `/terms` — Terms of Service.
+- `/privacy` — Privacy Policy (GDPR: контролёр данных, юр. адрес, права субъекта, retention, DPO email, cookie consent).
+- `/cookies` — Cookie Policy.
+- `/refund` — политика возвратов (для подписки).
+- `/imprint` — Impressum (требование DE/AT).
+
+В форме регистрации — обязательный чекбокс «Я принимаю Условия и Политику конфиденциальности» со ссылками. Без галки — кнопка disabled.
+
+Cookie-баннер на главной (минимальный: «accept / reject non-essential»).
+
+---
+
+## Этап 6. Публичные планы только для админа + «Добавить к себе»
+
+**БД:**
+- Уже есть `access` enum (TEMPORARY/PERSON/ALL). ALL = публичный.
+- RLS на `trip_plans` и `trip_plan_places`: UPDATE/DELETE для `access='ALL'` только если `has_role(auth.uid(),'admin')` или владелец совпадает.
+- Создать роль `app_role` enum + таблицу `user_roles` + функцию `has_role` (по гайду).
+- Назначить `rjyarik@gmail.com` админом.
+
+**Эндпоинт:** `POST /functions/v1/plans/clone/{id}` — копирует `trip_plan` (новый id, `user_id=auth.uid()`, `access='PERSON'`) и все `trip_plan_places`. Проверяет лимит через `can_create_plan`.
+
+**UI на странице плана:**
+- Если план `ALL` и не принадлежит юзеру — баннер «Это публичный план. Чтобы редактировать — добавьте его в свои» + кнопка «Добавить к себе».
+- Все edit-контролы (drag, удаление, AI-добавление) скрыты/disabled.
+- После клонирования redirect на новый план.
+
+---
+
+## Этап 7. Безопасность
+
+После 1–6 запустить `security--run_security_scan` и закрыть findings (RLS, GRANT, search_path функций).
+
+---
+
+## Локализация
+
+Все новые UI-строки добавляются в `src/i18n/i18n.ts` для en/ru/es. Легальные страницы — отдельные md/tsx секции с переводом.
+
+---
+
+## Технические детали
+
+- Fingerprint: использовать `@fingerprintjs/fingerprintjs` (open-source) на фронте, передавать hash в API.
+- IP получаем из заголовка `x-forwarded-for` в edge функции, хешируем sha256+соль.
+- Stripe webhook secret → `add_secret STRIPE_WEBHOOK_SECRET`.
+- Все новые edge функции деплоятся автоматически.
+
+---
+
+## Порядок выполнения
+
+1. Лимиты + БД для подписок (без Stripe)
+2. Stripe enable + checkout/webhook + страница подписки
+3. OTP-флоу + iOS-эндпоинты
+4. Профиль (поддержка/о нас)
+5. Легальные страницы + чекбокс согласия + cookie banner
+6. Роли + клонирование публичных планов + UI
+7. Security scan и фиксы
+
+Каждый этап завершается отдельным релиз-нотом.

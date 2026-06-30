@@ -55,11 +55,16 @@ function App() {
             <Route path="/booking" element={<Booking />} />
             <Route path="/cashback" element={<Cashback />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/legal" element={<Legal />} />
+            <Route path="/legal/:section" element={<Legal />} />
+            <Route path="/subscription" element={<Subscription />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="/admin/sync" element={<AdminGuard><AdminSync /></AdminGuard>} />
             <Route path="/admin/plans" element={<AdminGuard><AdminPlans /></AdminGuard>} />
           </Routes>
           <PlaceDetailPanel />
+          <CookieBanner />
         </Router>
         <Toaster position="top-center" closeButton richColors />
         </PlaceDetailProvider>

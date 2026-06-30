@@ -497,6 +497,33 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_creation_log: {
+        Row: {
+          created_at: string
+          fingerprint: string | null
+          id: string
+          ip_hash: string | null
+          trip_plan_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          fingerprint?: string | null
+          id?: string
+          ip_hash?: string | null
+          trip_plan_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          fingerprint?: string | null
+          id?: string
+          ip_hash?: string | null
+          trip_plan_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -650,6 +677,69 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          plan_tier: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          plan_tier?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          plan_tier?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       warm_cache_jobs: {
         Row: {
           cities: Json
@@ -721,11 +811,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_create_plan: {
+        Args: { _fingerprint: string; _ip_hash: string; _user_id: string }
+        Returns: Json
+      }
       delete_user_account_data: {
         Args: { p_user_id: string }
         Returns: undefined
       }
+      has_active_subscription: { Args: { _user_id: string }; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       increment_plan_views: { Args: { plan_id: string }; Returns: undefined }
+      log_plan_creation: {
+        Args: {
+          _fingerprint: string
+          _ip_hash: string
+          _trip_plan_id: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
       recalc_total_days_planned: {
         Args: { p_plan_id: string }
         Returns: undefined
@@ -734,6 +845,7 @@ export type Database = {
     }
     Enums: {
       access: "ALL" | "PERSON" | "TEMPORARY"
+      app_role: "admin" | "moderator" | "user"
       object_type: "plan" | "sellers" | "hotel" | "event"
     }
     CompositeTypes: {
@@ -863,6 +975,7 @@ export const Constants = {
   public: {
     Enums: {
       access: ["ALL", "PERSON", "TEMPORARY"],
+      app_role: ["admin", "moderator", "user"],
       object_type: ["plan", "sellers", "hotel", "event"],
     },
   },

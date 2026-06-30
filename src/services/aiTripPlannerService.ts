@@ -107,14 +107,22 @@ export const aiTripPlannerService = {
       });
 
       if (error) {
+        // supabase.functions.invoke wraps non-2xx in error with context (Response)
+        const ctx: any = (error as any)?.context;
+        if (ctx && typeof ctx.json === "function") {
+          try {
+            const body = await ctx.clone().json();
+            if (body?.error === "plan_limit_reached" && body?.limit) {
+              return { success: false, error: "plan_limit_reached", limit: body.limit };
+            }
+            if (body?.error) return { success: false, error: String(body.error) };
+          } catch { /* ignore */ }
+        }
         console.error("Edge function error:", error);
         throw new Error(error.message || 'Failed to generate trip plan');
       }
 
       const response = data as TripPlanResponse;
-
-      // Enrichment now happens automatically inside the edge function
-
       return response;
     } catch (error) {
       console.error("Error generating trip plan:", error);

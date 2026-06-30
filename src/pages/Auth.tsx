@@ -252,6 +252,29 @@ const Auth = () => {
               </div>
             )}
 
+            {isSignUp && (
+              <label className="flex items-start gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5"
+                  required
+                />
+                <span>
+                  {isRu ? "Я принимаю " : isEs ? "Acepto los " : "I accept the "}
+                  <a href="/legal/terms" target="_blank" rel="noreferrer" className="text-primary underline">
+                    {isRu ? "Условия" : isEs ? "Términos" : "Terms"}
+                  </a>
+                  {" "}{isRu ? "и" : isEs ? "y la" : "and"}{" "}
+                  <a href="/legal/privacy" target="_blank" rel="noreferrer" className="text-primary underline">
+                    {isRu ? "Политику конфиденциальности" : isEs ? "Política de privacidad" : "Privacy Policy"}
+                  </a>
+                  .
+                </span>
+              </label>
+            )}
+
             {authError && (
               <p className="text-sm text-destructive" role="alert">
                 {authError}

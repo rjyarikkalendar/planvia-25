@@ -530,6 +530,40 @@ const AiPlanner = () => {
           )}
         </AnimatePresence>
       </main>
+
+      {/* Plan limit modal */}
+      {limitModal.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setLimitModal({ ...limitModal, open: false })}>
+          <div className="bg-card rounded-2xl border border-border shadow-xl max-w-md w-full p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-xl font-bold text-foreground">
+              {isRu ? "Лимит планов исчерпан" : isEs ? "Límite de planes alcanzado" : "Plan limit reached"}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {limitModal.tier === "anon"
+                ? (isRu ? "Без аккаунта можно создать только 1 план. Войдите, чтобы создать ещё до 5 бесплатно."
+                  : isEs ? "Sin cuenta puedes crear 1 plan. Inicia sesión para crear hasta 5 gratis."
+                  : "Without an account you can create 1 plan. Sign in to create up to 5 for free.")
+                : (isRu ? "Вы достигли лимита 5 бесплатных планов. Оформите подписку Planvia Plus — 10€ за 2 месяца — для безлимитного создания."
+                  : isEs ? "Has alcanzado el límite de 5 planes gratis. Suscríbete a Planvia Plus — 10€ por 2 meses — para crear sin límite."
+                  : "You've reached the 5 free plans limit. Subscribe to Planvia Plus — 10€ for 2 months — for unlimited plans.")}
+            </p>
+            <div className="flex gap-2 pt-2">
+              <Button variant="outline" className="flex-1" onClick={() => setLimitModal({ ...limitModal, open: false })}>
+                {isRu ? "Закрыть" : isEs ? "Cerrar" : "Close"}
+              </Button>
+              {limitModal.tier === "anon" ? (
+                <Button className="flex-1" onClick={() => navigate("/auth")}>
+                  {isRu ? "Войти" : isEs ? "Iniciar sesión" : "Sign in"}
+                </Button>
+              ) : (
+                <Button className="flex-1" onClick={() => navigate("/subscription")}>
+                  {isRu ? "Оформить подписку" : isEs ? "Suscribirse" : "Subscribe"}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -20,6 +20,10 @@ import { GenerationProgressProvider } from './contexts/GenerationProgressContext
 import { PlaceDetailProvider } from './contexts/PlaceDetailContext';
 import PlaceDetailPanel from './components/PlaceDetailPanel';
 import AdminGuard from './components/AdminGuard';
+import About from './pages/About';
+import Legal from './pages/Legal';
+import Subscription from './pages/Subscription';
+import CookieBanner from './components/CookieBanner';
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({
@@ -51,11 +55,16 @@ function App() {
             <Route path="/booking" element={<Booking />} />
             <Route path="/cashback" element={<Cashback />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/legal" element={<Legal />} />
+            <Route path="/legal/:section" element={<Legal />} />
+            <Route path="/subscription" element={<Subscription />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="/admin/sync" element={<AdminGuard><AdminSync /></AdminGuard>} />
             <Route path="/admin/plans" element={<AdminGuard><AdminPlans /></AdminGuard>} />
           </Routes>
           <PlaceDetailPanel />
+          <CookieBanner />
         </Router>
         <Toaster position="top-center" closeButton richColors />
         </PlaceDetailProvider>

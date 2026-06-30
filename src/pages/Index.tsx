@@ -38,6 +38,45 @@ const Index = () => {
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
   usePlanViewTracker(tripId || null);
   const { t, language } = useLanguage();
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [isAdminUser, setIsAdminUser] = useState(false);
+  const [cloning, setCloning] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setCurrentUserId(user?.id ?? null);
+      if (user) {
+        const { data: roles } = await (supabase as any)
+          .from("user_roles").select("role").eq("user_id", user.id);
+        setIsAdminUser((roles || []).some((r: any) => r.role === "admin"));
+      }
+    })();
+  }, []);
+
+  const isOwner = !!tripPlan?.user_id && tripPlan.user_id === currentUserId;
+  const canEdit = isOwner || isAdminUser || tripPlan?.access === "TEMPORARY";
+
+  const handleClonePlan = async () => {
+    if (!currentUserId) { navigate("/auth"); return; }
+    if (!tripId) return;
+    setCloning(true);
+    try {
+      const { data, error } = await supabase.functions.invoke(`plans-clone/${tripId}`, { method: "POST" });
+      if (error) throw error;
+      if (data?.success && data?.tripPlanId) {
+        toast.success(language === "ru" ? "План добавлен к вашим" : language === "es" ? "Plan añadido a los tuyos" : "Plan added to yours");
+        navigate(`/plan/${data.tripPlanId}`);
+      } else {
+        throw new Error(data?.error || "clone_failed");
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Error");
+    } finally {
+      setCloning(false);
+    }
+  };
+
 
   // Always start at the top (first day) when navigating to a plan.
   // Disable browser scroll restoration that may jump to mid-page.
@@ -470,6 +509,29 @@ const Index = () => {
             </div>
           </div>
         )}
+
+        {/* Public/read-only banner with "Add to my plans" */}
+        {tripPlan && !canEdit && tripPlan.access === "ALL" && (
+          <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex-1">
+              <p className="font-medium text-foreground">
+                {language === "ru" ? "Общедоступный план — только просмотр"
+                  : language === "es" ? "Plan público — solo lectura"
+                  : "Public plan — read-only"}
+              </p>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {language === "ru" ? "Чтобы редактировать этот план, добавьте его в свои."
+                  : language === "es" ? "Para editar este plan, añádelo a los tuyos."
+                  : "To edit this plan, add it to your own plans."}
+              </p>
+            </div>
+            <Button onClick={handleClonePlan} disabled={cloning}>
+              {cloning ? (language === "ru" ? "Добавляем..." : language === "es" ? "Añadiendo..." : "Adding...")
+                : (language === "ru" ? "Добавить к себе" : language === "es" ? "Añadir a los míos" : "Add to my plans")}
+            </Button>
+          </div>
+        )}
+
         {isLoading ? (
           Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="space-y-3">

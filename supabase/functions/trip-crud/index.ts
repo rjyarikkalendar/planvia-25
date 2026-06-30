@@ -92,12 +92,70 @@ serve(async (req) => {
       throw new Error('Отсутствуют переменные окружения для Supabase');
     }
 
-    // Создаем клиент Supabase
+    // Создаем клиент Supabase (service role)
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Identify caller from JWT (optional for read ops)
+    let callerId: string | null = null;
+    let callerIsAdmin = false;
+    const authHeader = req.headers.get("Authorization") || "";
+    const jwt = authHeader.replace(/^Bearer\s+/i, "");
+    if (jwt) {
+      try {
+        const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+          global: { headers: { Authorization: `Bearer ${jwt}` } },
+        });
+        const { data: u } = await userClient.auth.getUser();
+        callerId = u?.user?.id ?? null;
+        if (callerId) {
+          const { data: roles } = await supabase
+            .from("user_roles").select("role").eq("user_id", callerId);
+          callerIsAdmin = (roles || []).some((r: any) => r.role === "admin");
+        }
+      } catch { /* ignore */ }
+    }
+
+    // Helper: check edit permission on a trip plan
+    const assertCanEdit = async (tripPlanId: string): Promise<{ ok: boolean; status?: number; reason?: string }> => {
+      const { data: plan } = await supabase
+        .from("trip_plans").select("user_id, access").eq("id", tripPlanId).single();
+      if (!plan) return { ok: false, status: 404, reason: "plan_not_found" };
+      // Public plans → admin only
+      if (plan.access === "ALL") {
+        if (callerIsAdmin) return { ok: true };
+        return { ok: false, status: 403, reason: "public_plan_admin_only" };
+      }
+      // Temporary plans → anyone (tied to fingerprint flow)
+      if (plan.access === "TEMPORARY") return { ok: true };
+      // Personal plans → owner or admin
+      if (callerIsAdmin) return { ok: true };
+      if (!callerId) return { ok: false, status: 401, reason: "unauthorized" };
+      if (plan.user_id !== callerId) return { ok: false, status: 403, reason: "forbidden" };
+      return { ok: true };
+    };
 
     // Парсим тело запроса
     const reqData: RequestBody = await req.json();
     console.log("Полученные данные:", reqData);
+
+    // Pre-check: editing actions must pass permission gate
+    const MUTATING_PLAN_ACTIONS = new Set(["updateTripPlan", "deleteTripPlan", "addPlaceToTrip"]);
+    if (MUTATING_PLAN_ACTIONS.has((reqData as any).action)) {
+      const planId = (reqData as any).tripPlanId;
+      if (!planId) return new Response(JSON.stringify({ success: false, error: "missing_tripPlanId" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const chk = await assertCanEdit(planId);
+      if (!chk.ok) return new Response(JSON.stringify({ success: false, error: chk.reason }), { status: chk.status || 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    if ((reqData as any).action === "updateTripPlace" || (reqData as any).action === "deleteTripPlace") {
+      const tpid = (reqData as any).tripPlaceId;
+      if (tpid) {
+        const { data: row } = await supabase.from("trip_plan_places").select("trip_plan_id").eq("id", tpid).single();
+        if (row?.trip_plan_id) {
+          const chk = await assertCanEdit(row.trip_plan_id);
+          if (!chk.ok) return new Response(JSON.stringify({ success: false, error: chk.reason }), { status: chk.status || 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+      }
+    }
 
     // Обработка различных типов действий
     switch (reqData.action) {

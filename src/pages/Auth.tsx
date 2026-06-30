@@ -50,8 +50,11 @@ const Auth = () => {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isRu = language === "ru";
+  const isEs = language === "es";
 
   // Check if user is already logged in and redirect
   useEffect(() => {
@@ -123,6 +126,11 @@ const Auth = () => {
         }
         if (normalizedPhone && !/^[+\d][\d\s().-]{5,24}$/.test(normalizedPhone)) {
           toast.error(t("auth.invalidPhone"));
+          setIsLoading(false);
+          return;
+        }
+        if (!acceptedTerms) {
+          toast.error(isRu ? "Подтвердите согласие с условиями" : isEs ? "Acepta los términos para continuar" : "Please accept the Terms to continue");
           setIsLoading(false);
           return;
         }
@@ -242,6 +250,29 @@ const Auth = () => {
                   autoComplete="new-password"
                 />
               </div>
+            )}
+
+            {isSignUp && (
+              <label className="flex items-start gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5"
+                  required
+                />
+                <span>
+                  {isRu ? "Я принимаю " : isEs ? "Acepto los " : "I accept the "}
+                  <a href="/legal/terms" target="_blank" rel="noreferrer" className="text-primary underline">
+                    {isRu ? "Условия" : isEs ? "Términos" : "Terms"}
+                  </a>
+                  {" "}{isRu ? "и" : isEs ? "y la" : "and"}{" "}
+                  <a href="/legal/privacy" target="_blank" rel="noreferrer" className="text-primary underline">
+                    {isRu ? "Политику конфиденциальности" : isEs ? "Política de privacidad" : "Privacy Policy"}
+                  </a>
+                  .
+                </span>
+              </label>
             )}
 
             {authError && (

@@ -129,6 +129,11 @@ const Auth = () => {
           setIsLoading(false);
           return;
         }
+        if (!acceptedTerms) {
+          toast.error(isRu ? "Подтвердите согласие с условиями" : isEs ? "Acepta los términos para continuar" : "Please accept the Terms to continue");
+          setIsLoading(false);
+          return;
+        }
 
         const { data, error } = await supabase.functions.invoke('register-user', {
           body: { email, password, fullName: normalizedName, phone: normalizedPhone || null },

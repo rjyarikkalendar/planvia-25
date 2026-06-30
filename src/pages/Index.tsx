@@ -509,6 +509,29 @@ const Index = () => {
             </div>
           </div>
         )}
+
+        {/* Public/read-only banner with "Add to my plans" */}
+        {tripPlan && !canEdit && tripPlan.access === "ALL" && (
+          <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex-1">
+              <p className="font-medium text-foreground">
+                {language === "ru" ? "Общедоступный план — только просмотр"
+                  : language === "es" ? "Plan público — solo lectura"
+                  : "Public plan — read-only"}
+              </p>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {language === "ru" ? "Чтобы редактировать этот план, добавьте его в свои."
+                  : language === "es" ? "Para editar este plan, añádelo a los tuyos."
+                  : "To edit this plan, add it to your own plans."}
+              </p>
+            </div>
+            <Button onClick={handleClonePlan} disabled={cloning}>
+              {cloning ? (language === "ru" ? "Добавляем..." : language === "es" ? "Añadiendo..." : "Adding...")
+                : (language === "ru" ? "Добавить к себе" : language === "es" ? "Añadir a los míos" : "Add to my plans")}
+            </Button>
+          </div>
+        )}
+
         {isLoading ? (
           Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="space-y-3">

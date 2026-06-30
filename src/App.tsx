@@ -20,6 +20,10 @@ import { GenerationProgressProvider } from './contexts/GenerationProgressContext
 import { PlaceDetailProvider } from './contexts/PlaceDetailContext';
 import PlaceDetailPanel from './components/PlaceDetailPanel';
 import AdminGuard from './components/AdminGuard';
+import About from './pages/About';
+import Legal from './pages/Legal';
+import Subscription from './pages/Subscription';
+import CookieBanner from './components/CookieBanner';
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({

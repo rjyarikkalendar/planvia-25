@@ -72,9 +72,41 @@ serve(async (req) => {
   beginGoogleMetrics();
 
   try {
-    const { filters, aiModel = "openai", language = "en", userId, location, locationType, locationRadiusKm, existingPlaceNames = [], cacheSeed = 0 } = await req.json();
+    const { filters, aiModel = "openai", language = "en", userId, location, locationType, locationRadiusKm, existingPlaceNames = [], cacheSeed = 0, fingerprint = null } = await req.json();
     console.log("[timing] request received");
     console.log("Received trip filters:", filters, "model:", aiModel, "language:", language, "userId:", userId, "location:", location, "locationType:", locationType, "radiusKm:", locationRadiusKm, "existingPlaceNames:", existingPlaceNames?.length, "cacheSeed:", cacheSeed);
+
+    // ── Plan creation limit check ──────────────────────────────
+    {
+      const ipRaw = (req.headers.get("x-forwarded-for") || "").split(",")[0]?.trim() || "";
+      const salt = Deno.env.get("ADMIN_TASK_TOKEN") || "planvia";
+      let ipHash: string | null = null;
+      if (ipRaw) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + ipRaw));
+        ipHash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+      const fpHash = typeof fingerprint === "string" && fingerprint ? fingerprint.slice(0, 128) : null;
+      const limitClient = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+      const { data: limitCheck, error: limitErr } = await limitClient.rpc("can_create_plan", {
+        _user_id: userId || null,
+        _ip_hash: ipHash,
+        _fingerprint: fpHash,
+      });
+      if (limitErr) {
+        console.warn("[limit] can_create_plan rpc error:", limitErr.message);
+      } else if (limitCheck && (limitCheck as any).allowed === false) {
+        console.log("[limit] denied:", limitCheck);
+        return new Response(JSON.stringify({
+          success: false,
+          error: "plan_limit_reached",
+          limit: limitCheck,
+        }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      } else {
+        console.log("[limit] allowed:", limitCheck);
+      }
+      // stash for logging after save
+      (globalThis as any).__planCreateCtx = { ipHash, fpHash };
+    }
 
     const totalDays = getDurationInDays(filters?.duration?.[0] || "week");
 

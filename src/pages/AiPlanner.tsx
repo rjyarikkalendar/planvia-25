@@ -158,7 +158,11 @@ const AiPlanner = () => {
       } else {
         // Stop polling __pending__ on failure
         stopTracking();
-        toast.error(response.error || (isRu ? "Ошибка генерации" : isEs ? "Error al generar" : "Error generating plan"));
+        if (response.error === "plan_limit_reached" && response.limit) {
+          setLimitModal({ open: true, tier: response.limit.tier, reason: response.limit.reason });
+        } else {
+          toast.error(response.error || (isRu ? "Ошибка генерации" : isEs ? "Error al generar" : "Error generating plan"));
+        }
       }
     } catch {
       stopTracking();

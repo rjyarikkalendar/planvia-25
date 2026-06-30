@@ -25,6 +25,7 @@ export interface TripPlanResponse {
   error?: string;
   tripPlanId?: string;
   placeIds?: string[];
+  limit?: { allowed: boolean; reason?: string; used: number; limit: number; tier: string };
 }
 
 export interface TripPlanPlace {

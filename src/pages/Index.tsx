@@ -532,6 +532,24 @@ const Index = () => {
           </div>
         )}
 
+        {/* Editor (admin/owner-of-rights) viewing a public plan they don't own: offer personal copy */}
+        {tripPlan && canEdit && !isOwner && currentUserId && tripPlan.access === "ALL" && (
+          <div className="bg-muted/40 border border-border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex-1">
+              <p className="text-sm text-foreground">
+                {language === "ru" ? "Вы редактируете общедоступный план. Изменения увидят все."
+                  : language === "es" ? "Estás editando un plan público. Los cambios serán visibles para todos."
+                  : "You are editing a public plan. Changes will be visible to everyone."}
+              </p>
+            </div>
+            <Button variant="outline" onClick={handleClonePlan} disabled={cloning}>
+              {cloning ? (language === "ru" ? "Создаём копию..." : language === "es" ? "Creando copia..." : "Creating copy...")
+                : (language === "ru" ? "Сделать личную копию" : language === "es" ? "Crear copia personal" : "Add a personal copy")}
+            </Button>
+          </div>
+        )}
+
+
         {isLoading ? (
           Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="space-y-3">

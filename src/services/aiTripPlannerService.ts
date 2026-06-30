@@ -1,5 +1,6 @@
 
 import { supabase } from "@/integrations/supabase/client";
+import { getBrowserFingerprint } from "@/lib/fingerprint";
 
 export type LocationType = 'continent' | 'country' | 'region' | 'city';
 

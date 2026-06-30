@@ -296,6 +296,37 @@ const Profile = () => {
           )}
         </div>
 
+        {/* Quick links: Subscription, Support, About, Legal */}
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Link to="/subscription" className="flex items-center justify-between p-4 bg-card rounded-xl border border-border hover:shadow-sm transition">
+            <span className="flex items-center gap-3 text-foreground"><Sparkles className="h-5 w-5 text-primary" />
+              {isRu ? "Подписка" : isEs ? "Suscripción" : "Subscription"}
+            </span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </Link>
+          <a
+            href="mailto:support@yourplanvia.com?subject=Planvia%20Support"
+            className="flex items-center justify-between p-4 bg-card rounded-xl border border-border hover:shadow-sm transition"
+          >
+            <span className="flex items-center gap-3 text-foreground"><LifeBuoy className="h-5 w-5 text-primary" />
+              {isRu ? "Поддержка" : isEs ? "Soporte" : "Support"}
+            </span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </a>
+          <Link to="/about" className="flex items-center justify-between p-4 bg-card rounded-xl border border-border hover:shadow-sm transition">
+            <span className="flex items-center gap-3 text-foreground"><Info className="h-5 w-5 text-primary" />
+              {isRu ? "О нас" : isEs ? "Sobre nosotros" : "About us"}
+            </span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </Link>
+          <Link to="/legal/terms" className="flex items-center justify-between p-4 bg-card rounded-xl border border-border hover:shadow-sm transition">
+            <span className="flex items-center gap-3 text-foreground"><FileText className="h-5 w-5 text-primary" />
+              {isRu ? "Документы" : isEs ? "Legal" : "Legal"}
+            </span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </Link>
+        </div>
+
         {/* Delete account */}
         <div className="mt-12 pt-6 border-t border-border flex justify-center">
           <AlertDialog>

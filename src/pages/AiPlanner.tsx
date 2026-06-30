@@ -85,6 +85,7 @@ const AiPlanner = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [aiResponse, setAiResponse] = useState<any>(null);
   const [selectedLocation, setSelectedLocation] = useState<DestinationLocation | undefined>();
+  const [limitModal, setLimitModal] = useState<{ open: boolean; tier: string; reason?: string }>({ open: false, tier: "anon" });
 
   const isRu = language === "ru";
   const isEs = language === "es";

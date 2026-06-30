@@ -38,6 +38,45 @@ const Index = () => {
   const { data: tripPlan, isLoading, error, refetch } = useTripPlan(currentTripId);
   usePlanViewTracker(tripId || null);
   const { t, language } = useLanguage();
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [isAdminUser, setIsAdminUser] = useState(false);
+  const [cloning, setCloning] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setCurrentUserId(user?.id ?? null);
+      if (user) {
+        const { data: roles } = await (supabase as any)
+          .from("user_roles").select("role").eq("user_id", user.id);
+        setIsAdminUser((roles || []).some((r: any) => r.role === "admin"));
+      }
+    })();
+  }, []);
+
+  const isOwner = !!tripPlan?.user_id && tripPlan.user_id === currentUserId;
+  const canEdit = isOwner || isAdminUser || tripPlan?.access === "TEMPORARY";
+
+  const handleClonePlan = async () => {
+    if (!currentUserId) { navigate("/auth"); return; }
+    if (!tripId) return;
+    setCloning(true);
+    try {
+      const { data, error } = await supabase.functions.invoke(`plans-clone/${tripId}`, { method: "POST" });
+      if (error) throw error;
+      if (data?.success && data?.tripPlanId) {
+        toast.success(language === "ru" ? "План добавлен к вашим" : language === "es" ? "Plan añadido a los tuyos" : "Plan added to yours");
+        navigate(`/plan/${data.tripPlanId}`);
+      } else {
+        throw new Error(data?.error || "clone_failed");
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Error");
+    } finally {
+      setCloning(false);
+    }
+  };
+
 
   // Always start at the top (first day) when navigating to a plan.
   // Disable browser scroll restoration that may jump to mid-page.

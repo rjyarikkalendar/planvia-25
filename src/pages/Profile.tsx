@@ -7,7 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { MapPin, AlertTriangle, LogOut, User, ShieldCheck, ShieldAlert, Trash2 } from "lucide-react";
+import { MapPin, AlertTriangle, LogOut, User, ShieldCheck, ShieldAlert, Trash2, LifeBuoy, Info, FileText, Sparkles, ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   AlertDialog,

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
+import { hasSerpApi, serpGeocode } from "../_shared/serpApi.ts";
 
 const GOOGLE_PLACES_API_KEY = (Deno.env.get("GOOGLE_API_KEY") ?? Deno.env.get("GOOGLE_PLACES_API_KEY"));
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -108,12 +109,24 @@ serve(async (req) => {
 });
 
 async function geocodePlace(placeName: string): Promise<{ lat: number; lng: number } | null> {
+  // Try SerpAPI first (cheaper); fall back to Google Geocoding
+  if (hasSerpApi()) {
+    try {
+      const c = await serpGeocode(placeName);
+      if (c) {
+        console.log(`[geocode] SerpAPI hit "${placeName}" ${c.lat},${c.lng}`);
+        return c;
+      }
+    } catch (e) {
+      console.warn(`[geocode] SerpAPI failed for "${placeName}":`, String(e));
+    }
+  }
   try {
     const query = encodeURIComponent(placeName);
     const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${query}&key=${GOOGLE_PLACES_API_KEY}`;
     const res = await fetch(url);
     const data = await res.json();
-    console.log(`[geocode] "${placeName}" status=${data.status} err=${data.error_message || ''}`);
+    console.log(`[geocode] google "${placeName}" status=${data.status} err=${data.error_message || ''}`);
     if (data.status === "OK" && data.results?.[0]) {
       const loc = data.results[0].geometry.location;
       return { lat: loc.lat, lng: loc.lng };

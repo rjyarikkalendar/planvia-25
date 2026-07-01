@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.192.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
+import { hasSerpApi, serpSearchPlace, serpPlaceDetails, serpPlacePhotos, type SerpPlace } from "../_shared/serpApi.ts";
 
 const GOOGLE_PLACES_API_KEY = (Deno.env.get("GOOGLE_API_KEY") ?? Deno.env.get("GOOGLE_PLACES_API_KEY"));
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -10,6 +11,9 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// Cache SerpPlace between search and details within a single request
+const serpCache = new Map<string, SerpPlace>();
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -130,9 +134,20 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       let googlePlaceId = place.google_place_id;
 
-      // Helper: search Google Places by query
+      // Helper: search for a place (SerpAPI first, Google fallback)
       const searchGoogleByQuery = async (query: string): Promise<string | null> => {
-        console.log(`[enrich-places] Searching Google Places for: "${query}"`);
+        console.log(`[enrich-places] Searching for: "${query}"`);
+        if (hasSerpApi()) {
+          try {
+            const p = await serpSearchPlace(query);
+            if (p?.place_id) {
+              serpCache.set(p.place_id, p);
+              return p.place_id;
+            }
+          } catch (e) {
+            console.warn(`[enrich-places] SerpAPI search failed, falling back to Google:`, String(e));
+          }
+        }
         const findPlaceUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
         const searchRes = await fetch(findPlaceUrl);
         const searchData = await searchRes.json();
@@ -209,12 +224,43 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         console.warn(`[enrich-places] cache lookup failed:`, String(err));
       }
 
+      // Try SerpAPI first if enabled (cheaper) — synthesize a Google-shaped result
+      if (!detailsData && hasSerpApi()) {
+        try {
+          const cachedSerp = serpCache.get(googlePlaceIdFinal);
+          const p = cachedSerp || await serpPlaceDetails(googlePlaceIdFinal);
+          if (p) {
+            const galleryUrls = p.data_id ? await serpPlacePhotos(p.data_id, 8) : [];
+            const photosSynthetic: any[] = galleryUrls.map((u) => ({ _url: u }));
+            if (photosSynthetic.length === 0 && p.thumbnail) photosSynthetic.push({ _url: p.thumbnail });
+            detailsData = {
+              status: "OK",
+              result: {
+                name: p.name,
+                formatted_address: p.address,
+                formatted_phone_number: p.phone,
+                website: p.website,
+                rating: p.rating,
+                geometry: p.latitude != null && p.longitude != null
+                  ? { location: { lat: p.latitude, lng: p.longitude } }
+                  : undefined,
+                types: p.types || [],
+                editorial_summary: p.description ? { overview: p.description } : undefined,
+                photos: photosSynthetic,
+              },
+            };
+            console.log(`[enrich-places] ✅ SerpAPI details for "${place.name}" (${photosSynthetic.length} photos)`);
+          }
+        } catch (e) {
+          console.warn(`[enrich-places] SerpAPI details failed, falling back to Google:`, String(e));
+        }
+      }
+
       if (!detailsData) {
         let detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceIdFinal}&fields=${detailsFields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
         const detailsRes = await fetch(detailsUrl);
         detailsData = await detailsRes.json();
 
-        // If details failed (NOT_FOUND, INVALID_REQUEST etc.), re-search by name
         if (detailsData.status !== "OK" || !detailsData.result) {
           console.warn(`[enrich-places] Details failed for ${googlePlaceIdFinal}: ${detailsData.status}. Re-searching by name...`);
           const newGooglePlaceId = await searchGooglePlaceId();
@@ -236,8 +282,6 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       const gPlace = detailsData.result;
 
-      // English-only details. RU/ES translations are produced later by translate-plan via Lovable AI.
-      // Saves 2 Place Details calls per place — biggest single cost driver.
       const multilingual: any = place.multilingual || {};
       multilingual.en = {
         name: gPlace.name || place.name,
@@ -245,13 +289,13 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         description: gPlace.editorial_summary?.overview || multilingual.en?.description || "",
       };
 
-      // Download and save photos to storage (Stage 3.1: fewer photos for food places).
-      // Stage 3.2: if existing photo_references match Google's fresh ones, reuse stored URLs.
+      // Photos: support both Google (photo_reference) and SerpAPI (direct _url).
       const { maxPhotosForTypes, photosUnchanged } = await import("../_shared/photoLimits.ts");
       const photoLimit = maxPhotosForTypes(gPlace.types);
       const freshPhotos = (gPlace.photos || []).slice(0, photoLimit);
-      const freshRefs = freshPhotos.map((p: any) => p?.photo_reference).filter(Boolean);
-      const storedRefs = (place?.place_details?.photos || []).slice(0, photoLimit).map((p: any) => p?.photo_reference).filter(Boolean);
+      const refOrUrl = (p: any) => p?.photo_reference || p?._url;
+      const freshRefs = freshPhotos.map(refOrUrl).filter(Boolean);
+      const storedRefs = (place?.place_details?.photos || []).slice(0, photoLimit).map(refOrUrl).filter(Boolean);
       const existingUrls: string[] = Array.isArray(place?.photos) ? place.photos : [];
       let photoUrls: string[];
       if (photosUnchanged(storedRefs, freshRefs) && existingUrls.length >= freshRefs.length) {
@@ -338,21 +382,37 @@ async function enrichTripPlanPhotos(supabase: any, tripPlanId: string, placeIds:
 
     console.log(`[enrich-places] Searching city photo for: "${cityQuery}"`);
 
-    // Search Google Places for the city
-    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(cityQuery)}&inputtype=textquery&fields=place_id,photos&key=${GOOGLE_PLACES_API_KEY}`;
-    const findRes = await fetch(findUrl);
-    const findData = await findRes.json();
-
     let photos: any[] = [];
 
-    if (findData.candidates?.[0]?.place_id) {
-      const cityPlaceId = findData.candidates[0].place_id;
-      // Get city details with photos
-      const detUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${cityPlaceId}&fields=photos&key=${GOOGLE_PLACES_API_KEY}`;
-      const detRes = await fetch(detUrl);
-      const detData = await detRes.json();
-      photos = detData.result?.photos?.slice(0, 3) || [];
+    // Try SerpAPI first
+    if (hasSerpApi()) {
+      try {
+        const p = await serpSearchPlace(cityQuery);
+        if (p?.data_id) {
+          const urls = await serpPlacePhotos(p.data_id, 3);
+          photos = urls.map((u) => ({ _url: u }));
+        } else if (p?.thumbnail) {
+          photos = [{ _url: p.thumbnail }];
+        }
+      } catch (e) {
+        console.warn(`[enrich-places] SerpAPI city photos failed:`, String(e));
+      }
     }
+
+    if (photos.length === 0) {
+      const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(cityQuery)}&inputtype=textquery&fields=place_id,photos&key=${GOOGLE_PLACES_API_KEY}`;
+      const findRes = await fetch(findUrl);
+      const findData = await findRes.json();
+
+      if (findData.candidates?.[0]?.place_id) {
+        const cityPlaceId = findData.candidates[0].place_id;
+        const detUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${cityPlaceId}&fields=photos&key=${GOOGLE_PLACES_API_KEY}`;
+        const detRes = await fetch(detUrl);
+        const detData = await detRes.json();
+        photos = detData.result?.photos?.slice(0, 3) || [];
+      }
+    }
+
 
     if (photos.length === 0) {
       console.warn("[enrich-places] No city photos found for trip plan cover");
@@ -390,11 +450,17 @@ async function downloadPhotosToStorage(
 
   for (let i = 0; i < googlePhotos.length; i++) {
     try {
-      const photoRef = googlePhotos[i].photo_reference;
-      if (!photoRef) continue;
+      const p = googlePhotos[i] || {};
+      const directUrl: string | undefined = p._url;
+      const photoRef: string | undefined = p.photo_reference;
+      if (!directUrl && !photoRef) continue;
 
-      const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photoRef}&key=${GOOGLE_PLACES_API_KEY}`;
-      const photoRes = await fetch(photoUrl);
+      const photoUrl = directUrl
+        || `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photoRef}&key=${GOOGLE_PLACES_API_KEY}`;
+      const photoRes = await fetch(photoUrl, {
+        headers: directUrl ? { "User-Agent": "PlanVia TravelBot/1.0" } : undefined,
+        redirect: "follow",
+      });
       if (!photoRes.ok) continue;
 
       const contentType = photoRes.headers.get("content-type") || "image/jpeg";

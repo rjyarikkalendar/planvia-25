@@ -15,6 +15,7 @@ import Booking from './pages/Booking';
 import Cashback from './pages/Cashback';
 import Profile from './pages/Profile';
 import Unsubscribe from './pages/Unsubscribe';
+import PaymentResult from './pages/PaymentResult';
 import { LanguageProvider } from './i18n';
 import { GenerationProgressProvider } from './contexts/GenerationProgressContext';
 import { PlaceDetailProvider } from './contexts/PlaceDetailContext';
@@ -60,6 +61,9 @@ function App() {
             <Route path="/legal/:section" element={<Legal />} />
             <Route path="/subscription" element={<Subscription />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
+            <Route path="/payment/success" element={<PaymentResult variant="success" />} />
+            <Route path="/payment/failure" element={<PaymentResult variant="failure" />} />
+            <Route path="/payment/abandoned" element={<PaymentResult variant="abandoned" />} />
             <Route path="/admin/sync" element={<AdminGuard><AdminSync /></AdminGuard>} />
             <Route path="/admin/plans" element={<AdminGuard><AdminPlans /></AdminGuard>} />
           </Routes>

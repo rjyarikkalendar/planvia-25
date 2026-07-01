@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.192.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
+import { hasSerpApi, serpSearchPlace, serpPlaceDetails, serpPlacePhotos, type SerpPlace } from "../_shared/serpApi.ts";
 
 const GOOGLE_PLACES_API_KEY = (Deno.env.get("GOOGLE_API_KEY") ?? Deno.env.get("GOOGLE_PLACES_API_KEY"));
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -10,6 +11,9 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// Cache SerpPlace between search and details within a single request
+const serpCache = new Map<string, SerpPlace>();
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -130,9 +134,20 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
 
       let googlePlaceId = place.google_place_id;
 
-      // Helper: search Google Places by query
+      // Helper: search for a place (SerpAPI first, Google fallback)
       const searchGoogleByQuery = async (query: string): Promise<string | null> => {
-        console.log(`[enrich-places] Searching Google Places for: "${query}"`);
+        console.log(`[enrich-places] Searching for: "${query}"`);
+        if (hasSerpApi()) {
+          try {
+            const p = await serpSearchPlace(query);
+            if (p?.place_id) {
+              serpCache.set(p.place_id, p);
+              return p.place_id;
+            }
+          } catch (e) {
+            console.warn(`[enrich-places] SerpAPI search failed, falling back to Google:`, String(e));
+          }
+        }
         const findPlaceUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
         const searchRes = await fetch(findPlaceUrl);
         const searchData = await searchRes.json();

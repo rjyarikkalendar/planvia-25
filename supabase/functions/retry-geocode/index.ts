@@ -113,6 +113,9 @@ async function geocodePlace(placeName: string): Promise<{ lat: number; lng: numb
     const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${query}&key=${GOOGLE_PLACES_API_KEY}`;
     const res = await fetch(url);
     const data = await res.json();
+    if (data.status !== "OK") {
+      console.log(`[geocode debug] "${placeName}" -> status=${data.status} err=${data.error_message || ""}`);
+    }
     if (data.status === "OK" && data.results?.[0]) {
       const loc = data.results[0].geometry.location;
       return { lat: loc.lat, lng: loc.lng };

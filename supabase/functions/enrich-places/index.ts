@@ -434,11 +434,17 @@ async function downloadPhotosToStorage(
 
   for (let i = 0; i < googlePhotos.length; i++) {
     try {
-      const photoRef = googlePhotos[i].photo_reference;
-      if (!photoRef) continue;
+      const p = googlePhotos[i] || {};
+      const directUrl: string | undefined = p._url;
+      const photoRef: string | undefined = p.photo_reference;
+      if (!directUrl && !photoRef) continue;
 
-      const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photoRef}&key=${GOOGLE_PLACES_API_KEY}`;
-      const photoRes = await fetch(photoUrl);
+      const photoUrl = directUrl
+        || `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photoRef}&key=${GOOGLE_PLACES_API_KEY}`;
+      const photoRes = await fetch(photoUrl, {
+        headers: directUrl ? { "User-Agent": "PlanVia TravelBot/1.0" } : undefined,
+        redirect: "follow",
+      });
       if (!photoRes.ok) continue;
 
       const contentType = photoRes.headers.get("content-type") || "image/jpeg";

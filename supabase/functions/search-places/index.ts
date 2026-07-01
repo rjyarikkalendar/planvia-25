@@ -203,9 +203,9 @@ async function processPlaceById(placeId: string, supabase: any, index: number, l
     console.log(`[${index}] Шаг 5: Обновление места в базе данных`);
     
     const placeDataToUpdate = {
-      google_place_id: place.place_id,
-      name: multilingual.ru?.name || place.name,
-      address: multilingual.ru?.address || '',
+      google_place_id: placeIdGoogle,
+      name: multilingual.ru?.name || multilingual.en?.name || placeData.name,
+      address: multilingual.ru?.address || multilingual.en?.address || '',
       latitude: latitude,
       longitude: longitude,
       rating: mainPlaceDetails.rating,

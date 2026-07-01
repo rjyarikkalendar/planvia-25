@@ -6,7 +6,7 @@
 // - Match expected location (continent | country | region | city) against components
 // - Fail-open on transient errors (return true) to avoid false negatives
 
-const GOOGLE_PLACES_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
+const GOOGLE_PLACES_API_KEY = (Deno.env.get("GOOGLE_API_KEY") ?? Deno.env.get("GOOGLE_PLACES_API_KEY"));
 
 export type LocationType = "continent" | "country" | "region" | "city" | "unknown";
 

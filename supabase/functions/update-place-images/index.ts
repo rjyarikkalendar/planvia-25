@@ -15,7 +15,7 @@ serve(async (req) => {
 
   try {
     // Get environment variables
-    const GOOGLE_PLACES_API_KEY = Deno.env.get('GOOGLE_PLACES_API_KEY');
+    const GOOGLE_PLACES_API_KEY = (Deno.env.get('GOOGLE_API_KEY') ?? Deno.env.get('GOOGLE_PLACES_API_KEY'));
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 

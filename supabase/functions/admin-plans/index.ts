@@ -93,7 +93,7 @@ serve(async (req) => {
 });
 
 async function fixAllExternalImages(supabase: any, limit: number) {
-  const GOOGLE_PLACES_API_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
+  const GOOGLE_PLACES_API_KEY = (Deno.env.get("GOOGLE_API_KEY") ?? Deno.env.get("GOOGLE_PLACES_API_KEY"));
   if (!GOOGLE_PLACES_API_KEY) {
     return new Response(JSON.stringify({ error: "GOOGLE_PLACES_API_KEY not configured" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },

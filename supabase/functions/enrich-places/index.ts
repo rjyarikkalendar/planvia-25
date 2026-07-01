@@ -382,21 +382,37 @@ async function enrichTripPlanPhotos(supabase: any, tripPlanId: string, placeIds:
 
     console.log(`[enrich-places] Searching city photo for: "${cityQuery}"`);
 
-    // Search Google Places for the city
-    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(cityQuery)}&inputtype=textquery&fields=place_id,photos&key=${GOOGLE_PLACES_API_KEY}`;
-    const findRes = await fetch(findUrl);
-    const findData = await findRes.json();
-
     let photos: any[] = [];
 
-    if (findData.candidates?.[0]?.place_id) {
-      const cityPlaceId = findData.candidates[0].place_id;
-      // Get city details with photos
-      const detUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${cityPlaceId}&fields=photos&key=${GOOGLE_PLACES_API_KEY}`;
-      const detRes = await fetch(detUrl);
-      const detData = await detRes.json();
-      photos = detData.result?.photos?.slice(0, 3) || [];
+    // Try SerpAPI first
+    if (hasSerpApi()) {
+      try {
+        const p = await serpSearchPlace(cityQuery);
+        if (p?.data_id) {
+          const urls = await serpPlacePhotos(p.data_id, 3);
+          photos = urls.map((u) => ({ _url: u }));
+        } else if (p?.thumbnail) {
+          photos = [{ _url: p.thumbnail }];
+        }
+      } catch (e) {
+        console.warn(`[enrich-places] SerpAPI city photos failed:`, String(e));
+      }
     }
+
+    if (photos.length === 0) {
+      const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(cityQuery)}&inputtype=textquery&fields=place_id,photos&key=${GOOGLE_PLACES_API_KEY}`;
+      const findRes = await fetch(findUrl);
+      const findData = await findRes.json();
+
+      if (findData.candidates?.[0]?.place_id) {
+        const cityPlaceId = findData.candidates[0].place_id;
+        const detUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${cityPlaceId}&fields=photos&key=${GOOGLE_PLACES_API_KEY}`;
+        const detRes = await fetch(detUrl);
+        const detData = await detRes.json();
+        photos = detData.result?.photos?.slice(0, 3) || [];
+      }
+    }
+
 
     if (photos.length === 0) {
       console.warn("[enrich-places] No city photos found for trip plan cover");

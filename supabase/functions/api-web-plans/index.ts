@@ -606,7 +606,15 @@ serve(async (req)=>{
           }
         });
       }
+      const gateDel = await assertCanEdit(planId);
+      if (!gateDel.ok) {
+        return withCors(JSON.stringify({ error: gateDel.message }), {
+          status: gateDel.status,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
       const { error: delMapErr } = await supabase.from("trip_plan_places").delete().eq("trip_plan_id", planId);
+
       if (delMapErr) {
         return withCors(JSON.stringify({
           error: delMapErr.message

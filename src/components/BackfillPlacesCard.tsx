@@ -170,6 +170,14 @@ export const BackfillPlacesCard = () => {
                 ))}
               </div>
             )}
+            {response.serpapi_calls && (
+              <div className="flex gap-2 flex-wrap items-center">
+                <span className="text-xs text-muted-foreground">SerpAPI:</span>
+                {Object.entries(response.serpapi_calls).map(([k, v]) => (
+                  <Badge key={k} variant="secondary">{k}: {v}</Badge>
+                ))}
+              </div>
+            )}
 
             {ids.length > 0 && (
               <div>

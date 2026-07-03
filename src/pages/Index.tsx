@@ -595,10 +595,12 @@ const Index = () => {
                       dayNumber: day,
                       events: eventsByDay[day] || [],
                     }}
-                    onDeletePlace={handleDeletePlace}
-                    onDeleteDay={handleDeleteDayRequest}
-                    onAddPlaces={handleOpenAddPlaces}
+                    onDeletePlace={canEdit ? handleDeletePlace : undefined}
+                    onDeleteDay={canEdit ? handleDeleteDayRequest : undefined}
+                    onAddPlaces={canEdit ? handleOpenAddPlaces : undefined}
+                    canEdit={canEdit}
                   />
+
                 </motion.div>
               ))}
             </AnimatePresence>

@@ -22,6 +22,11 @@ interface Body {
 }
 
 async function isAdmin(req: Request): Promise<boolean> {
+  // Server-to-server: allow if x-admin-token header matches ADMIN_TASK_TOKEN secret.
+  const taskToken = Deno.env.get("ADMIN_TASK_TOKEN");
+  const provided = req.headers.get("x-admin-token");
+  if (taskToken && provided && provided === taskToken) return true;
+
   const auth = req.headers.get("Authorization") ?? "";
   const token = auth.replace(/^Bearer\s+/i, "");
   if (!token) return false;

@@ -184,7 +184,9 @@ serve(async (req) => {
         days_generated: daysGeneratedNow,
         cache_seed: Number(cacheSeed) || 0,
       },
+      typeof fingerprint === "string" ? fingerprint : null,
     );
+
     console.log(`[timing] save batch 1 to DB: ${dt(tSave)} (source=${cacheUsedDays > 0 ? "cache" : "ai"})`);
 
     const planId = savedTripPlan.tripPlanId;

@@ -13,6 +13,8 @@ import MainNav from "@/components/MainNav";
 import { WarmCachePlansButton } from "@/components/WarmCachePlansButton";
 import { LiveGenerationStatus } from "@/components/LiveGenerationStatus";
 import { LiveCitySyncStatus } from "@/components/LiveCitySyncStatus";
+import { BackfillPlacesCard } from "@/components/BackfillPlacesCard";
+
 
 interface PlaceRow {
   id: string;
@@ -437,7 +439,9 @@ const AdminPlans = () => {
       <div className="container mx-auto py-8 px-4 max-w-5xl space-y-4">
         <LiveGenerationStatus />
         <LiveCitySyncStatus />
+        <BackfillPlacesCard />
         <Card>
+
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Globe className="h-5 w-5" />

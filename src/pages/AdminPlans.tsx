@@ -441,6 +441,7 @@ const AdminPlans = () => {
         <LiveGenerationStatus />
         <LiveCitySyncStatus />
         <BackfillPlacesCard />
+        <AuditPlaceImagesCard />
         <Card>
 
           <CardHeader>

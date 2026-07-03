@@ -283,10 +283,12 @@ const Index = () => {
 
   // Handle drag end
   const handleDragEnd = useCallback(async (result: DropResult) => {
+    if (!canEdit) return;
     const { source, destination } = result;
     if (!destination) return;
     if (source.droppableId === destination.droppableId && source.index === destination.index) return;
     if (!tripPlan) return;
+
 
     const sourceDayNum = parseInt(source.droppableId.replace('day-', ''));
     const destDayNum = parseInt(destination.droppableId.replace('day-', ''));
@@ -593,17 +595,19 @@ const Index = () => {
                       dayNumber: day,
                       events: eventsByDay[day] || [],
                     }}
-                    onDeletePlace={handleDeletePlace}
-                    onDeleteDay={handleDeleteDayRequest}
-                    onAddPlaces={handleOpenAddPlaces}
+                    onDeletePlace={canEdit ? handleDeletePlace : undefined}
+                    onDeleteDay={canEdit ? handleDeleteDayRequest : undefined}
+                    onAddPlaces={canEdit ? handleOpenAddPlaces : undefined}
+                    canEdit={canEdit}
                   />
+
                 </motion.div>
               ))}
             </AnimatePresence>
           </DragDropContext>
         )}
 
-        {!isLoading && !error && (
+        {!isLoading && !error && canEdit && (
           <div className="space-y-3">
             <motion.button
               whileHover={{ scale: 1.02 }}

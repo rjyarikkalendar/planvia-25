@@ -257,19 +257,25 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
   // Reorder places - sends full day structure via PUT
   async reorderPlaces(tripPlanId: string, days: Array<{ day: number; places: Array<{ place_id: string; order: number }> }>): Promise<ApiResponse<any>> {
     try {
+      const anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA';
+      // Prefer the current user's session token so the server can authorize edits.
+      const { data: { session } } = await supabase.auth.getSession();
+      const bearer = session?.access_token || anonKey;
       const url = `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-web-plans?id=${tripPlanId}`;
       const response = await fetch(url, {
         method: 'PUT',
         headers: {
-          'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA',
+          'Authorization': `Bearer ${bearer}`,
+          'apikey': anonKey,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ days })
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        let msg = `HTTP ${response.status}`;
+        try { const j = await response.json(); if (j?.error) msg = j.error; } catch {}
+        return { success: false, error: msg };
       }
 
       const result = await response.json();
@@ -279,6 +285,7 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
       return { success: false, error: error.message || 'Failed to reorder places' };
     }
   }
+
 
   async delete(id: string): Promise<ApiResponse<null>> {
     try {

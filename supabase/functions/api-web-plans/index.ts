@@ -32,6 +32,40 @@ serve(async (req)=>{
       persistSession: false
     }
   });
+
+  // Resolve the caller (if any) and whether they may edit the given plan.
+  // Editing is allowed only for the plan owner, admins, or TEMPORARY plans
+  // (which are anonymous drafts intentionally editable without auth).
+  async function assertCanEdit(planId) {
+    const { data: plan, error } = await supabase
+      .from("trip_plans")
+      .select("id, user_id, access")
+      .eq("id", planId)
+      .maybeSingle();
+    if (error || !plan) {
+      return { ok: false, status: 404, message: "Plan not found" };
+    }
+    if (plan.access === "TEMPORARY") return { ok: true, plan };
+
+    const authHeader = req.headers.get("Authorization") || "";
+    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+    // Anon key is passed for all public calls; treat empty/anon as no user.
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+    if (!token || token === anonKey) {
+      return { ok: false, status: 403, message: "Read-only plan: sign in as the owner to edit" };
+    }
+    const { data: userData } = await supabase.auth.getUser(token);
+    const user = userData?.user;
+    if (!user) {
+      return { ok: false, status: 403, message: "Invalid session" };
+    }
+    if (plan.user_id && plan.user_id === user.id) return { ok: true, plan };
+    const { data: roles } = await supabase
+      .from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin");
+    if (roles && roles.length > 0) return { ok: true, plan };
+    return { ok: false, status: 403, message: "You don't have permission to edit this plan" };
+  }
+
   // ---------- utils ----------
   const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
   function isUUID(v) {
@@ -451,7 +485,15 @@ serve(async (req)=>{
           }
         });
       }
+      const gate = await assertCanEdit(planId);
+      if (!gate.ok) {
+        return withCors(JSON.stringify({ error: gate.message }), {
+          status: gate.status,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
       const body = await req.json();
+
       const update = {};
       if ("name" in body) update.name = body.name;
       if ("description" in body) update.description = body.description;
@@ -564,7 +606,15 @@ serve(async (req)=>{
           }
         });
       }
+      const gateDel = await assertCanEdit(planId);
+      if (!gateDel.ok) {
+        return withCors(JSON.stringify({ error: gateDel.message }), {
+          status: gateDel.status,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
       const { error: delMapErr } = await supabase.from("trip_plan_places").delete().eq("trip_plan_id", planId);
+
       if (delMapErr) {
         return withCors(JSON.stringify({
           error: delMapErr.message

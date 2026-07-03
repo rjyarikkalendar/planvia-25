@@ -15,9 +15,11 @@ interface DayProps {
   onDeletePlace?: (placeId: string, dayNumber: number) => void;
   onDeleteDay?: (dayNumber: number) => void;
   onAddPlaces?: (dayNumber: number) => void;
+  canEdit?: boolean;
 }
 
-const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces }: DayProps) => {
+const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces, canEdit = true }: DayProps) => {
+
   const { t } = useLanguage();
 
   return (
@@ -33,16 +35,18 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces }: DayProps) => 
           <span className="text-[#8B8B8B]">{t('day')}</span>
         </div>
         <div className="flex gap-2">
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            className="p-2 rounded-full hover:bg-primary/10 text-[#8B8B8B] hover:text-primary transition-colors"
-            onClick={() => onAddPlaces?.(day.dayNumber)}
-            title={t('addPlacesToDay').replace('{day}', String(day.dayNumber))}
-          >
-            <Plus className="h-5 w-5" />
-          </motion.button>
-          {onDeleteDay && (
+          {canEdit && (
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
+              className="p-2 rounded-full hover:bg-primary/10 text-[#8B8B8B] hover:text-primary transition-colors"
+              onClick={() => onAddPlaces?.(day.dayNumber)}
+              title={t('addPlacesToDay').replace('{day}', String(day.dayNumber))}
+            >
+              <Plus className="h-5 w-5" />
+            </motion.button>
+          )}
+          {canEdit && onDeleteDay && (
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
@@ -61,6 +65,7 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces }: DayProps) => 
             <Settings2 className="h-5 w-5 text-[#8B8B8B]" />
           </motion.button>
         </div>
+
       </div>
 
       <Droppable droppableId={`day-${day.dayNumber}`}>
@@ -78,12 +83,12 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces }: DayProps) => 
               </p>
             )}
             {day.events.map((event, index) => (
-              <Draggable key={event.id} draggableId={event.id} index={index}>
+              <Draggable key={event.id} draggableId={event.id} index={index} isDragDisabled={!canEdit}>
                 {(dragProvided, dragSnapshot) => (
                   <div
                     ref={dragProvided.innerRef}
                     {...dragProvided.draggableProps}
-                    {...dragProvided.dragHandleProps}
+                    {...(canEdit ? dragProvided.dragHandleProps : {})}
                     className={`${dragSnapshot.isDragging ? 'opacity-90 shadow-lg rotate-1' : ''}`}
                   >
                     <EventCard 
@@ -96,12 +101,13 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces }: DayProps) => 
                         multilingual: event.multilingual
                       }} 
                       isDragging={dragSnapshot.isDragging}
-                      onDelete={onDeletePlace ? () => onDeletePlace(event.id, day.dayNumber) : undefined}
+                      onDelete={canEdit && onDeletePlace ? () => onDeletePlace(event.id, day.dayNumber) : undefined}
                     />
                   </div>
                 )}
               </Draggable>
             ))}
+
             {provided.placeholder}
           </div>
         )}

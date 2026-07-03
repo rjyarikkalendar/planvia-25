@@ -184,7 +184,9 @@ serve(async (req) => {
         days_generated: daysGeneratedNow,
         cache_seed: Number(cacheSeed) || 0,
       },
+      typeof fingerprint === "string" ? fingerprint : null,
     );
+
     console.log(`[timing] save batch 1 to DB: ${dt(tSave)} (source=${cacheUsedDays > 0 ? "cache" : "ai"})`);
 
     const planId = savedTripPlan.tripPlanId;
@@ -1158,7 +1160,9 @@ async function saveTripPlanToDatabase(
   locationType?: string,
   locationRadiusKm?: number,
   statusFields?: { generation_status?: string; total_days_planned?: number; days_generated?: number; cache_seed?: number },
+  sessionFingerprint?: string | null,
 ) {
+
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error("Supabase configuration is missing");
   }
@@ -1195,7 +1199,9 @@ async function saveTripPlanToDatabase(
     expires_at: expiresAt,
     location_type: derivedType,
     location_radius_km: locationRadiusKm ?? 30,
+    session_fingerprint: !isAuthenticated && typeof sessionFingerprint === "string" ? sessionFingerprint.slice(0, 128) : null,
   };
+
 
   if (location) {
     insertData.location = location;

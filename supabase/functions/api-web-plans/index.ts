@@ -6,9 +6,10 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-session-fingerprint",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS"
 };
+
 // маленький хелпер, чтобы ко всем ответам приклеить CORS
 function withCors(body, init = {}) {
   const headers = new Headers(init.headers || {});
@@ -34,37 +35,54 @@ serve(async (req)=>{
   });
 
   // Resolve the caller (if any) and whether they may edit the given plan.
-  // Editing is allowed only for the plan owner, admins, or TEMPORARY plans
-  // (which are anonymous drafts intentionally editable without auth).
+  // Editing is allowed for:
+  //  - the plan owner (JWT match)
+  //  - admins
+  //  - TEMPORARY plans only when the request carries the same session fingerprint
+  //    that was recorded at creation (header x-session-fingerprint).
   async function assertCanEdit(planId) {
     const { data: plan, error } = await supabase
       .from("trip_plans")
-      .select("id, user_id, access")
+      .select("id, user_id, access, session_fingerprint")
       .eq("id", planId)
       .maybeSingle();
     if (error || !plan) {
       return { ok: false, status: 404, message: "Plan not found" };
     }
-    if (plan.access === "TEMPORARY") return { ok: true, plan };
 
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-    // Anon key is passed for all public calls; treat empty/anon as no user.
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
-    if (!token || token === anonKey) {
+    let user = null;
+    if (token && token !== anonKey) {
+      const { data: userData } = await supabase.auth.getUser(token);
+      user = userData?.user || null;
+    }
+    let isAdmin = false;
+    if (user) {
+      const { data: roles } = await supabase
+        .from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin");
+      isAdmin = !!(roles && roles.length > 0);
+    }
+
+    if (isAdmin) return { ok: true, plan };
+
+    if (plan.access === "TEMPORARY") {
+      // Legacy TEMPORARY plans without a stored fingerprint remain editable
+      // (backward compat); newly created ones require a fingerprint match.
+      const fp = (req.headers.get("x-session-fingerprint") || "").trim().slice(0, 128);
+      if (!plan.session_fingerprint) return { ok: true, plan };
+      if (fp && fp === plan.session_fingerprint) return { ok: true, plan };
+      return { ok: false, status: 403, message: "This draft belongs to another session" };
+    }
+
+    if (!user) {
       return { ok: false, status: 403, message: "Read-only plan: sign in as the owner to edit" };
     }
-    const { data: userData } = await supabase.auth.getUser(token);
-    const user = userData?.user;
-    if (!user) {
-      return { ok: false, status: 403, message: "Invalid session" };
-    }
     if (plan.user_id && plan.user_id === user.id) return { ok: true, plan };
-    const { data: roles } = await supabase
-      .from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin");
-    if (roles && roles.length > 0) return { ok: true, plan };
     return { ok: false, status: 403, message: "You don't have permission to edit this plan" };
   }
+
 
   // ---------- utils ----------
   const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
@@ -124,8 +142,10 @@ serve(async (req)=>{
       generation_status: row.generation_status ?? "done",
       total_days_planned: row.total_days_planned ?? null,
       days_generated: row.days_generated ?? null,
-      generation_error: row.generation_error ?? null
+      generation_error: row.generation_error ?? null,
+      session_fingerprint: row.session_fingerprint ?? null
     };
+
   }
   // ---------- helpers to build days ----------
   function buildDays(tplRows, placesById, lang) {
@@ -163,7 +183,7 @@ serve(async (req)=>{
     if (req.method === "GET") {
       // ---------- single plan by id ----------
       if (planId) {
-        const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at,access,expires_at,user_id,total_days_planned,days_generated,generation_status,generation_error").eq("id", planId).maybeSingle();
+        const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at,access,expires_at,user_id,total_days_planned,days_generated,generation_status,generation_error,session_fingerprint").eq("id", planId).maybeSingle();
         if (planErr) {
           return withCors(JSON.stringify({
             error: planErr.message

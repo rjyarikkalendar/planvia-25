@@ -22,16 +22,18 @@ serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // Find TEMPORARY plans older than 7 days
-    const now = new Date().toISOString();
-    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    // TEMPORARY plans are session-bound drafts. Delete when no activity for 24h.
+    // NOTE: only trip_plans + trip_plan_places are deleted; places rows are kept
+    // as a shared cache/buffer for future plans.
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data: expiredPlans, error: fetchError } = await supabase
       .from("trip_plans")
       .select("id")
       .eq("access", "TEMPORARY")
-      .or(`expires_at.lt.${now},and(expires_at.is.null,created_at.lt.${weekAgo})`);
+      .lt("updated_at", cutoff);
 
     if (fetchError) throw fetchError;
+
 
     if (!expiredPlans || expiredPlans.length === 0) {
       console.log("[cleanup] No expired plans found");

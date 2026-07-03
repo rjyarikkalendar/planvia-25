@@ -55,7 +55,9 @@ export interface TripPlan {
   total_days_planned?: number | null;
   days_generated?: number | null;
   generation_error?: string | null;
+  session_fingerprint?: string | null;
 }
+
 
 export const useTripPlan = (tripPlanId: string) => {
   const { language } = useLanguage();

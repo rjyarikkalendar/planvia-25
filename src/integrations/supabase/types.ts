@@ -626,6 +626,7 @@ export type Database = {
           multilingual: Json | null
           name: string
           photos: string[] | null
+          session_fingerprint: string | null
           total_days_planned: number | null
           updated_at: string | null
           user_id: string | null
@@ -648,6 +649,7 @@ export type Database = {
           multilingual?: Json | null
           name: string
           photos?: string[] | null
+          session_fingerprint?: string | null
           total_days_planned?: number | null
           updated_at?: string | null
           user_id?: string | null
@@ -670,6 +672,7 @@ export type Database = {
           multilingual?: Json | null
           name?: string
           photos?: string[] | null
+          session_fingerprint?: string | null
           total_days_planned?: number | null
           updated_at?: string | null
           user_id?: string | null

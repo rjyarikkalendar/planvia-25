@@ -261,13 +261,19 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
       // Prefer the current user's session token so the server can authorize edits.
       const { data: { session } } = await supabase.auth.getSession();
       const bearer = session?.access_token || anonKey;
+      // For TEMPORARY (anonymous) drafts, the server checks a session fingerprint
+      // header to ensure only the creating session may edit.
+      const { getBrowserFingerprint } = await import('@/lib/fingerprint');
+      let fp = '';
+      try { fp = await getBrowserFingerprint(); } catch { /* ignore */ }
       const url = `https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-web-plans?id=${tripPlanId}`;
       const response = await fetch(url, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${bearer}`,
           'apikey': anonKey,
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(fp ? { 'x-session-fingerprint': fp } : {}),
         },
         body: JSON.stringify({ days })
       });
@@ -285,6 +291,7 @@ export class TripPlansApi extends BaseApi<TripPlan, TripPlanCreateRequest, TripP
       return { success: false, error: error.message || 'Failed to reorder places' };
     }
   }
+
 
 
   async delete(id: string): Promise<ApiResponse<null>> {

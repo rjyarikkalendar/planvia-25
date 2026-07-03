@@ -395,14 +395,12 @@ function isRepeatableType(name: string, types: string[] = []): boolean {
 }
 
 async function findGooglePlaceId(placeName: string, destination: string): Promise<string | null> {
-  if (!GOOGLE_PLACES_API_KEY || !placeName) return null;
-
+  if (!placeName) return null;
   try {
+    const { resolvePlaceId } = await import("../_shared/placeEnrichment.ts");
     const query = destination ? `${placeName}, ${destination}` : placeName;
-    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
-    const response = await fetch(url);
-    const data = await response.json();
-    return data.candidates?.[0]?.place_id || null;
+    const r = await resolvePlaceId(query);
+    return r?.place_id || null;
   } catch (error) {
     console.warn(`[add-attractions] Failed to resolve google_place_id for "${placeName}":`, getErrorMessage(error));
     return null;

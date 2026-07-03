@@ -142,8 +142,10 @@ serve(async (req)=>{
       generation_status: row.generation_status ?? "done",
       total_days_planned: row.total_days_planned ?? null,
       days_generated: row.days_generated ?? null,
-      generation_error: row.generation_error ?? null
+      generation_error: row.generation_error ?? null,
+      session_fingerprint: row.session_fingerprint ?? null
     };
+
   }
   // ---------- helpers to build days ----------
   function buildDays(tplRows, placesById, lang) {

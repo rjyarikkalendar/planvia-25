@@ -22,7 +22,8 @@ interface Body {
 }
 
 async function isAdmin(req: Request): Promise<boolean> {
-  // Server-to-server: allow if x-admin-token header matches ADMIN_TASK_TOKEN secret.
+  // Server-to-server: x-admin-token header matches ADMIN_TASK_TOKEN secret,
+  // OR the Authorization bearer equals the service role key.
   const taskToken = Deno.env.get("ADMIN_TASK_TOKEN");
   const provided = req.headers.get("x-admin-token");
   if (taskToken && provided && provided === taskToken) return true;
@@ -30,6 +31,8 @@ async function isAdmin(req: Request): Promise<boolean> {
   const auth = req.headers.get("Authorization") ?? "";
   const token = auth.replace(/^Bearer\s+/i, "");
   if (!token) return false;
+  if (token === SERVICE_ROLE) return true;
+
   const anonClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!);
   const { data, error } = await anonClient.auth.getUser(token);
   if (error || !data?.user?.email) return false;

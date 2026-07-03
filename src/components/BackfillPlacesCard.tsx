@@ -23,6 +23,7 @@ interface BackfillResult {
 interface BackfillResponse {
   processed?: number;
   summary?: Record<string, number>;
+  serpapi_calls?: Record<string, number>;
   results?: BackfillResult[];
   dryRun?: boolean;
   candidates?: number;

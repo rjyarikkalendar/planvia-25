@@ -375,28 +375,19 @@ function computeMissingCategories(
 }
 
 async function findGooglePlaceId(placeName: string, destination: string): Promise<string | null> {
-  if (!GOOGLE_PLACES_API_KEY || !placeName) return null;
+  if (!placeName) return null;
   try {
+    const { resolvePlaceId } = await import("../_shared/placeEnrichment.ts");
     const query = destination ? `${placeName}, ${destination}` : placeName;
-    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
-    const r = await fetch(url);
-    const d = await r.json();
-    return d.candidates?.[0]?.place_id || null;
+    const r = await resolvePlaceId(query);
+    return r?.place_id || null;
   } catch { return null; }
 }
 
 async function geocodePlace(placeName: string, destination: string) {
-  if (!GOOGLE_PLACES_API_KEY) return null;
   try {
-    const q = encodeURIComponent(`${placeName}, ${destination}`);
-    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${q}&key=${GOOGLE_PLACES_API_KEY}`;
-    const r = await fetch(url);
-    const d = await r.json();
-    if (d.status === "OK" && d.results?.[0]) {
-      const loc = d.results[0].geometry.location;
-      return { lat: loc.lat, lng: loc.lng };
-    }
-    return null;
+    const { resolveGeocode } = await import("../_shared/placeEnrichment.ts");
+    return await resolveGeocode(`${placeName}, ${destination}`);
   } catch { return null; }
 }
 

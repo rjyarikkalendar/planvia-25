@@ -1197,7 +1197,7 @@ async function saveTripPlanToDatabase(
     expires_at: expiresAt,
     location_type: derivedType,
     location_radius_km: locationRadiusKm ?? 30,
-    session_fingerprint: !isAuthenticated && typeof ctx?.fingerprint === "string" ? ctx.fingerprint.slice(0, 128) : null,
+    session_fingerprint: !isAuthenticated && typeof sessionFingerprint === "string" ? sessionFingerprint.slice(0, 128) : null,
   };
 
 

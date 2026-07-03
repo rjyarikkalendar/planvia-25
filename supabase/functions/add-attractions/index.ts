@@ -395,14 +395,12 @@ function isRepeatableType(name: string, types: string[] = []): boolean {
 }
 
 async function findGooglePlaceId(placeName: string, destination: string): Promise<string | null> {
-  if (!GOOGLE_PLACES_API_KEY || !placeName) return null;
-
+  if (!placeName) return null;
   try {
+    const { resolvePlaceId } = await import("../_shared/placeEnrichment.ts");
     const query = destination ? `${placeName}, ${destination}` : placeName;
-    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
-    const response = await fetch(url);
-    const data = await response.json();
-    return data.candidates?.[0]?.place_id || null;
+    const r = await resolvePlaceId(query);
+    return r?.place_id || null;
   } catch (error) {
     console.warn(`[add-attractions] Failed to resolve google_place_id for "${placeName}":`, getErrorMessage(error));
     return null;
@@ -798,13 +796,13 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
     if (!place) return;
     if (place.google_place_id && place.photos?.length > 0) return;
 
+    const { resolvePlaceId, resolvePlaceDetails, resolvePhotoUrls } = await import("../_shared/placeEnrichment.ts");
     const searchQuery = `${place.name} ${place.address || ""}`.trim();
-    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(searchQuery)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
-    const findRes = await fetch(findUrl);
-    const findData = await findRes.json();
-
-    if (!findData.candidates?.[0]?.place_id) return;
-    const googlePlaceId = findData.candidates[0].place_id;
+    const found = await resolvePlaceId(searchQuery);
+    if (!found?.place_id) return;
+    const googlePlaceId = found.place_id;
+    const dataId = found.data_id ?? null;
+    const thumbnail = found.thumbnail ?? null;
 
     // Check for duplicate google_place_id
     const { data: existingWithGpid } = await supabase
@@ -817,14 +815,12 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
       return;
     }
 
-    // English-only Place Details. RU/ES are filled later by translate-plan via Lovable AI.
-    // Stage 2: try persistent google_places_cache first (90-day TTL).
-    const fields = "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary";
+    // English-only details. RU/ES filled later by translate-plan via Lovable AI.
     let mainDetails: any = null;
     try {
       const { getCachedPlaceDetails } = await import("../_shared/placesCache.ts");
       const cached = await getCachedPlaceDetails(googlePlaceId);
-      if (cached?.data && Array.isArray(cached.data.photos) && cached.data.photos.length > 0) {
+      if (cached?.data) {
         mainDetails = cached.data;
         console.log(`[add-attractions] ✅ cache HIT for ${googlePlaceId}`);
       }
@@ -832,10 +828,7 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
       console.warn(`[add-attractions] cache lookup failed:`, String(err));
     }
     if (!mainDetails) {
-      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.status === "OK" && data.result) mainDetails = data.result;
+      mainDetails = await resolvePlaceDetails(googlePlaceId, "en");
     }
 
     const multilingual: any = place.multilingual || {};
@@ -849,11 +842,16 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
     if (!mainDetails) return;
 
     const { maxPhotosForTypes } = await import("../_shared/photoLimits.ts");
-    const photoRefs = (mainDetails.photos || []).slice(0, maxPhotosForTypes(mainDetails.types));
+    const photoLimit = maxPhotosForTypes(mainDetails.types);
+    const sourceUrls = await resolvePhotoUrls({
+      dataId,
+      thumbnail,
+      googlePhotos: mainDetails.photos ?? null,
+      limit: photoLimit,
+    });
     const photoUrls = await Promise.all(
-      photoRefs.map(async (photo: any, idx: number) => {
+      sourceUrls.map(async (photoUrl: string, idx: number) => {
         try {
-          const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`;
           const photoRes = await fetch(photoUrl);
           if (!photoRes.ok) return null;
           const ct = photoRes.headers.get("content-type") || "image/jpeg";

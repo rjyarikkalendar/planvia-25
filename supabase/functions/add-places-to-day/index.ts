@@ -375,28 +375,19 @@ function computeMissingCategories(
 }
 
 async function findGooglePlaceId(placeName: string, destination: string): Promise<string | null> {
-  if (!GOOGLE_PLACES_API_KEY || !placeName) return null;
+  if (!placeName) return null;
   try {
+    const { resolvePlaceId } = await import("../_shared/placeEnrichment.ts");
     const query = destination ? `${placeName}, ${destination}` : placeName;
-    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
-    const r = await fetch(url);
-    const d = await r.json();
-    return d.candidates?.[0]?.place_id || null;
+    const r = await resolvePlaceId(query);
+    return r?.place_id || null;
   } catch { return null; }
 }
 
 async function geocodePlace(placeName: string, destination: string) {
-  if (!GOOGLE_PLACES_API_KEY) return null;
   try {
-    const q = encodeURIComponent(`${placeName}, ${destination}`);
-    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${q}&key=${GOOGLE_PLACES_API_KEY}`;
-    const r = await fetch(url);
-    const d = await r.json();
-    if (d.status === "OK" && d.results?.[0]) {
-      const loc = d.results[0].geometry.location;
-      return { lat: loc.lat, lng: loc.lng };
-    }
-    return null;
+    const { resolveGeocode } = await import("../_shared/placeEnrichment.ts");
+    return await resolveGeocode(`${placeName}, ${destination}`);
   } catch { return null; }
 }
 
@@ -491,29 +482,30 @@ async function enrichPlacesInline(supabase: any, placeIds: string[], storageBase
 }
 
 async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl: string) {
-  if (!GOOGLE_PLACES_API_KEY) return;
   try {
     const { data: place } = await supabase.from("places").select("*").eq("id", placeId).single();
     if (!place) return;
     if (place.google_place_id && place.photos?.length > 0) return;
 
-    let gid = place.google_place_id;
+    const { resolvePlaceId, resolvePlaceDetails, resolvePhotoUrls } = await import("../_shared/placeEnrichment.ts");
+
+    let gid: string | null = place.google_place_id ?? null;
+    let dataId: string | null = null;
+    let thumbnail: string | null = null;
     if (!gid) {
-      const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(place.name + " " + (place.address || ""))}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
-      const fr = await fetch(findUrl);
-      const fd = await fr.json();
-      gid = fd.candidates?.[0]?.place_id;
-      if (!gid) return;
+      const found = await resolvePlaceId(`${place.name} ${place.address || ""}`.trim());
+      if (!found?.place_id) return;
+      gid = found.place_id;
+      dataId = found.data_id ?? null;
+      thumbnail = found.thumbnail ?? null;
     }
 
-    // English-only Place Details. RU/ES are filled later by translate-plan via Lovable AI.
-    // Stage 2: try persistent google_places_cache first (90-day TTL).
-    const fields = "name,formatted_address,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary";
+    // English-only details. RU/ES filled later by translate-plan via Lovable AI.
     let mainDetails: any = null;
     try {
       const { getCachedPlaceDetails } = await import("../_shared/placesCache.ts");
       const cached = await getCachedPlaceDetails(gid);
-      if (cached?.data && Array.isArray(cached.data.photos) && cached.data.photos.length > 0) {
+      if (cached?.data) {
         mainDetails = cached.data;
         console.log(`[add-places-to-day] ✅ cache HIT for ${gid}`);
       }
@@ -521,10 +513,7 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
       console.warn(`[add-places-to-day] cache lookup failed:`, String(err));
     }
     if (!mainDetails) {
-      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${gid}&fields=${fields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.status === "OK" && data.result) mainDetails = data.result;
+      mainDetails = await resolvePlaceDetails(gid, "en");
     }
 
     const multilingual: any = place.multilingual || {};
@@ -538,10 +527,15 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
     if (!mainDetails) return;
 
     const { maxPhotosForTypes } = await import("../_shared/photoLimits.ts");
-    const photoRefs = (mainDetails.photos || []).slice(0, maxPhotosForTypes(mainDetails.types));
-    const photoUrls = await Promise.all(photoRefs.map(async (photo: any, idx: number) => {
+    const photoLimit = maxPhotosForTypes(mainDetails.types);
+    const sourceUrls = await resolvePhotoUrls({
+      dataId,
+      thumbnail,
+      googlePhotos: mainDetails.photos ?? null,
+      limit: photoLimit,
+    });
+    const photoUrls = await Promise.all(sourceUrls.map(async (photoUrl: string, idx: number) => {
       try {
-        const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`;
         const pr = await fetch(photoUrl);
         if (!pr.ok) return null;
         const ct = pr.headers.get("content-type") || "image/jpeg";

@@ -15,9 +15,11 @@ interface DayProps {
   onDeletePlace?: (placeId: string, dayNumber: number) => void;
   onDeleteDay?: (dayNumber: number) => void;
   onAddPlaces?: (dayNumber: number) => void;
+  canEdit?: boolean;
 }
 
-const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces }: DayProps) => {
+const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces, canEdit = true }: DayProps) => {
+
   const { t } = useLanguage();
 
   return (

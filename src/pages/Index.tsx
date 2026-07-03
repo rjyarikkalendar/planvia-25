@@ -607,7 +607,7 @@ const Index = () => {
           </DragDropContext>
         )}
 
-        {!isLoading && !error && (
+        {!isLoading && !error && canEdit && (
           <div className="space-y-3">
             <motion.button
               whileHover={{ scale: 1.02 }}

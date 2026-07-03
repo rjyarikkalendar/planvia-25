@@ -1,55 +1,38 @@
+## Текущее состояние (уже посчитано из БД)
 
-## Цель
-Снизить расход SerpAPI на бэкфил ~1000 оставшихся мест с текущих ~3 запросов/место до 1–2, а на повторных прогонах — до 0 для уже виденных мест.
+Из 4519 мест:
+- **1068** — без фото вовсе (`photos IS NULL` или пустой массив)
+- **3451** — с фото (всего 10 235 URL-ов)
+- **0** — с внешними ссылками (не Supabase Storage): ни Google, ни SerpAPI, ни `lh3.googleusercontent` — всё уже в S3
+- **0** — с не-https URL
 
-## Изменения
+То есть категории "не из S3" и "внешние ссылки" сейчас пустые — все ссылки, что есть, ведут в наш bucket `images`.
 
-### 1. Пропуск шага `details` когда search уже всё дал
-Файл: `supabase/functions/_shared/placeEnrichment.ts` + `backfill-places/index.ts`
+## Что осталось проверить — битые ссылки в Storage
 
-`serpSearchPlace` уже возвращает `name/address/gps_coordinates/rating/phone/website/types/thumbnail/data_id`. Единственное, чего нет — `editorial_summary`.
+URL лежит в БД, но файла в bucket может не быть (удалили, не загрузился, 404). Это невозможно узнать SQL-запросом — нужен HEAD-запрос по каждому URL.
 
-- Расширить `FindResult` из `resolvePlaceId`, чтобы возвращать весь `SerpPlace`, не только `{place_id, data_id, thumbnail}`.
-- В `backfill-places/enrichOne`: если search уже вернул координаты — **не звать `resolvePlaceDetails`**, собрать «google-shaped» объект прямо из search-результата. Описание оставить пустым (его всё равно потом заполняет `translate-plan` или Wikipedia).
-- Fallback на details оставить только для случая «search вернул place_id, но без координат» (редкий edge case google_maps без gps).
+## План
 
-Экономия: **−1 запрос на каждое место = −33%**.
+**1. Создать edge-функцию `audit-place-images`** (admin-only, как `backfill-places`):
+- Параметры: `limit` (по умолчанию 500), `offset`, `concurrency` (по умолчанию 10), `dryRun`.
+- Берёт места с непустым `photos`, делает `HEAD` на каждый URL.
+- Классифицирует URL: `ok` (2xx), `not_found` (404), `error` (прочее), `non_storage` (на случай если появятся).
+- Возвращает сводку: `{ checked_places, checked_urls, broken_urls, places_with_any_broken, places_all_broken }` + список ID мест с битыми ссылками.
+- Опция `markBroken: true` — записывает `photos = photos - битые` (или обнуляет, если все битые), чтобы такие места попали под критерий "без фото" и следующий backfill их подхватил.
 
-### 2. Умный выбор источника фото
-Файл: `supabase/functions/_shared/placeEnrichment.ts` (`resolvePhotoUrls`)
+**2. Кнопка в админке `BackfillPlacesCard.tsx`** (или отдельная карточка):
+- "Проверить фото в Storage" → вызывает функцию, показывает сводку и первые 20 проблемных ID.
+- Отдельная кнопка "Пометить битые как пустые" — вызывает с `markBroken: true`.
 
-Сейчас photos-запрос делается всегда, если есть `dataId`. Изменить:
-- Если `limit === 1` **и** есть `thumbnail` → сразу вернуть `[thumbnail]`, без похода в `serpPlacePhotos`.
-- Если `limit ≥ 2` → как сейчас, идём в `serpPlacePhotos`.
+**3. Итоговый отчёт в чате** — после первого прогона я скажу:
+- сколько URL битых,
+- сколько мест целиком без рабочих фото,
+- сколько теперь итого "нуждаются в backfill" (текущие 1068 + новые из шага 2).
 
-Экономия: для типов с `maxPhotosForTypes === 1` (по `photoLimits.ts` это большинство «утилитарных» POI) — **ещё −1 запрос**. Итого для таких мест: **1 запрос/место вместо 3**.
+## Технические детали
 
-### 3. Кэш search-результатов в `google_places_cache`
-Файл: `supabase/functions/_shared/placesCache.ts` + `placeEnrichment.ts`
-
-Таблица `google_places_cache` уже есть. Добавить в неё запись типа `search:<normalized_query>` → полный `SerpPlace` JSON.
-
-- В `resolvePlaceId`: перед вызовом `serpSearchPlace` посмотреть в кэш по ключу `search:${normalize(query)}` (lower, trim, collapse spaces). Cache hit → **0 запросов**.
-- После успешного search — записать в кэш.
-- TTL: без TTL (места стабильны), но добавить `updated_at` для будущей ротации.
-
-Экономия: **дубликаты и повторные прогоны бэкфила — 0 запросов**. Особенно ценно т.к. в БД много одинаковых мест с разными UUID (Эйфелева башня в 15 планах).
-
-### 4. (Опционально) Кэш галереи по `data_id`
-Файл: `placesCache.ts`
-
-Ключ `photos:<data_id>` → массив URL. Тот же смысл, что и (3), но для photos-эндпоинта. Делаем если после (1)+(2)+(3) расход всё ещё высокий.
-
-## Что НЕ трогаем
-- Загрузка самих картинок с CDN Google → Supabase Storage. Это не SerpAPI-трафик.
-- Google Directions/Static Maps — они и так на Google.
-- Логика `enrich-places`, `ai-trip-planner`, `add-places-to-day` — но `_shared/placeEnrichment.ts` они используют, так что экономия автоматически распространится на них.
-- Никаких схема-миграций не требуется — `google_places_cache` уже подходит.
-
-## Ожидаемый эффект
-- Бэкфил оставшихся ~1000 мест: **~1500–2000 запросов вместо ~3000** (−33–50%) на первом прогоне.
-- При повторных прогонах / новых планах с популярными местами: **близко к 0** дополнительных запросов.
-
-## Проверка после внедрения
-- Добавить в JSON-ответ `backfill-places` счётчики: `serpapi_calls: { search, details, photos, cache_hits }`.
-- Сделать пилот на 10 местах, свериться с дашбордом SerpAPI.
+- HEAD-запросы к `nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/...` — публичный bucket, авторизация не нужна.
+- Батчинг с `p-limit`-подобным паттерном (`Promise.all` по срезам массива), чтобы не выжечь функции.
+- При 10 235 URL и concurrency=10 один прогон = ~15–20 минут; поэтому делаем постранично через `offset/limit`.
+- Ничего не удаляем и не переписываем без явного `markBroken`.

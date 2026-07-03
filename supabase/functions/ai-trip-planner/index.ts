@@ -1679,20 +1679,23 @@ async function enrichSinglePlace(
       return;
     }
 
-    // Find on Google Places — with locationBias if we have a center
+    // Find place — SerpAPI-first with Google fallback
+    const { resolvePlaceId, resolvePlaceDetails, resolvePhotoUrls } = await import("../_shared/placeEnrichment.ts");
     const ctxBits = [planLocCtx?.city, planLocCtx?.region, planLocCtx?.country].filter(Boolean).join(", ");
     const baseQuery = ctxBits ? `${place.name}, ${ctxBits}` : `${place.name} ${place.address || ""}`.trim();
     const bias = buildLocationBias(cityCenter ?? null);
-    const findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(baseQuery)}&inputtype=textquery&fields=place_id${bias ? `&${bias}` : ""}&key=${GOOGLE_PLACES_API_KEY}`;
-    const findRes = await fetch(findUrl);
-    const findData = await findRes.json();
+    const found = await resolvePlaceId(baseQuery, {
+      lat: cityCenter?.lat,
+      lng: cityCenter?.lng,
+      locationBiasQuery: bias || undefined,
+    });
 
-    if (!findData.candidates?.[0]?.place_id) {
-      console.warn(`[enrich] No Google result for "${baseQuery}"`);
+    if (!found?.place_id) {
+      console.warn(`[enrich] No result for "${baseQuery}"`);
       return;
     }
 
-    const googlePlaceId = findData.candidates[0].place_id;
+    const googlePlaceId = found.place_id;
 
     // Check if another place already has this google_place_id
     const { data: existingWithGpid } = await supabase
@@ -1713,17 +1716,14 @@ async function enrichSinglePlace(
       return;
     }
 
-    // Fetch details ONLY in English. RU/ES are filled later by translate-plan via Lovable AI.
-    // Saves 2 Google Place Details calls per place (~66% reduction on the most expensive endpoint).
-    // Stage 2: try persistent google_places_cache first (90-day TTL).
-    const fields = "name,formatted_address,address_components,formatted_phone_number,website,rating,geometry,photos,types,editorial_summary";
+    // Details: English only. RU/ES filled later by translate-plan via Lovable AI.
+    // Stage 2: try persistent google_places_cache first (135-day TTL).
     let mainDetails: any = null;
     let detailsFromCache = false;
     try {
       const { getCachedPlaceDetails } = await import("../_shared/placesCache.ts");
       const cached = await getCachedPlaceDetails(googlePlaceId);
-      // Cache hit is useful only if it has photos (otherwise we'd still need a fresh Google call to download them).
-      if (cached?.data && Array.isArray(cached.data.photos) && cached.data.photos.length > 0) {
+      if (cached?.data) {
         mainDetails = cached.data;
         detailsFromCache = true;
       }
@@ -1731,12 +1731,7 @@ async function enrichSinglePlace(
       console.warn(`[enrich] persistent cache lookup failed:`, String(err));
     }
     if (!mainDetails) {
-      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&fields=${fields}&language=en&key=${GOOGLE_PLACES_API_KEY}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.status === "OK" && data.result) {
-        mainDetails = data.result;
-      }
+      mainDetails = await resolvePlaceDetails(googlePlaceId, "en");
     }
     const multilingual: any = place.multilingual || {};
     if (mainDetails) {
@@ -1753,13 +1748,18 @@ async function enrichSinglePlace(
       return;
     }
 
-    // Download photos to storage (parallel). Stage 3.1: 2 for food, 3 otherwise.
+    // Photos: SerpAPI gallery preferred, falls back to Google photo_reference URLs.
     const { maxPhotosForTypes } = await import("../_shared/photoLimits.ts");
-    const photoRefs = (mainDetails.photos || []).slice(0, maxPhotosForTypes(mainDetails.types));
+    const photoLimit = maxPhotosForTypes(mainDetails.types);
+    const sourceUrls = await resolvePhotoUrls({
+      dataId: found.data_id ?? null,
+      thumbnail: found.thumbnail ?? null,
+      googlePhotos: mainDetails.photos ?? null,
+      limit: photoLimit,
+    });
     const photoUrls = await Promise.all(
-      photoRefs.map(async (photo: any, idx: number) => {
+      sourceUrls.map(async (photoUrl: string, idx: number) => {
         try {
-          const photoUrl = `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`;
           const photoRes = await fetch(photoUrl);
           if (!photoRes.ok) return null;
           const ct = photoRes.headers.get("content-type") || "image/jpeg";

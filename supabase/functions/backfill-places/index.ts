@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
 
   let body: Body = {};
   try { body = await req.json(); } catch { /* allow empty */ }
-  const limit = Math.min(Math.max(body.limit ?? 25, 1), 100);
+  const limit = Math.min(Math.max(body.limit ?? 25, 1), 500);
   const concurrency = Math.min(Math.max(body.concurrency ?? 4, 1), 8);
   const onlySince = body.onlySince ?? "2026-05-08";
   const dryRun = !!body.dryRun;

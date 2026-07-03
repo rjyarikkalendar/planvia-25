@@ -30,22 +30,59 @@ interface BackfillResponse {
 }
 
 export const BackfillPlacesCard = () => {
-  const [limit, setLimit] = useState(30);
-  const [concurrency, setConcurrency] = useState(4);
+  const [limit, setLimit] = useState(100);
+  const [concurrency, setConcurrency] = useState(6);
   const [dryRun, setDryRun] = useState(false);
   const [running, setRunning] = useState(false);
   const [response, setResponse] = useState<BackfillResponse | null>(null);
+  const [runAll, setRunAll] = useState(false);
+  const [progress, setProgress] = useState<{ batches: number; totals: Record<string, number> } | null>(null);
+  const [stopFlag, setStopFlag] = useState(false);
+
+  const runOnce = async () => {
+    const { data, error } = await supabase.functions.invoke("backfill-places", {
+      body: { limit, concurrency, dryRun },
+    });
+    if (error) throw error;
+    return data as BackfillResponse;
+  };
 
   const run = async () => {
     setRunning(true);
     setResponse(null);
+    setProgress(null);
+    setStopFlag(false);
     try {
-      const { data, error } = await supabase.functions.invoke("backfill-places", {
-        body: { limit, concurrency, dryRun },
-      });
-      if (error) throw error;
-      setResponse(data as BackfillResponse);
-      toast.success(dryRun ? `Найдено кандидатов: ${data?.candidates ?? 0}` : `Обработано: ${data?.processed ?? 0}`);
+      if (!runAll || dryRun) {
+        const data = await runOnce();
+        setResponse(data);
+        toast.success(dryRun ? `Найдено кандидатов: ${data?.candidates ?? 0}` : `Обработано: ${data?.processed ?? 0}`);
+        return;
+      }
+      // Loop until backend returns 0 processed or nothing new to do.
+      const totals: Record<string, number> = {};
+      let batches = 0;
+      let lastData: BackfillResponse | null = null;
+      // Safety cap
+      for (let i = 0; i < 100; i++) {
+        if (stopFlag) break;
+        const data = await runOnce();
+        lastData = data;
+        batches++;
+        for (const [k, v] of Object.entries(data.summary || {})) {
+          totals[k] = (totals[k] || 0) + (v as number);
+        }
+        setProgress({ batches, totals: { ...totals } });
+        if (!data.processed || data.processed === 0) break;
+        // Skip if only "already_enriched" — nothing more to fix
+        const summary = data.summary || {};
+        const useful = Object.entries(summary)
+          .filter(([k]) => k !== "already_enriched" && k !== "not_found")
+          .reduce((s, [, v]) => s + (v as number), 0);
+        if (useful === 0) break;
+      }
+      setResponse(lastData);
+      toast.success(`Готово. Батчей: ${batches}`);
     } catch (err: any) {
       toast.error("Backfill error: " + (err?.message || String(err)));
     } finally {
@@ -68,21 +105,21 @@ export const BackfillPlacesCard = () => {
           Backfill places (TEMP)
         </CardTitle>
         <CardDescription>
-          Пилот: обогатить места без google_place_id или фото (созданные с 2026-05-08).
-          Все фото качаются в bucket <code>images</code>, в БД пишутся только Storage URL.
+          Обогатить места без google_place_id или фото (с 2026-05-08).
+          Фото качаются в bucket <code>images</code>, в БД пишутся только Storage URL.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex gap-3 flex-wrap items-end">
           <div>
-            <Label className="text-xs">limit</Label>
+            <Label className="text-xs">limit (батч)</Label>
             <Input
               type="number"
               value={limit}
               onChange={e => setLimit(Number(e.target.value))}
               className="w-24"
               min={1}
-              max={100}
+              max={500}
             />
           </div>
           <div>
@@ -100,11 +137,28 @@ export const BackfillPlacesCard = () => {
             <Switch id="dry" checked={dryRun} onCheckedChange={setDryRun} />
             <Label htmlFor="dry" className="text-xs">dryRun</Label>
           </div>
+          <div className="flex items-center gap-2">
+            <Switch id="all" checked={runAll} onCheckedChange={setRunAll} />
+            <Label htmlFor="all" className="text-xs">runAll (loop)</Label>
+          </div>
           <Button onClick={run} disabled={running}>
             {running ? <RefreshCw className="h-4 w-4 mr-1 animate-spin" /> : <Play className="h-4 w-4 mr-1" />}
             Запустить backfill
           </Button>
+          {running && runAll && (
+            <Button variant="outline" onClick={() => setStopFlag(true)}>Стоп</Button>
+          )}
         </div>
+
+        {progress && (
+          <div className="flex gap-2 flex-wrap text-sm">
+            <Badge>батчей: {progress.batches}</Badge>
+            {Object.entries(progress.totals).map(([k, v]) => (
+              <Badge key={k} variant="secondary">{k}: {v}</Badge>
+            ))}
+          </div>
+        )}
+
 
         {response && (
           <div className="space-y-3 text-sm">

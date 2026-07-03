@@ -485,7 +485,15 @@ serve(async (req)=>{
           }
         });
       }
+      const gate = await assertCanEdit(planId);
+      if (!gate.ok) {
+        return withCors(JSON.stringify({ error: gate.message }), {
+          status: gate.status,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
       const body = await req.json();
+
       const update = {};
       if ("name" in body) update.name = body.name;
       if ("description" in body) update.description = body.description;

@@ -14,8 +14,21 @@ const SERPAPI_BASE = "https://serpapi.com/search.json";
 
 export const hasSerpApi = () => !!SERPAPI_KEY;
 
+// Per-invocation call counter. Reset with resetSerpApiCounters().
+// Buckets keyed by SerpAPI `engine` param, plus a total.
+const _counters: Record<string, number> = {};
+export function resetSerpApiCounters() {
+  for (const k of Object.keys(_counters)) delete _counters[k];
+}
+export function getSerpApiCounters(): Record<string, number> {
+  return { ...(_counters) };
+}
+
 async function serpFetch(params: Record<string, string>): Promise<any> {
   if (!SERPAPI_KEY) throw new Error("SERPAPI_KEY not configured");
+  const engine = params.engine || "unknown";
+  _counters[engine] = (_counters[engine] || 0) + 1;
+  _counters.total = (_counters.total || 0) + 1;
   const usp = new URLSearchParams({ ...params, api_key: SERPAPI_KEY });
   const url = `${SERPAPI_BASE}?${usp.toString()}`;
   const res = await fetch(url);

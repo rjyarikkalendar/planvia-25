@@ -83,12 +83,12 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces, canEdit = true 
               </p>
             )}
             {day.events.map((event, index) => (
-              <Draggable key={event.id} draggableId={event.id} index={index}>
+              <Draggable key={event.id} draggableId={event.id} index={index} isDragDisabled={!canEdit}>
                 {(dragProvided, dragSnapshot) => (
                   <div
                     ref={dragProvided.innerRef}
                     {...dragProvided.draggableProps}
-                    {...dragProvided.dragHandleProps}
+                    {...(canEdit ? dragProvided.dragHandleProps : {})}
                     className={`${dragSnapshot.isDragging ? 'opacity-90 shadow-lg rotate-1' : ''}`}
                   >
                     <EventCard 
@@ -101,12 +101,13 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces, canEdit = true 
                         multilingual: event.multilingual
                       }} 
                       isDragging={dragSnapshot.isDragging}
-                      onDelete={onDeletePlace ? () => onDeletePlace(event.id, day.dayNumber) : undefined}
+                      onDelete={canEdit && onDeletePlace ? () => onDeletePlace(event.id, day.dayNumber) : undefined}
                     />
                   </div>
                 )}
               </Draggable>
             ))}
+
             {provided.placeholder}
           </div>
         )}

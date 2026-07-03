@@ -35,16 +35,18 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces, canEdit = true 
           <span className="text-[#8B8B8B]">{t('day')}</span>
         </div>
         <div className="flex gap-2">
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            className="p-2 rounded-full hover:bg-primary/10 text-[#8B8B8B] hover:text-primary transition-colors"
-            onClick={() => onAddPlaces?.(day.dayNumber)}
-            title={t('addPlacesToDay').replace('{day}', String(day.dayNumber))}
-          >
-            <Plus className="h-5 w-5" />
-          </motion.button>
-          {onDeleteDay && (
+          {canEdit && (
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
+              className="p-2 rounded-full hover:bg-primary/10 text-[#8B8B8B] hover:text-primary transition-colors"
+              onClick={() => onAddPlaces?.(day.dayNumber)}
+              title={t('addPlacesToDay').replace('{day}', String(day.dayNumber))}
+            >
+              <Plus className="h-5 w-5" />
+            </motion.button>
+          )}
+          {canEdit && onDeleteDay && (
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
@@ -63,6 +65,7 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces, canEdit = true 
             <Settings2 className="h-5 w-5 text-[#8B8B8B]" />
           </motion.button>
         </div>
+
       </div>
 
       <Droppable droppableId={`day-${day.dayNumber}`}>

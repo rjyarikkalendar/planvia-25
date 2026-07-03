@@ -193,6 +193,10 @@ Deno.serve(async (req) => {
     });
   }
 
+  // Reset SerpAPI counters so the response reflects only THIS invocation.
+  const { resetSerpApiCounters, getSerpApiCounters } = await import("../_shared/serpApi.ts");
+  resetSerpApiCounters();
+
   const results: any[] = [];
   for (let i = 0; i < candidates.length; i += concurrency) {
     const slice = candidates.slice(i, i + concurrency);
@@ -207,7 +211,9 @@ Deno.serve(async (req) => {
     return acc;
   }, {});
 
-  return new Response(JSON.stringify({ processed: results.length, summary, results }), {
+  const serpapi_calls = getSerpApiCounters();
+
+  return new Response(JSON.stringify({ processed: results.length, summary, serpapi_calls, results }), {
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 });

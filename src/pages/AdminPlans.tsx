@@ -14,6 +14,7 @@ import { WarmCachePlansButton } from "@/components/WarmCachePlansButton";
 import { LiveGenerationStatus } from "@/components/LiveGenerationStatus";
 import { LiveCitySyncStatus } from "@/components/LiveCitySyncStatus";
 import { BackfillPlacesCard } from "@/components/BackfillPlacesCard";
+import { AuditPlaceImagesCard } from "@/components/AuditPlaceImagesCard";
 
 
 interface PlaceRow {

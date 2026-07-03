@@ -41,6 +41,7 @@ const Index = () => {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isAdminUser, setIsAdminUser] = useState(false);
   const [cloning, setCloning] = useState(false);
+  const [sessionFp, setSessionFp] = useState<string>("");
 
   useEffect(() => {
     (async () => {
@@ -51,11 +52,21 @@ const Index = () => {
           .from("user_roles").select("role").eq("user_id", user.id);
         setIsAdminUser((roles || []).some((r: any) => r.role === "admin"));
       }
+      try {
+        const { getBrowserFingerprint } = await import("@/lib/fingerprint");
+        setSessionFp(await getBrowserFingerprint());
+      } catch { /* ignore */ }
     })();
   }, []);
 
   const isOwner = !!tripPlan?.user_id && tripPlan.user_id === currentUserId;
-  const canEdit = isOwner || isAdminUser || tripPlan?.access === "TEMPORARY";
+  // TEMPORARY drafts are editable only by the session that created them
+  // (legacy drafts without a stored fingerprint remain editable for back-compat).
+  const isTempSessionOwner = tripPlan?.access === "TEMPORARY" && (
+    !tripPlan?.session_fingerprint || (!!sessionFp && sessionFp === tripPlan.session_fingerprint)
+  );
+  const canEdit = isOwner || isAdminUser || isTempSessionOwner;
+
 
   const handleClonePlan = async () => {
     if (!currentUserId) { navigate("/auth"); return; }

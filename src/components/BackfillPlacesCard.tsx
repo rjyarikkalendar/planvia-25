@@ -23,6 +23,7 @@ interface BackfillResult {
 interface BackfillResponse {
   processed?: number;
   summary?: Record<string, number>;
+  serpapi_calls?: Record<string, number>;
   results?: BackfillResult[];
   dryRun?: boolean;
   candidates?: number;
@@ -166,6 +167,14 @@ export const BackfillPlacesCard = () => {
               <div className="flex gap-2 flex-wrap">
                 {Object.entries(response.summary).map(([k, v]) => (
                   <Badge key={k} variant="outline">{k}: {v}</Badge>
+                ))}
+              </div>
+            )}
+            {response.serpapi_calls && (
+              <div className="flex gap-2 flex-wrap items-center">
+                <span className="text-xs text-muted-foreground">SerpAPI:</span>
+                {Object.entries(response.serpapi_calls).map(([k, v]) => (
+                  <Badge key={k} variant="secondary">{k}: {v}</Badge>
                 ))}
               </div>
             )}

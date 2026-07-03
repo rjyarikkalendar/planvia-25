@@ -1,15 +1,76 @@
 // Shared SerpAPI-first helpers for place enrichment.
 // Each function tries SerpAPI first, falls back to Google Places on failure.
-// Kept small & side-effect-free (no DB/storage writes).
+// Kept small & side-effect-free (no DB/storage writes) except for the search
+// cache, which persists to public.google_places_cache to avoid re-billing
+// SerpAPI for repeated queries.
 
 import {
   hasSerpApi,
   serpSearchPlace,
   serpPlaceDetails,
   serpPlacePhotos,
+  type SerpPlace,
 } from "./serpApi.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const GOOGLE_KEY = Deno.env.get("GOOGLE_API_KEY") ?? Deno.env.get("GOOGLE_PLACES_API_KEY");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+
+// ---- Search cache (reuses google_places_cache with synthetic key) ----
+// Key format: `serpsearch:<normalized-query>`; source='serpapi_search'.
+// TTL: 90 days. Cache hits avoid a SerpAPI search call entirely.
+
+let _searchCacheClient: any = null;
+function searchCacheClient() {
+  if (!SUPABASE_URL || !SERVICE_ROLE) return null;
+  if (!_searchCacheClient) _searchCacheClient = createClient(SUPABASE_URL, SERVICE_ROLE);
+  return _searchCacheClient;
+}
+function normalizeQueryKey(q: string): string {
+  return `serpsearch:${q.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 400)}`;
+}
+async function getCachedSearch(query: string): Promise<SerpPlace | null> {
+  const supa = searchCacheClient();
+  if (!supa) return null;
+  try {
+    const { data: row } = await supa
+      .from("google_places_cache")
+      .select("data, expires_at")
+      .eq("google_place_id", normalizeQueryKey(query))
+      .maybeSingle();
+    if (row && new Date(row.expires_at).getTime() > Date.now() && row.data) {
+      return row.data as SerpPlace;
+    }
+  } catch (e) {
+    console.warn("[placeEnrichment] search-cache read failed:", String(e));
+  }
+  return null;
+}
+async function setCachedSearch(query: string, place: SerpPlace): Promise<void> {
+  const supa = searchCacheClient();
+  if (!supa) return;
+  try {
+    const now = new Date();
+    const expires = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+    await supa.from("google_places_cache").upsert({
+      google_place_id: normalizeQueryKey(query),
+      data: place as any,
+      name: place.name ?? null,
+      formatted_address: place.address ?? null,
+      country_code: null,
+      latitude: place.latitude ?? null,
+      longitude: place.longitude ?? null,
+      fetched_at: now.toISOString(),
+      expires_at: expires.toISOString(),
+      source: "serpapi_search",
+      last_hit_at: now.toISOString(),
+      hit_count: 1,
+    }, { onConflict: "google_place_id" });
+  } catch (e) {
+    console.warn("[placeEnrichment] search-cache write failed:", String(e));
+  }
+}
 
 export interface FindOpts {
   lat?: number | null;
@@ -21,14 +82,30 @@ export interface FindResult {
   place_id: string;
   data_id?: string;      // present only for SerpAPI results
   thumbnail?: string;    // convenience: single fallback image
+  full?: SerpPlace;      // full SerpAPI record when available — lets callers
+                         // skip a follow-up details call.
+  cache_hit?: boolean;   // true when result came from search cache (no API call)
 }
 
 /**
  * Resolve a search query into a Google place_id.
  * SerpAPI first (returns data_id useful for photos), Google Places findplacefromtext fallback.
+ * Results are cached in google_places_cache to avoid repeated SerpAPI billing.
  */
 export async function resolvePlaceId(query: string, opts: FindOpts = {}): Promise<FindResult | null> {
   if (!query) return null;
+
+  // Cache lookup first — avoids all API calls on hit.
+  const cached = await getCachedSearch(query);
+  if (cached?.place_id) {
+    return {
+      place_id: cached.place_id,
+      data_id: cached.data_id,
+      thumbnail: cached.thumbnail,
+      full: cached,
+      cache_hit: true,
+    };
+  }
 
   if (hasSerpApi()) {
     try {
@@ -37,7 +114,8 @@ export async function resolvePlaceId(query: string, opts: FindOpts = {}): Promis
         lng: opts.lng ?? undefined,
       });
       if (p?.place_id) {
-        return { place_id: p.place_id, data_id: p.data_id, thumbnail: p.thumbnail };
+        await setCachedSearch(query, p);
+        return { place_id: p.place_id, data_id: p.data_id, thumbnail: p.thumbnail, full: p };
       }
     } catch (e) {
       console.warn(`[placeEnrichment] SerpAPI search failed for "${query}":`, String(e));

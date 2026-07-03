@@ -53,6 +53,7 @@ async function enrichOne(supabase: any, placeId: string) {
   let gid: string | null = place.google_place_id ?? null;
   let dataId: string | null = null;
   let thumbnail: string | null = null;
+  let searchFull: any = null; // full SerpPlace from search — lets us skip details.
   if (!gid) {
     const query = `${place.name} ${place.address || ""}`.trim();
     const found = await resolvePlaceId(query);
@@ -60,6 +61,7 @@ async function enrichOne(supabase: any, placeId: string) {
     gid = found.place_id;
     dataId = found.data_id ?? null;
     thumbnail = found.thumbnail ?? null;
+    searchFull = found.full ?? null;
   }
 
   // Duplicate merge: if another place already owns this gpid, repoint & delete.
@@ -73,12 +75,28 @@ async function enrichOne(supabase: any, placeId: string) {
     return { placeId, status: "merged_duplicate", into: existingWithGpid.id };
   }
 
+  // Prefer data already returned by search — this skips the details SerpAPI call
+  // for the common case where search returned coords + basic fields.
   let mainDetails: any = null;
-  try {
-    const { getCachedPlaceDetails } = await import("../_shared/placesCache.ts");
-    const cached = await getCachedPlaceDetails(gid);
-    if (cached?.data) mainDetails = cached.data;
-  } catch { /* ignore cache errors */ }
+  if (searchFull && searchFull.latitude != null && searchFull.longitude != null) {
+    mainDetails = {
+      name: searchFull.name,
+      formatted_address: searchFull.address,
+      formatted_phone_number: searchFull.phone,
+      website: searchFull.website,
+      rating: searchFull.rating,
+      types: searchFull.types,
+      geometry: { location: { lat: searchFull.latitude, lng: searchFull.longitude } },
+      editorial_summary: searchFull.description ? { overview: searchFull.description } : undefined,
+    };
+  }
+  if (!mainDetails) {
+    try {
+      const { getCachedPlaceDetails } = await import("../_shared/placesCache.ts");
+      const cached = await getCachedPlaceDetails(gid);
+      if (cached?.data) mainDetails = cached.data;
+    } catch { /* ignore cache errors */ }
+  }
   if (!mainDetails) mainDetails = await resolvePlaceDetails(gid, "en");
   if (!mainDetails) return { placeId, status: "no_details", gid };
 
@@ -175,6 +193,10 @@ Deno.serve(async (req) => {
     });
   }
 
+  // Reset SerpAPI counters so the response reflects only THIS invocation.
+  const { resetSerpApiCounters, getSerpApiCounters } = await import("../_shared/serpApi.ts");
+  resetSerpApiCounters();
+
   const results: any[] = [];
   for (let i = 0; i < candidates.length; i += concurrency) {
     const slice = candidates.slice(i, i + concurrency);
@@ -189,7 +211,9 @@ Deno.serve(async (req) => {
     return acc;
   }, {});
 
-  return new Response(JSON.stringify({ processed: results.length, summary, results }), {
+  const serpapi_calls = getSerpApiCounters();
+
+  return new Response(JSON.stringify({ processed: results.length, summary, serpapi_calls, results }), {
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 });

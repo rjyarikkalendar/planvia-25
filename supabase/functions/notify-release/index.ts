@@ -9,6 +9,7 @@ const corsHeaders = {
 const CHAT_ID = -1002273599853;
 const THREAD_ID = 3262;
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
+const AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -22,11 +23,52 @@ serve(async (req) => {
       });
     }
 
-    const { version, summary, url } = await req.json();
-    if (!version || !summary) {
-      return new Response(JSON.stringify({ error: "version and summary required" }), {
+    const { version, url, markdown, summary: providedSummary } = await req.json();
+    if (!version) {
+      return new Response(JSON.stringify({ error: "version required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    let summary = (providedSummary || "").trim();
+    if (!summary) {
+      if (!markdown || typeof markdown !== "string") {
+        return new Response(JSON.stringify({ error: "markdown or summary required" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const aiRes = await fetch(AI_URL, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            {
+              role: "system",
+              content:
+                "Ты пишешь краткое саммари релиз-ноута для Telegram на русском. 4-8 буллетов, по делу, без воды и заголовков. Используй эмодзи в начале каждого буллета. Максимум 800 символов.",
+            },
+            { role: "user", content: `Релиз ${version}. Вот содержимое релиз-ноута:\n\n${markdown}` },
+          ],
+        }),
+      });
+      const aiBody = await aiRes.text();
+      if (!aiRes.ok) {
+        console.error("[notify-release] AI error", aiRes.status, aiBody);
+        return new Response(JSON.stringify({ error: "AI summary failed", status: aiRes.status, details: aiBody }), {
+          status: aiRes.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const aiJson = JSON.parse(aiBody);
+      summary = aiJson?.choices?.[0]?.message?.content?.trim() || "";
+      if (!summary) {
+        return new Response(JSON.stringify({ error: "AI returned empty summary", details: aiBody }), {
+          status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     const text = `🚀 <b>Release ${escapeHtml(version)}</b>\n\n${escapeHtml(summary)}${
@@ -57,7 +99,7 @@ serve(async (req) => {
       });
     }
 
-    return new Response(JSON.stringify({ success: true, telegram: JSON.parse(body) }), {
+    return new Response(JSON.stringify({ success: true, summary, telegram: JSON.parse(body) }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {

@@ -142,10 +142,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   // Load routes for a single day.
   const loadDay = useCallback(async (day: number, dayLocs: Location[]) => {
     if (cachedRoutesRef.current[day] || dayLocs.length < 2) return cachedRoutesRef.current[day];
-    const segments: RouteSegment[] = [];
-    for (let i = 0; i < dayLocs.length - 1; i++) {
-      segments.push(await fetchWalkingSegment(dayLocs[i], dayLocs[i + 1]));
-    }
+    const segments = await fetchWalkingSegments(dayLocs);
     cachedRoutesRef.current[day] = segments;
     return segments;
   }, []);

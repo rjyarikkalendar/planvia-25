@@ -71,7 +71,7 @@ serve(async (req) => {
       }
     }
 
-    const text = `🚀 <b>Release ${escapeHtml(version)}</b>\n\n${escapeHtml(summary)}${
+    const text = `🚀 <b>PlanVia Release</b>\n<b>Версия:</b> <code>${escapeHtml(version)}</code>\n\n${escapeHtml(summary)}${
       url ? `\n\n🔗 ${escapeHtml(url)}` : ""
     }`;
 

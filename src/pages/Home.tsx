@@ -283,6 +283,30 @@ const Home = () => {
       <section className="container mx-auto px-4 py-10">
         <BannerCarousel />
       </section>
+
+      {/* FOOTER */}
+      <footer className="border-t border-border bg-background">
+        <div className="container mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
+          <div>© {new Date().getFullYear()} Planvia</div>
+          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link to="/about" className="hover:text-foreground transition-colors">
+              {language === 'ru' ? 'О нас' : language === 'es' ? 'Sobre nosotros' : 'About us'}
+            </Link>
+            <a
+              href="mailto:support@yourplanvia.com?subject=Planvia%20Support"
+              className="hover:text-foreground transition-colors"
+            >
+              {language === 'ru' ? 'Поддержка' : language === 'es' ? 'Soporte' : 'Support'}
+            </a>
+            <Link to="/legal/terms" className="hover:text-foreground transition-colors">
+              {language === 'ru' ? 'Условия' : language === 'es' ? 'Términos' : 'Terms'}
+            </Link>
+            <Link to="/legal/privacy" className="hover:text-foreground transition-colors">
+              {language === 'ru' ? 'Конфиденциальность' : language === 'es' ? 'Privacidad' : 'Privacy'}
+            </Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 };

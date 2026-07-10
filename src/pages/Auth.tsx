@@ -299,9 +299,38 @@ const Auth = () => {
               className="text-primary"
             >
               {t(isSignUp ? "alreadyHaveAccount" : "needAccount")}
+          <div className="text-center">
+            <Button
+              variant="link"
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setConfirmPassword("");
+                setAuthError("");
+              }}
+              className="text-primary"
+            >
+              {t(isSignUp ? "alreadyHaveAccount" : "needAccount")}
             </Button>
           </div>
         </div>
+
+        <nav className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+          <a href="/about" className="hover:text-foreground transition-colors">
+            {isRu ? 'О нас' : isEs ? 'Sobre nosotros' : 'About us'}
+          </a>
+          <a
+            href="mailto:support@yourplanvia.com?subject=Planvia%20Support"
+            className="hover:text-foreground transition-colors"
+          >
+            {isRu ? 'Поддержка' : isEs ? 'Soporte' : 'Support'}
+          </a>
+          <a href="/legal/terms" className="hover:text-foreground transition-colors">
+            {isRu ? 'Условия' : isEs ? 'Términos' : 'Terms'}
+          </a>
+          <a href="/legal/privacy" className="hover:text-foreground transition-colors">
+            {isRu ? 'Конфиденциальность' : isEs ? 'Privacidad' : 'Privacy'}
+          </a>
+        </nav>
       </main>
     </div>
   );

@@ -59,32 +59,8 @@ const RouteView = () => {
     }
   }, [days, selectedDay]);
 
-  const authPromptDialog = (
-    <Dialog open={showAuthPrompt} onOpenChange={setShowAuthPrompt}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-amber-500" />
-            {isRu ? "Сохраните свой план" : "Save Your Plan"}
-          </DialogTitle>
-          <DialogDescription>
-            {isRu
-              ? "Этот план будет автоматически удалён через 7 дней. Войдите в аккаунт, чтобы сохранить его навсегда."
-              : "This plan will be automatically deleted in 7 days. Sign in to save it permanently."}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="flex-col sm:flex-row gap-2">
-          <Button variant="outline" onClick={() => setShowAuthPrompt(false)}>
-            {isRu ? "Позже" : "Later"}
-          </Button>
-          <Button onClick={() => navigate("/auth")}>
-            <LogIn className="h-4 w-4 mr-2" />
-            {isRu ? "Войти" : "Sign In"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+
+
 
   // Desktop layout: side panel + map
   if (!isMobile) {

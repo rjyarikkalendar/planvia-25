@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useLocation, useNavigate } from "react-router-dom";
-import { ChevronUp, ChevronDown, LogIn, AlertTriangle } from "lucide-react";
+import { useParams, useLocation } from "react-router-dom";
+import { ChevronUp, ChevronDown } from "lucide-react";
 import RouteMap from "@/components/RouteMap";
 import RouteDetailsPanel from "@/components/RouteDetailsPanel";
 import { useTripPlan } from "@/hooks/useTripPlan";
@@ -8,8 +8,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import Header from "@/components/Header";
 import { useLanguage } from "@/i18n";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { supabase } from "@/integrations/supabase/client";
+
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 180px)'];

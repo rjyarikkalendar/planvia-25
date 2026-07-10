@@ -25,6 +25,7 @@ import About from './pages/About';
 import Legal from './pages/Legal';
 import Subscription from './pages/Subscription';
 import CookieBanner from './components/CookieBanner';
+import ReleaseNote from './pages/ReleaseNote';
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({
@@ -61,6 +62,8 @@ function App() {
             <Route path="/legal/:section" element={<Legal />} />
             <Route path="/subscription" element={<Subscription />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
+            <Route path="/releases" element={<ReleaseNote />} />
+            <Route path="/releases/:date" element={<ReleaseNote />} />
             <Route path="/payment/success" element={<PaymentResult variant="success" />} />
             <Route path="/payment/failure" element={<PaymentResult variant="failure" />} />
             <Route path="/payment/abandoned" element={<PaymentResult variant="abandoned" />} />

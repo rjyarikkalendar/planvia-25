@@ -10,7 +10,7 @@ export const NotifyReleaseCard = () => {
   const today = new Date().toISOString().slice(0, 10);
   const [version, setVersion] = useState(today);
   const [summary, setSummary] = useState("");
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(`https://yourplanvia.com/releases/${today}`);
   const [loading, setLoading] = useState(false);
 
   const send = async () => {

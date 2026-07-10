@@ -1,9 +1,6 @@
 import { useParams, Link } from "react-router-dom";
-import { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import MainNav from "@/components/MainNav";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 
 // Load all release notes at build time as raw text
 const releaseFiles = import.meta.glob("/docs/releases/*.md", {
@@ -19,63 +16,8 @@ const releases = Object.entries(releaseFiles)
   }))
   .sort((a, b) => b.date.localeCompare(a.date));
 
-const RELEASES_PASSWORD = "54433221";
-const STORAGE_KEY = "releases_gate_ok";
-
-const PasswordGate = ({ onOk }: { onOk: () => void }) => {
-  const [value, setValue] = useState("");
-  const [error, setError] = useState(false);
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (value === RELEASES_PASSWORD) {
-      sessionStorage.setItem(STORAGE_KEY, "1");
-      onOk();
-    } else {
-      setError(true);
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-background">
-      <MainNav />
-      <div className="container max-w-sm mx-auto py-16 px-4">
-        <h1 className="text-2xl font-bold mb-2">Release notes</h1>
-        <p className="text-sm text-muted-foreground mb-6">
-          Введите пароль для доступа к странице релизов.
-        </p>
-        <form onSubmit={submit} className="space-y-3">
-          <Input
-            type="password"
-            autoFocus
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value);
-              setError(false);
-            }}
-            placeholder="Пароль"
-          />
-          {error && <div className="text-sm text-destructive">Неверный пароль</div>}
-          <Button type="submit" className="w-full">
-            Войти
-          </Button>
-        </form>
-      </div>
-    </div>
-  );
-};
-
 const ReleaseNote = () => {
   const { date } = useParams<{ date: string }>();
-  const [unlocked, setUnlocked] = useState(false);
-
-  useEffect(() => {
-    setUnlocked(sessionStorage.getItem(STORAGE_KEY) === "1");
-  }, []);
-
-  if (!unlocked) {
-    return <PasswordGate onOk={() => setUnlocked(true)} />;
-  }
 
   if (!date) {
     return (

@@ -437,6 +437,57 @@ export type Database = {
         }
         Relationships: []
       }
+      mapbox_directions_cache: {
+        Row: {
+          cache_key: string
+          created_at: string
+          distance_meters: number
+          duration_seconds: number
+          expires_at: string
+          fetched_at: string
+          from_lat: number
+          from_lng: number
+          geometry: Json
+          hit_count: number
+          last_hit_at: string
+          profile: string
+          to_lat: number
+          to_lng: number
+        }
+        Insert: {
+          cache_key: string
+          created_at?: string
+          distance_meters: number
+          duration_seconds: number
+          expires_at?: string
+          fetched_at?: string
+          from_lat: number
+          from_lng: number
+          geometry: Json
+          hit_count?: number
+          last_hit_at?: string
+          profile?: string
+          to_lat: number
+          to_lng: number
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          distance_meters?: number
+          duration_seconds?: number
+          expires_at?: string
+          fetched_at?: string
+          from_lat?: number
+          from_lng?: number
+          geometry?: Json
+          hit_count?: number
+          last_hit_at?: string
+          profile?: string
+          to_lat?: number
+          to_lng?: number
+        }
+        Relationships: []
+      }
       places: {
         Row: {
           address: string | null

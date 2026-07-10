@@ -1,25 +1,9 @@
-import { useState, useCallback, useEffect, useRef } from "react";
-import { GoogleMap, useJsApiLoader, Marker, Polyline, Libraries } from "@react-google-maps/api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import mapboxgl from "mapbox-gl";
+import "mapbox-gl/dist/mapbox-gl.css";
 
-const containerStyle = {
-  width: '100%',
-  height: '100%'
-};
-
-const mapOptions: google.maps.MapOptions = {
-  zoomControl: true,
-  mapTypeControl: false,
-  streetViewControl: false,
-  fullscreenControl: false,
-  gestureHandling: 'greedy',
-  draggable: true,
-  scrollwheel: true,
-  disableDoubleClickZoom: false,
-  minZoom: 3,
-  maxZoom: 20,
-};
-
-const libraries: Libraries = ['places'];
+const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string;
+mapboxgl.accessToken = MAPBOX_TOKEN;
 
 interface Location {
   lat: number;
@@ -31,204 +15,245 @@ interface RouteMapProps {
   locations: Location[];
   selectedDay: number;
   allLocations: Record<number, Location[]>;
-  onRouteUpdate?: (routes: Array<{distance: string; duration: string}>) => void;
+  onRouteUpdate?: (routes: Array<{ distance: string; duration: string }>) => void;
 }
 
-interface CachedRoute {
-  path: google.maps.LatLngLiteral[];
+interface RouteSegment {
+  coordinates: [number, number][]; // [lng, lat][]
   distance: string;
   duration: string;
-  segmentIndex: number; // which segment (0 = between place 0 and 1, etc.)
 }
 
-const RouteMap = ({ 
-  locations, 
-  selectedDay, 
-  allLocations, 
-  onRouteUpdate,
-}: RouteMapProps) => {
-  const { isLoaded: isApiLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: "AIzaSyCWAYCi1-pC6D-BOa-klURSZkwtzcwPGec",
-    libraries
-  });
+const PRIMARY_COLOR = "#FF7F51";
 
-  const [map, setMap] = useState<google.maps.Map | null>(null);
-  const cachedRoutesRef = useRef<Record<number, CachedRoute[]>>({});
-  const [routesLoaded, setRoutesLoaded] = useState(false);
+function formatDistance(meters: number): string {
+  if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
+  return `${Math.round(meters)} m`;
+}
 
-  
+function formatDuration(seconds: number): string {
+  const mins = Math.round(seconds / 60);
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
 
-  const centerMapOnLocations = useCallback(() => {
-    if (map && locations.length > 0) {
-      const bounds = new google.maps.LatLngBounds();
-      
-      locations.forEach((location) => {
-        bounds.extend({ lat: location.lat, lng: location.lng });
-      });
+// Straight-line fallback if Directions fails.
+function straightSegment(a: Location, b: Location): RouteSegment {
+  const R = 6371000;
+  const toRad = (v: number) => (v * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  const meters = 2 * R * Math.asin(Math.sqrt(s));
+  return {
+    coordinates: [
+      [a.lng, a.lat],
+      [b.lng, b.lat],
+    ],
+    distance: formatDistance(meters),
+    duration: formatDuration((meters / 1.4) /* ~1.4 m/s walking */),
+  };
+}
 
-      map.fitBounds(bounds);
+async function fetchWalkingSegment(a: Location, b: Location): Promise<RouteSegment> {
+  const coords = `${a.lng},${a.lat};${b.lng},${b.lat}`;
+  const url = `https://api.mapbox.com/directions/v5/mapbox/walking/${coords}?geometries=geojson&overview=full&access_token=${MAPBOX_TOKEN}`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Directions ${res.status}`);
+    const json = await res.json();
+    const route = json.routes?.[0];
+    if (!route) throw new Error("no route");
+    return {
+      coordinates: route.geometry.coordinates as [number, number][],
+      distance: formatDistance(route.distance),
+      duration: formatDuration(route.duration),
+    };
+  } catch (err) {
+    console.warn("[RouteMap] walking directions failed, using straight line:", err);
+    return straightSegment(a, b);
+  }
+}
 
-      const zoomListener = google.maps.event.addListener(map, 'idle', () => {
-        if (map.getZoom()! > 16) {
-          map.setZoom(16);
-        }
-        google.maps.event.removeListener(zoomListener);
-      });
-    }
-  }, [map, locations]);
+const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: RouteMapProps) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const cachedRoutesRef = useRef<Record<number, RouteSegment[]>>({});
+  const [mapReady, setMapReady] = useState(false);
+  const [tick, setTick] = useState(0); // force re-render after routes load
 
-  const loadRouteForDay = useCallback(async (dayNumber: number, dayLocations: Location[]) => {
-    if (dayLocations.length < 2 || !isApiLoaded) return;
-    
-    if (cachedRoutesRef.current[dayNumber]) {
-      return cachedRoutesRef.current[dayNumber];
-    }
+  const dayKeys = useMemo(
+    () =>
+      Object.keys(allLocations)
+        .map(Number)
+        .sort((a, b) => a - b),
+    [allLocations],
+  );
 
-    const directionsService = new google.maps.DirectionsService();
-    const routesForDay: CachedRoute[] = [];
-
-    for (let i = 0; i < dayLocations.length - 1; i++) {
-      const request = {
-        origin: { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
-        destination: { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng },
-        travelMode: google.maps.TravelMode.WALKING
-      };
-
-      try {
-        const result = await directionsService.route(request);
-        const path = result.routes[0].overview_path.map(point => ({
-          lat: point.lat(),
-          lng: point.lng()
-        }));
-
-        routesForDay.push({
-          path,
-          distance: result.routes[0].legs[0].distance?.text || '',
-          duration: result.routes[0].legs[0].duration?.text || '',
-          segmentIndex: i
-        });
-      } catch (error) {
-        console.error(`Error loading route segment ${i} for day ${dayNumber}:`, error);
-        // Push a placeholder so index alignment is preserved
-        routesForDay.push({
-          path: [
-            { lat: dayLocations[i].lat, lng: dayLocations[i].lng },
-            { lat: dayLocations[i + 1].lat, lng: dayLocations[i + 1].lng }
-          ],
-          distance: '',
-          duration: '',
-          segmentIndex: i
-        });
-      }
-    }
-
-    cachedRoutesRef.current[dayNumber] = routesForDay;
-    return routesForDay;
-  }, [isApiLoaded]);
-
-  // Load selected day first, then remaining days in background
+  // Init map once.
   useEffect(() => {
-    if (!isApiLoaded || !allLocations || routesLoaded) return;
+    if (!containerRef.current || mapRef.current) return;
+    const map = new mapboxgl.Map({
+      container: containerRef.current,
+      style: "mapbox://styles/mapbox/streets-v12",
+      center: [0, 20],
+      zoom: 2,
+      attributionControl: true,
+    });
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
+    map.on("load", () => setMapReady(true));
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      setMapReady(false);
+    };
+  }, []);
 
-    const loadRoutes = async () => {
-      // 1. Load selected day first
+  // Fit bounds to current day's locations.
+  const fitToLocations = useCallback(() => {
+    const map = mapRef.current;
+    if (!map || locations.length === 0) return;
+    const bounds = new mapboxgl.LngLatBounds();
+    locations.forEach((l) => bounds.extend([l.lng, l.lat]));
+    map.fitBounds(bounds, { padding: 60, maxZoom: 16, duration: 600 });
+  }, [locations]);
+
+  // Load routes for a single day.
+  const loadDay = useCallback(async (day: number, dayLocs: Location[]) => {
+    if (cachedRoutesRef.current[day] || dayLocs.length < 2) return cachedRoutesRef.current[day];
+    const segments: RouteSegment[] = [];
+    for (let i = 0; i < dayLocs.length - 1; i++) {
+      segments.push(await fetchWalkingSegment(dayLocs[i], dayLocs[i + 1]));
+    }
+    cachedRoutesRef.current[day] = segments;
+    return segments;
+  }, []);
+
+  // Load selected day first, then other days in background.
+  useEffect(() => {
+    if (!mapReady) return;
+    let cancelled = false;
+    (async () => {
       if (allLocations[selectedDay]) {
-        const routes = await loadRouteForDay(selectedDay, allLocations[selectedDay]);
-        if (routes && onRouteUpdate) {
-          onRouteUpdate(routes.map(r => ({ distance: r.distance, duration: r.duration })));
+        const segs = await loadDay(selectedDay, allLocations[selectedDay]);
+        if (cancelled) return;
+        if (segs && onRouteUpdate) {
+          onRouteUpdate(segs.map((s) => ({ distance: s.distance, duration: s.duration })));
         }
-        centerMapOnLocations();
+        setTick((t) => t + 1);
+        fitToLocations();
       }
-
-      // 2. Load remaining days in background
-      const otherDays = Object.keys(allLocations).map(Number).filter(d => d !== selectedDay).sort((a, b) => a - b);
-      for (const day of otherDays) {
-        await loadRouteForDay(day, allLocations[day]);
+      for (const d of dayKeys) {
+        if (d === selectedDay) continue;
+        if (cancelled) return;
+        await loadDay(d, allLocations[d]);
+        if (!cancelled) setTick((t) => t + 1);
       }
-
-      setRoutesLoaded(true);
+    })();
+    return () => {
+      cancelled = true;
     };
+  }, [mapReady, selectedDay, allLocations, dayKeys, loadDay, onRouteUpdate, fitToLocations]);
 
-    loadRoutes();
-  }, [isApiLoaded, allLocations, selectedDay, onRouteUpdate, centerMapOnLocations, routesLoaded, loadRouteForDay]);
-
+  // Emit cached route info when selected day changes.
   useEffect(() => {
-    const updateSelectedDayRoute = async () => {
-      if (!isApiLoaded || !allLocations[selectedDay]) return;
+    const segs = cachedRoutesRef.current[selectedDay];
+    if (segs && onRouteUpdate) {
+      onRouteUpdate(segs.map((s) => ({ distance: s.distance, duration: s.duration })));
+    }
+    fitToLocations();
+  }, [selectedDay, fitToLocations, onRouteUpdate, tick]);
 
-      if (!cachedRoutesRef.current[selectedDay]) {
-        const routes = await loadRouteForDay(selectedDay, allLocations[selectedDay]);
-        if (routes && onRouteUpdate) {
-          onRouteUpdate(routes.map(route => ({
-            distance: route.distance,
-            duration: route.duration
-          })));
-        }
-      } else if (onRouteUpdate) {
-        onRouteUpdate(cachedRoutesRef.current[selectedDay].map(route => ({
-          distance: route.distance,
-          duration: route.duration
-        })));
-      }
+  // Render polylines as sources/layers.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
 
-      centerMapOnLocations();
+    const applyLayers = () => {
+      // Remove any stale route layers/sources.
+      const style = map.getStyle();
+      style?.layers?.forEach((l) => {
+        if (l.id.startsWith("route-layer-")) map.removeLayer(l.id);
+      });
+      Object.keys(style?.sources || {}).forEach((sid) => {
+        if (sid.startsWith("route-src-")) map.removeSource(sid);
+      });
+
+      Object.entries(cachedRoutesRef.current).forEach(([dayStr, segs]) => {
+        const day = Number(dayStr);
+        const isSelected = day === selectedDay;
+        segs.forEach((seg, idx) => {
+          const srcId = `route-src-${day}-${idx}`;
+          const layerId = `route-layer-${day}-${idx}`;
+          map.addSource(srcId, {
+            type: "geojson",
+            data: {
+              type: "Feature",
+              properties: {},
+              geometry: { type: "LineString", coordinates: seg.coordinates },
+            },
+          });
+          map.addLayer({
+            id: layerId,
+            type: "line",
+            source: srcId,
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: {
+              "line-color": PRIMARY_COLOR,
+              "line-width": isSelected ? 4 : 2,
+              "line-opacity": isSelected ? 1.0 : 0.3,
+            },
+          });
+        });
+      });
     };
 
-    updateSelectedDayRoute();
-  }, [selectedDay, isApiLoaded, allLocations, onRouteUpdate, centerMapOnLocations, loadRouteForDay]);
+    if (map.isStyleLoaded()) applyLayers();
+    else map.once("styledata", applyLayers);
+  }, [mapReady, selectedDay, tick]);
 
-  const onLoad = useCallback((map: google.maps.Map) => {
-    setMap(map);
-  }, []);
+  // Render numbered markers for the selected day.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
 
-  const onUnmount = useCallback(() => {
-    setMap(null);
-    setRoutesLoaded(false);
-  }, []);
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
 
-  if (!isApiLoaded) {
-    return <div>Loading...</div>;
+    locations.forEach((loc, i) => {
+      const el = document.createElement("div");
+      el.style.cssText = `
+        width: 32px; height: 32px; border-radius: 50%;
+        background: ${PRIMARY_COLOR}; color: white;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: 14px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+        border: 2px solid white; cursor: pointer;
+      `;
+      el.textContent = String(i + 1);
+      const marker = new mapboxgl.Marker({ element: el })
+        .setLngLat([loc.lng, loc.lat])
+        .setPopup(new mapboxgl.Popup({ offset: 16 }).setText(loc.title))
+        .addTo(map);
+      markersRef.current.push(marker);
+    });
+  }, [locations, mapReady]);
+
+  if (!MAPBOX_TOKEN) {
+    return (
+      <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">
+        Mapbox token missing
+      </div>
+    );
   }
 
-  return (
-    <GoogleMap
-      mapContainerStyle={containerStyle}
-      zoom={15}
-      onLoad={onLoad}
-      onUnmount={onUnmount}
-      options={mapOptions}
-    >
-      {routesLoaded && Object.entries(cachedRoutesRef.current).map(([day, routes]) => (
-        routes.map((route, routeIndex) => (
-          <Polyline
-            key={`${day}-${routeIndex}`}
-            path={route.path}
-            options={{
-              strokeColor: '#FF7F51',
-              strokeOpacity: Number(day) === selectedDay ? 1.0 : 0.3,
-              strokeWeight: Number(day) === selectedDay ? 4 : 2,
-              zIndex: Number(day) === selectedDay ? 2 : 1
-            }}
-          />
-        ))
-      ))}
-
-      {locations.map((location, index) => (
-        <Marker
-          key={`${location.lat}-${location.lng}-${index}`}
-          position={{ lat: location.lat, lng: location.lng }}
-          label={{
-            text: (index + 1).toString(),
-            color: "white",
-            fontSize: "14px",
-            fontWeight: "bold"
-          }}
-          zIndex={3}
-        />
-      ))}
-    </GoogleMap>
-  );
+  return <div ref={containerRef} className="w-full h-full" />;
 };
 
 export default RouteMap;

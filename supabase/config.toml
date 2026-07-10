@@ -48,4 +48,6 @@ project_id = "nuhiqahpbaqblcraazwn"
     verify_jwt = false
   [functions.user]
     verify_jwt = false
+  [functions.notify-release]
+    verify_jwt = false
 

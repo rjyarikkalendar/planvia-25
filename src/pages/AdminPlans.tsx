@@ -15,6 +15,7 @@ import { LiveGenerationStatus } from "@/components/LiveGenerationStatus";
 import { LiveCitySyncStatus } from "@/components/LiveCitySyncStatus";
 import { BackfillPlacesCard } from "@/components/BackfillPlacesCard";
 import { AuditPlaceImagesCard } from "@/components/AuditPlaceImagesCard";
+import { NotifyReleaseCard } from "@/components/NotifyReleaseCard";
 
 
 interface PlaceRow {
@@ -442,6 +443,7 @@ const AdminPlans = () => {
         <LiveCitySyncStatus />
         <BackfillPlacesCard />
         <AuditPlaceImagesCard />
+        <NotifyReleaseCard />
         <Card>
 
           <CardHeader>

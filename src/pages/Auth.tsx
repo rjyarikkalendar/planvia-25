@@ -299,17 +299,6 @@ const Auth = () => {
               className="text-primary"
             >
               {t(isSignUp ? "alreadyHaveAccount" : "needAccount")}
-          <div className="text-center">
-            <Button
-              variant="link"
-              onClick={() => {
-                setIsSignUp(!isSignUp);
-                setConfirmPassword("");
-                setAuthError("");
-              }}
-              className="text-primary"
-            >
-              {t(isSignUp ? "alreadyHaveAccount" : "needAccount")}
             </Button>
           </div>
         </div>

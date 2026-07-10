@@ -66,7 +66,6 @@ const RouteView = () => {
   if (!isMobile) {
     return (
       <div className="h-screen flex flex-col">
-        {authPromptDialog}
         <div className="sticky top-0 z-[2000]">
           <Header
             title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}
@@ -110,7 +109,6 @@ const RouteView = () => {
   // Mobile layout: bottom sheet over map
   return (
     <div className="h-screen flex flex-col">
-      {authPromptDialog}
       <div className="sticky top-0 z-[2000]">
         <Header
           title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}

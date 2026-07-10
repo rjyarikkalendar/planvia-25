@@ -16,7 +16,6 @@ const SHEET_HEIGHTS = ['25vh', 'calc(100vh - 180px)'];
 const RouteView = () => {
   const { tripId } = useParams();
   const location = useLocation();
-  const navigate = useNavigate();
   const stateId = location.state?.tripId;
   const currentTripId = tripId || stateId || DEMO_TRIP_ID;
 
@@ -24,23 +23,11 @@ const RouteView = () => {
   const [routeInfo, setRouteInfo] = useState<Array<{ distance: string; duration: string }>>([]);
   const [sheetHeightIndex, setSheetHeightIndex] = useState(0);
   const [showSheet, setShowSheet] = useState(true);
-  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const { data: tripPlan, isLoading } = useTripPlan(currentTripId);
   const isMobile = useIsMobile();
   const { t, language, localizeContent } = useLanguage();
   const isRu = language === "ru";
 
-  // Check if plan is TEMPORARY and user is not logged in
-  useEffect(() => {
-    if (!tripPlan) return;
-    if (tripPlan.access === "TEMPORARY") {
-      supabase.auth.getUser().then(({ data: { user } }) => {
-        if (!user) {
-          setShowAuthPrompt(true);
-        }
-      });
-    }
-  }, [tripPlan]);
 
   const localizedTripPlan = useMemo(() => localizeContent(tripPlan), [tripPlan, localizeContent]);
 

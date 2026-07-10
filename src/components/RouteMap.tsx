@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { supabase } from "@/integrations/supabase/client";
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string;
 mapboxgl.accessToken = MAPBOX_TOKEN;
@@ -55,27 +56,41 @@ function straightSegment(a: Location, b: Location): RouteSegment {
       [b.lng, b.lat],
     ],
     distance: formatDistance(meters),
-    duration: formatDuration((meters / 1.4) /* ~1.4 m/s walking */),
+    duration: formatDuration(meters / 1.4 /* ~1.4 m/s walking */),
   };
 }
 
-async function fetchWalkingSegment(a: Location, b: Location): Promise<RouteSegment> {
-  const coords = `${a.lng},${a.lat};${b.lng},${b.lat}`;
-  const url = `https://api.mapbox.com/directions/v5/mapbox/walking/${coords}?geometries=geojson&overview=full&access_token=${MAPBOX_TOKEN}`;
+// Fetch a full day's walking segments through the cached edge function.
+// Falls back to straight lines for any segment the backend couldn't resolve.
+async function fetchWalkingSegments(dayLocs: Location[]): Promise<RouteSegment[]> {
+  const segments = [] as Array<{ from: { lat: number; lng: number }; to: { lat: number; lng: number } }>;
+  for (let i = 0; i < dayLocs.length - 1; i++) {
+    segments.push({
+      from: { lat: dayLocs[i].lat, lng: dayLocs[i].lng },
+      to: { lat: dayLocs[i + 1].lat, lng: dayLocs[i + 1].lng },
+    });
+  }
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Directions ${res.status}`);
-    const json = await res.json();
-    const route = json.routes?.[0];
-    if (!route) throw new Error("no route");
-    return {
-      coordinates: route.geometry.coordinates as [number, number][],
-      distance: formatDistance(route.distance),
-      duration: formatDuration(route.duration),
-    };
+    const { data, error } = await supabase.functions.invoke("mapbox-directions", {
+      body: { profile: "walking", segments },
+    });
+    if (error) throw error;
+    const out: RouteSegment[] = [];
+    (data?.segments || []).forEach((seg: any, i: number) => {
+      if (seg && Array.isArray(seg.coordinates) && seg.coordinates.length) {
+        out.push({
+          coordinates: seg.coordinates,
+          distance: formatDistance(seg.distance_meters),
+          duration: formatDuration(seg.duration_seconds),
+        });
+      } else {
+        out.push(straightSegment(dayLocs[i], dayLocs[i + 1]));
+      }
+    });
+    return out;
   } catch (err) {
-    console.warn("[RouteMap] walking directions failed, using straight line:", err);
-    return straightSegment(a, b);
+    console.warn("[RouteMap] mapbox-directions failed, using straight lines:", err);
+    return segments.map((_, i) => straightSegment(dayLocs[i], dayLocs[i + 1]));
   }
 }
 
@@ -127,10 +142,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   // Load routes for a single day.
   const loadDay = useCallback(async (day: number, dayLocs: Location[]) => {
     if (cachedRoutesRef.current[day] || dayLocs.length < 2) return cachedRoutesRef.current[day];
-    const segments: RouteSegment[] = [];
-    for (let i = 0; i < dayLocs.length - 1; i++) {
-      segments.push(await fetchWalkingSegment(dayLocs[i], dayLocs[i + 1]));
-    }
+    const segments = await fetchWalkingSegments(dayLocs);
     cachedRoutesRef.current[day] = segments;
     return segments;
   }, []);

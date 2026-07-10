@@ -50,4 +50,6 @@ project_id = "nuhiqahpbaqblcraazwn"
     verify_jwt = false
   [functions.notify-release]
     verify_jwt = false
+  [functions.mapbox-directions]
+    verify_jwt = false
 

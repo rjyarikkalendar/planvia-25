@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /payment/
+Disallow: /profile
+Disallow: /subscription
+Disallow: /unsubscribe
+
+Sitemap: https://yourplanvia.com/sitemap.xml

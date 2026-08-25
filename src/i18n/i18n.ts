@@ -178,7 +178,14 @@ const translations = {
     "place.viewOnMap": "View on map",
     "place.previousPhoto": "Previous photo",
     "place.nextPhoto": "Next photo",
-    "place.details": "Place details"
+    "place.details": "Place details",
+    "booking.title": "Tickets & Hotels",
+    "booking.subtitle": "Flights, trains and hotels — search and book at the best prices",
+    "booking.tabFlights": "Flights",
+    "booking.tabTrains": "Trains",
+    "booking.tabHotels": "Hotels",
+    "booking.trainsHint": "Train tickets are available for routes in Russia and the CIS. The service is provided in Russian.",
+    "booking.disclaimer": "Search and booking are provided by our partners — Aviasales, Hotellook and Tutu.ru. You complete the purchase on the partner's website."
   },
   es: {
     home: "Inicio",
@@ -354,7 +361,14 @@ const translations = {
     "place.viewOnMap": "Ver en el mapa",
     "place.previousPhoto": "Foto anterior",
     "place.nextPhoto": "Foto siguiente",
-    "place.details": "Detalles del lugar"
+    "place.details": "Detalles del lugar",
+    "booking.title": "Billetes y Hoteles",
+    "booking.subtitle": "Vuelos, trenes y hoteles — busca y reserva al mejor precio",
+    "booking.tabFlights": "Vuelos",
+    "booking.tabTrains": "Trenes",
+    "booking.tabHotels": "Hoteles",
+    "booking.trainsHint": "Los billetes de tren están disponibles para rutas en Rusia y la CEI. El servicio está en ruso.",
+    "booking.disclaimer": "La búsqueda y la reserva las proporcionan nuestros socios: Aviasales, Hotellook y Tutu.ru. La compra se completa en el sitio del socio."
   },
   ru: {
     home: "Главная",
@@ -530,7 +544,14 @@ const translations = {
     "place.viewOnMap": "Открыть на карте",
     "place.previousPhoto": "Предыдущее фото",
     "place.nextPhoto": "Следующее фото",
-    "place.details": "Детали места"
+    "place.details": "Детали места",
+    "booking.title": "Билеты и Отели",
+    "booking.subtitle": "Авиабилеты, ж/д билеты и отели — поиск и бронирование по лучшим ценам",
+    "booking.tabFlights": "Авиабилеты",
+    "booking.tabTrains": "Ж/д билеты",
+    "booking.tabHotels": "Отели",
+    "booking.trainsHint": "Ж/д билеты доступны для маршрутов по России и СНГ.",
+    "booking.disclaimer": "Поиск и бронирование предоставляют наши партнёры — Авиасейлс, Hotellook и Туту.ру. Покупка завершается на сайте партнёра."
   }
 };
 

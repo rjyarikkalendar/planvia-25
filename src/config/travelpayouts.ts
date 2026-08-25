@@ -4,13 +4,19 @@
  * Marker (Partner ID) is a PUBLIC affiliate identifier — it is visible in
  * widget URLs on the client by design, so keeping it in code is safe.
  *
- * Where to find it: Travelpayouts dashboard -> profile -> Partner ID (marker).
- * If a widget layout needs to change, generate the widget in the dashboard
- * (Tools -> Widgets) and copy the promo_id / query params here.
+ * IMPORTANT: promo_id below are placeholders. Each widget in Travelpayouts is
+ * generated per-account: open Travelpayouts dashboard -> program (Aviasales /
+ * Hotellook / Tutu.ru) -> Tools -> Widgets -> customize -> copy the script src
+ * URL, then paste its promo_id (and any extra params) here. Widgets with a
+ * foreign promo_id are usually domain-locked and will not render on our site.
  */
 
 // TODO: replace with your real Travelpayouts marker (Partner ID)
 export const TRAVELPAYOUTS_MARKER = "YOUR_MARKER";
+
+// TODO: replace with promo_ids from YOUR generated widgets (dashboard -> Tools -> Widgets)
+const FLIGHTS_PROMO_ID = "4044"; // Aviasales widget
+const HOTELS_PROMO_ID = "4132"; // Hotellook widget
 
 // Brand primary color (hsl(14 100% 60%)) for widget buttons
 const BRAND_COLOR = "%23FF5733"; // URL-encoded #FF5733

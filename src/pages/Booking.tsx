@@ -9,6 +9,7 @@ import {
   buildFlightsWidgetSrc,
   buildHotelsWidgetSrc,
   buildTrainsWidgetSrc,
+  TUTU_CONTAINER_ID,
   type WidgetLocale,
 } from "@/config/travelpayouts";
 
@@ -88,6 +89,7 @@ const Booking = () => {
                 key="trains"
                 src={trainsSrc}
                 scriptId="widScrParams"
+                containerId={TUTU_CONTAINER_ID}
                 minHeight={420}
               />
               <p className="mt-3 text-xs text-muted-foreground">{t("booking.trainsHint")}</p>

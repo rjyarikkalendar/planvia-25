@@ -26,7 +26,7 @@ export type WidgetLocale = "ru" | "en" | "es";
 /** Aviasales flights search form (campaign_id=100) */
 export const buildFlightsWidgetSrc = (locale: WidgetLocale, currency: string): string => {
   const params = new URLSearchParams({
-    promo_id: "4044",
+    promo_id: FLIGHTS_PROMO_ID,
     campaign_id: "100",
     shmarker: TRAVELPAYOUTS_MARKER,
     locale,
@@ -44,7 +44,7 @@ export const buildFlightsWidgetSrc = (locale: WidgetLocale, currency: string): s
 /** Hotellook hotels search form (campaign_id=101) */
 export const buildHotelsWidgetSrc = (locale: WidgetLocale, currency: string): string => {
   const params = new URLSearchParams({
-    promo_id: "4132",
+    promo_id: HOTELS_PROMO_ID,
     campaign_id: "101",
     shmarker: TRAVELPAYOUTS_MARKER,
     locale,
@@ -64,12 +64,15 @@ export const buildHotelsWidgetSrc = (locale: WidgetLocale, currency: string): st
  * The widget merges utm_* params from its own script URL into booking links —
  * that is how partner attribution is carried over.
  * Tabs: 0=avia, 1=train, 2=bus, 3=tour. We show trains only.
+ * The widget renders into a container whose id is passed via the `id` param.
  * The widget itself is Russian-only (RU/CIS rail), locale is fixed to "ru".
  */
+export const TUTU_CONTAINER_ID = "tutu-trains-widget";
+
 export const buildTrainsWidgetSrc = (): string => {
   return (
     "https://partner.tutu.ru/js/tutuWidget.js" +
-    "?openNewTab=true&width=0&showLogo=false&showLogoTab=false" +
+    `?id=${TUTU_CONTAINER_ID}&openNewTab=true&width=0&showLogo=false&showLogoTab=false` +
     "&formTabs=[1]&tabDef=1&colorTheme=basic_white&locale=ru" +
     `&utm_source=planvia&utm_medium=widget&utm_campaign=${TRAVELPAYOUTS_MARKER}`
   );

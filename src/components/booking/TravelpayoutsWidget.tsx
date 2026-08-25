@@ -42,7 +42,7 @@ const TravelpayoutsWidget = ({ src, scriptId, containerId, minHeight = 480 }: Tr
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
       const rendered = [...container.querySelectorAll("*")].some(
-        (el) => el.tagName !== "SCRIPT" && (el.shadowRoot || el.offsetHeight > 40)
+        (el) => el.tagName !== "SCRIPT" && (el.shadowRoot || (el as HTMLElement).offsetHeight > 40)
       );
       if (rendered || Date.now() - startedAt > 12000) {
         setLoading(false);

@@ -1,0 +1,70 @@
+/**
+ * Travelpayouts partner widgets configuration.
+ *
+ * Marker (Partner ID) is a PUBLIC affiliate identifier — it is visible in
+ * widget URLs on the client by design, so keeping it in code is safe.
+ *
+ * Where to find it: Travelpayouts dashboard -> profile -> Partner ID (marker).
+ * If a widget layout needs to change, generate the widget in the dashboard
+ * (Tools -> Widgets) and copy the promo_id / query params here.
+ */
+
+// TODO: replace with your real Travelpayouts marker (Partner ID)
+export const TRAVELPAYOUTS_MARKER = "YOUR_MARKER";
+
+// Brand primary color (hsl(14 100% 60%)) for widget buttons
+const BRAND_COLOR = "%23FF5733"; // URL-encoded #FF5733
+
+export type WidgetLocale = "ru" | "en" | "es";
+
+/** Aviasales flights search form (campaign_id=100) */
+export const buildFlightsWidgetSrc = (locale: WidgetLocale, currency: string): string => {
+  const params = new URLSearchParams({
+    promo_id: "4044",
+    campaign_id: "100",
+    shmarker: TRAVELPAYOUTS_MARKER,
+    locale,
+    currency,
+    target_blank: "true",
+    plain: "true",
+    border_radius: "12",
+    powered_by: "true",
+    color_button: BRAND_COLOR,
+    color_button_text: "%23ffffff",
+  });
+  return `https://tp.media/content?${params.toString()}`;
+};
+
+/** Hotellook hotels search form (campaign_id=101) */
+export const buildHotelsWidgetSrc = (locale: WidgetLocale, currency: string): string => {
+  const params = new URLSearchParams({
+    promo_id: "4132",
+    campaign_id: "101",
+    shmarker: TRAVELPAYOUTS_MARKER,
+    locale,
+    currency,
+    target_blank: "true",
+    plain: "true",
+    border_radius: "12",
+    powered_by: "true",
+    color_button: BRAND_COLOR,
+    color_button_text: "%23ffffff",
+  });
+  return `https://tp.media/content?${params.toString()}`;
+};
+
+/**
+ * Tutu.ru trains search form (Travelpayouts Tutu program).
+ * The widget merges utm_* params from its own script URL into booking links —
+ * that is how partner attribution is carried over.
+ * Tabs: 0=avia, 1=train, 2=bus, 3=tour. We show trains only.
+ * The widget itself is Russian-only (RU/CIS rail), locale is fixed to "ru".
+ */
+export const buildTrainsWidgetSrc = (): string => {
+  return (
+    "https://partner.tutu.ru/js/tutuWidget.js" +
+    "?openNewTab=true&width=0&showLogo=false&showLogoTab=false" +
+    "&formTabs=[1]&tabDef=1&colorTheme=basic_white&locale=ru" +
+    `&utm_source=planvia&utm_medium=widget&utm_campaign=${TRAVELPAYOUTS_MARKER}`
+  );
+};

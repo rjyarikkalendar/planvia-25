@@ -26,6 +26,7 @@ import Legal from './pages/Legal';
 import Subscription from './pages/Subscription';
 import CookieBanner from './components/CookieBanner';
 import ReleaseNote from './pages/ReleaseNote';
+import PageHead from './components/PageHead';
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({

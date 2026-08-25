@@ -11,8 +11,7 @@
  * foreign promo_id are usually domain-locked and will not render on our site.
  */
 
-// TODO: replace with your real Travelpayouts marker (Partner ID)
-export const TRAVELPAYOUTS_MARKER = "YOUR_MARKER";
+export const TRAVELPAYOUTS_MARKER = "720088";
 
 // TODO: replace with promo_ids from YOUR generated widgets (dashboard -> Tools -> Widgets)
 const FLIGHTS_PROMO_ID = "4044"; // Aviasales widget

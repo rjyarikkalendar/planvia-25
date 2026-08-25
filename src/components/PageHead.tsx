@@ -16,7 +16,7 @@ interface PageHeadProps {
 export default function PageHead({ title, description, path }: PageHeadProps) {
   const url = `${BASE_URL}${path}`;
   return (
-    <Helmet>
+    <Helmet prioritizeSeoTags>
       <title>{title}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={url} />

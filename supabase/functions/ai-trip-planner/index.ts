@@ -49,6 +49,9 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 
 const MAX_PLACES_PER_DAY = 5;
+// Places inside one day must be within this distance of each other (walking-friendly).
+const INTRA_DAY_PROXIMITY_KM = 3;
+
 const MIN_PLACES_PER_DAY = 2;
 const MAX_BATCH_RETRIES = 2;
 
@@ -516,10 +519,13 @@ async function generateBatch(opts: {
   }
   for (const day of parsed.data || []) delete day.backup_places;
 
-  if (GOOGLE_PLACES_API_KEY) {
-    try { parsed = await optimizePlanByProximity(parsed); }
-    catch (err) { console.warn("[batch] proximity failed:", err instanceof Error ? err.message : String(err)); }
+  try {
+    parsed = await optimizePlanByProximity(parsed, intraDayRadiusKm(opts.locationCtx.type));
+  } catch (err) {
+    console.warn("[batch] proximity failed:", err instanceof Error ? err.message : String(err));
   }
+  parsed = stripCoordHints(parsed);
+
 
   return { success: true, content: parsed, model: aiResponse.model };
 }
@@ -975,10 +981,11 @@ async function validateAndReplaceWithBackups(
           console.log(`[validate] Day ${day.day} — proximity drop "${vp.place.name}": ${d.toFixed(1)}km > ${maxIntraDayKm}km from anchor "${anchor.place.name}"`);
         }
       }
-      day.places = kept.map(k => k.place);
+      day.places = kept.map(k => attachCoordHints(k));
     } else {
-      day.places = validatedPlaces.map(k => k.place);
+      day.places = validatedPlaces.map(k => attachCoordHints(k));
     }
+
   }
 
   plan.data = plan.data.filter((d: any) => (d.places || []).length > 0);
@@ -995,142 +1002,144 @@ function collectAllPlanNames(plan: any): string[] {
   return names;
 }
 
-async function optimizePlanByProximity(plan: any): Promise<any> {
+/**
+ * Regroup places across the days of a batch so that each day contains only
+ * places that are close to each other (default: within `intraDayKm` of the
+ * day's cluster seed), then order each day by nearest-neighbour walking route.
+ *
+ * Coordinates come from validation (`__lat`/`__lng` attached to each place);
+ * only places without them are geocoded, so this step is normally free.
+ * Nothing is dropped here — places that fit no tight cluster are merged into
+ * the geographically nearest day.
+ */
+async function optimizePlanByProximity(plan: any, intraDayKm = INTRA_DAY_PROXIMITY_KM): Promise<any> {
   const destination = plan.title || "";
-  console.log("Starting proximity optimization for plan:", destination);
+  if (!plan?.data?.length) return plan;
+  console.log(`[proximity] optimizing "${destination}" with intra-day radius ${intraDayKm}km`);
 
-  // Collect all places with their original day assignment
-  const allPlaces: { place: any; dayIndex: number; coords: { lat: number; lng: number } | null }[] = [];
-
-  // Geocode all places in parallel (batched)
-  const geocodePromises: Promise<void>[] = [];
+  type Entry = { place: any; dayIndex: number; coords: { lat: number; lng: number } | null };
+  const allPlaces: Entry[] = [];
+  const needGeocode: Entry[] = [];
 
   for (let di = 0; di < plan.data.length; di++) {
-    const day = plan.data[di];
-    for (const place of day.places) {
-      const entry = { place, dayIndex: di, coords: null as { lat: number; lng: number } | null };
+    for (const place of plan.data[di].places || []) {
+      const lat = typeof place.__lat === "number" ? place.__lat : null;
+      const lng = typeof place.__lng === "number" ? place.__lng : null;
+      const entry: Entry = { place, dayIndex: di, coords: lat != null && lng != null ? { lat, lng } : null };
       allPlaces.push(entry);
-      geocodePromises.push(
-        geocodePlace(place.name, destination).then(coords => {
-          entry.coords = coords;
-        })
-      );
+      if (!entry.coords) needGeocode.push(entry);
     }
   }
 
-  await Promise.all(geocodePromises);
+  // Geocode only the leftovers (validation usually already provided coords).
+  await Promise.all(
+    needGeocode.map(e =>
+      geocodePlace(e.place.name, destination)
+        .then(coords => { e.coords = coords; })
+        .catch(() => { /* keep null */ })
+    )
+  );
 
   const geocoded = allPlaces.filter(p => p.coords !== null);
   const notGeocoded = allPlaces.filter(p => p.coords === null);
+  console.log(`[proximity] coords for ${geocoded.length}/${allPlaces.length} places (geocoded ${needGeocode.length})`);
 
-  console.log(`Geocoded ${geocoded.length}/${allPlaces.length} places`);
-
-  if (geocoded.length < 3) {
-    console.log("Too few geocoded places, skipping optimization");
-    return plan;
-  }
-
-  // K-means-like clustering: assign places to days by proximity
   const numDays = plan.data.length;
-
-  // Calculate centroid per day from geocoded places
-  const dayCentroids: { lat: number; lng: number }[] = [];
-  for (let d = 0; d < numDays; d++) {
-    const dayPlaces = geocoded.filter(p => p.dayIndex === d);
-    if (dayPlaces.length > 0) {
-      const avgLat = dayPlaces.reduce((s, p) => s + p.coords!.lat, 0) / dayPlaces.length;
-      const avgLng = dayPlaces.reduce((s, p) => s + p.coords!.lng, 0) / dayPlaces.length;
-      dayCentroids.push({ lat: avgLat, lng: avgLng });
-    } else {
-      // Fallback: use overall centroid
-      const avgLat = geocoded.reduce((s, p) => s + p.coords!.lat, 0) / geocoded.length;
-      const avgLng = geocoded.reduce((s, p) => s + p.coords!.lng, 0) / geocoded.length;
-      dayCentroids.push({ lat: avgLat, lng: avgLng });
-    }
+  if (geocoded.length < 3 || numDays < 1) {
+    console.log("[proximity] too few geocoded places, skipping");
+    return stripCoordHints(plan);
   }
 
-  // Reassign each geocoded place to the nearest centroid day
-  // But respect MAX_PLACES_PER_DAY limit
-  const dayBuckets: typeof geocoded[] = Array.from({ length: numDays }, () => []);
-
-  // Sort places by distance to their nearest centroid (most "obvious" assignments first)
-  const placesWithBestDay = geocoded.map(p => {
-    let bestDay = 0;
-    let bestDist = Infinity;
-    for (let d = 0; d < numDays; d++) {
-      const dist = haversineKm(p.coords!.lat, p.coords!.lng, dayCentroids[d].lat, dayCentroids[d].lng);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestDay = d;
-      }
+  // ── 1. Greedy tight clustering: seed = place with most neighbours within radius
+  const unassigned = [...geocoded];
+  const clusters: Entry[][] = [];
+  while (unassigned.length > 0) {
+    let seedIdx = 0;
+    let bestNeighbours = -1;
+    for (let i = 0; i < unassigned.length; i++) {
+      const n = unassigned.filter((o, j) =>
+        j !== i && haversineKm(unassigned[i].coords!.lat, unassigned[i].coords!.lng, o.coords!.lat, o.coords!.lng) <= intraDayKm
+      ).length;
+      if (n > bestNeighbours) { bestNeighbours = n; seedIdx = i; }
     }
-    return { ...p, bestDay, bestDist };
-  }).sort((a, b) => a.bestDist - b.bestDist);
-
-  // Greedy assignment
-  for (const p of placesWithBestDay) {
-    if (dayBuckets[p.bestDay].length < MAX_PLACES_PER_DAY) {
-      dayBuckets[p.bestDay].push(p);
-    } else {
-      // Find next closest day with space
-      const distances = dayCentroids
-        .map((c, d) => ({ d, dist: haversineKm(p.coords!.lat, p.coords!.lng, c.lat, c.lng) }))
-        .sort((a, b) => a.dist - b.dist);
-      let assigned = false;
-      for (const { d } of distances) {
-        if (dayBuckets[d].length < MAX_PLACES_PER_DAY) {
-          dayBuckets[d].push(p);
-          assigned = true;
-          break;
-        }
-      }
-      if (!assigned) {
-        // All full, add to original day anyway
-        dayBuckets[p.dayIndex].push(p);
-      }
-    }
+    const seed = unassigned.splice(seedIdx, 1)[0];
+    const cluster: Entry[] = [seed];
+    const candidates = unassigned
+      .map((o, i) => ({ i, d: haversineKm(seed.coords!.lat, seed.coords!.lng, o.coords!.lat, o.coords!.lng) }))
+      .filter(c => c.d <= intraDayKm)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, MAX_PLACES_PER_DAY - 1)
+      .map(c => c.i)
+      .sort((a, b) => b - a); // remove from the end first
+    for (const i of candidates) cluster.push(unassigned.splice(i, 1)[0]);
+    clusters.push(cluster);
   }
 
-  // Distribute non-geocoded places to days that have room
+  const centroidOf = (c: Entry[]) => ({
+    lat: c.reduce((s, p) => s + p.coords!.lat, 0) / c.length,
+    lng: c.reduce((s, p) => s + p.coords!.lng, 0) / c.length,
+  });
+
+  // ── 2. Reduce clusters down to the number of days (merge smallest into nearest)
+  clusters.sort((a, b) => b.length - a.length);
+  while (clusters.length > numDays) {
+    const small = clusters.pop()!;
+    const sc = centroidOf(small);
+    let bestIdx = 0;
+    let bestScore = Infinity;
+    for (let i = 0; i < clusters.length; i++) {
+      const c = centroidOf(clusters[i]);
+      const d = haversineKm(sc.lat, sc.lng, c.lat, c.lng);
+      // prefer near clusters that still have room
+      const score = d + (clusters[i].length >= MAX_PLACES_PER_DAY ? 1000 : 0);
+      if (score < bestScore) { bestScore = score; bestIdx = i; }
+    }
+    clusters[bestIdx].push(...small);
+    clusters.sort((a, b) => b.length - a.length);
+  }
+
+  // ── 3. Fill empty days by splitting oversized clusters
+  while (clusters.length < numDays) {
+    clusters.sort((a, b) => b.length - a.length);
+    const biggest = clusters[0];
+    if (!biggest || biggest.length < 2) break;
+    const c = centroidOf(biggest);
+    biggest.sort((a, b) =>
+      haversineKm(a.coords!.lat, a.coords!.lng, c.lat, c.lng) - haversineKm(b.coords!.lat, b.coords!.lng, c.lat, c.lng)
+    );
+    clusters.push(biggest.splice(Math.ceil(biggest.length / 2)));
+  }
+
+  const dayBuckets: Entry[][] = Array.from({ length: numDays }, (_, i) => clusters[i] ?? []);
+
+  // ── 4. Non-geocoded places go to the day with the most room
   for (const p of notGeocoded) {
-    if (dayBuckets[p.dayIndex].length < MAX_PLACES_PER_DAY) {
-      dayBuckets[p.dayIndex].push(p);
-    } else {
-      for (let d = 0; d < numDays; d++) {
-        if (dayBuckets[d].length < MAX_PLACES_PER_DAY) {
-          dayBuckets[d].push(p);
-          break;
-        }
-      }
-    }
+    const target = dayBuckets
+      .map((b, d) => ({ d, len: b.length }))
+      .sort((a, b) => a.len - b.len)[0];
+    dayBuckets[target.d].push(p);
   }
 
-  // Within each day, sort by nearest-neighbor for walking order
+  // ── 5. Nearest-neighbour walking order inside each day
   for (let d = 0; d < numDays; d++) {
     const bucket = dayBuckets[d];
     const withCoords = bucket.filter(p => p.coords);
-    if (withCoords.length < 2) continue;
-
-    const ordered: typeof withCoords = [withCoords[0]];
-    const remaining = withCoords.slice(1);
-
-    while (remaining.length > 0) {
-      const last = ordered[ordered.length - 1];
-      let nearestIdx = 0;
-      let nearestDist = Infinity;
-      for (let i = 0; i < remaining.length; i++) {
-        const dist = haversineKm(last.coords!.lat, last.coords!.lng, remaining[i].coords!.lat, remaining[i].coords!.lng);
-        if (dist < nearestDist) {
-          nearestDist = dist;
-          nearestIdx = i;
-        }
-      }
-      ordered.push(remaining.splice(nearestIdx, 1)[0]);
-    }
-
-    // Add back non-geocoded ones at the end
     const withoutCoords = bucket.filter(p => !p.coords);
-    dayBuckets[d] = [...ordered, ...withoutCoords];
+    if (withCoords.length >= 2) {
+      const ordered: Entry[] = [withCoords[0]];
+      const remaining = withCoords.slice(1);
+      while (remaining.length > 0) {
+        const last = ordered[ordered.length - 1];
+        let nearestIdx = 0;
+        let nearestDist = Infinity;
+        for (let i = 0; i < remaining.length; i++) {
+          const dist = haversineKm(last.coords!.lat, last.coords!.lng, remaining[i].coords!.lat, remaining[i].coords!.lng);
+          if (dist < nearestDist) { nearestDist = dist; nearestIdx = i; }
+        }
+        ordered.push(remaining.splice(nearestIdx, 1)[0]);
+      }
+      dayBuckets[d] = [...ordered, ...withoutCoords];
+    }
   }
 
   // Rebuild plan data
@@ -1143,13 +1152,47 @@ async function optimizePlanByProximity(plan: any): Promise<any> {
     })),
   }));
 
-  // Log optimization results
-  for (const day of optimizedData) {
-    console.log(`Optimized Day ${day.day}: ${day.places.map((p: any) => p.name).join(" → ")}`);
+  for (let d = 0; d < optimizedData.length; d++) {
+    const coords = (dayBuckets[d] || []).filter(p => p.coords);
+    let span = 0;
+    for (let i = 0; i < coords.length; i++)
+      for (let j = i + 1; j < coords.length; j++)
+        span = Math.max(span, haversineKm(coords[i].coords!.lat, coords[i].coords!.lng, coords[j].coords!.lat, coords[j].coords!.lng));
+    console.log(`[proximity] Day ${optimizedData[d].day} (span ${span.toFixed(1)}km): ${optimizedData[d].places.map((p: any) => p.name).join(" → ")}`);
   }
 
   return { ...plan, data: optimizedData };
 }
+
+/** Remove internal coordinate hints attached during validation. */
+/** Max walking distance allowed between places of the same day, per location type. */
+function intraDayRadiusKm(locationType?: string): number {
+  switch (locationType) {
+    case "city": return INTRA_DAY_PROXIMITY_KM;      // 3 km — walkable
+    case "region": return 15;
+    case "country":
+    case "continent": return 30;
+    default: return INTRA_DAY_PROXIMITY_KM;
+  }
+}
+
+/** Carry validated coordinates on the place object so proximity needs no geocoding. */
+function attachCoordHints(vp: { place: any; lat?: number; lng?: number }): any {
+  if (typeof vp.lat === "number" && typeof vp.lng === "number") {
+    vp.place.__lat = vp.lat;
+    vp.place.__lng = vp.lng;
+  }
+  return vp.place;
+}
+
+function stripCoordHints(plan: any): any {
+
+  for (const day of plan?.data || []) {
+    for (const p of day.places || []) { delete p.__lat; delete p.__lng; }
+  }
+  return plan;
+}
+
 
 // ── Database ─────────────────────────────────────────────────
 async function saveTripPlanToDatabase(

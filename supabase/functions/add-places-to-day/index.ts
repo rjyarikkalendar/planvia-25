@@ -226,6 +226,14 @@ serve(async (req) => {
       });
     }
 
+    // --- Step 3b: re-order the whole day by nearest-neighbour walking route ---
+    try {
+      await reorderDayByProximity(supabase, tripPlanId, dayNumber);
+    } catch (e) {
+      console.warn("[add-places-to-day] reorder failed:", String(e));
+    }
+
+
     // --- Step 4: enrich AI-created places + translate (non-blocking) ---
     if (aiCreatedPlaceIds.length > 0) {
       try {

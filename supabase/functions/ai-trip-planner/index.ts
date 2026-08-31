@@ -519,10 +519,13 @@ async function generateBatch(opts: {
   }
   for (const day of parsed.data || []) delete day.backup_places;
 
-  if (GOOGLE_PLACES_API_KEY) {
-    try { parsed = await optimizePlanByProximity(parsed); }
-    catch (err) { console.warn("[batch] proximity failed:", err instanceof Error ? err.message : String(err)); }
+  try {
+    parsed = await optimizePlanByProximity(parsed, intraDayRadiusKm(opts.locationCtx.type));
+  } catch (err) {
+    console.warn("[batch] proximity failed:", err instanceof Error ? err.message : String(err));
   }
+  parsed = stripCoordHints(parsed);
+
 
   return { success: true, content: parsed, model: aiResponse.model };
 }

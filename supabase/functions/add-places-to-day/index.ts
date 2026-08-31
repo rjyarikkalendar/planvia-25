@@ -575,3 +575,52 @@ async function enrichSinglePlace(supabase: any, placeId: string, storageBaseUrl:
     console.warn(`[add-places-to-day][enrich] err ${placeId}:`, String(err));
   }
 }
+
+// ── Proximity ordering ───────────────────────────────────────
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/** Sort all places of one day into a nearest-neighbour walking order. */
+async function reorderDayByProximity(supabase: any, tripPlanId: string, dayNumber: number) {
+  const { data: links } = await supabase
+    .from("trip_plan_places")
+    .select("id, order_number, places(id, latitude, longitude)")
+    .eq("trip_plan_id", tripPlanId)
+    .eq("day_number", dayNumber)
+    .order("order_number", { ascending: true });
+
+  if (!links || links.length < 3) return;
+
+  const withCoords = links.filter((l: any) => l.places?.latitude != null && l.places?.longitude != null);
+  const withoutCoords = links.filter((l: any) => !(l.places?.latitude != null && l.places?.longitude != null));
+  if (withCoords.length < 3) return;
+
+  const ordered: any[] = [withCoords[0]];
+  const remaining = withCoords.slice(1);
+  while (remaining.length > 0) {
+    const last = ordered[ordered.length - 1].places;
+    let nearest = 0;
+    let nearestDist = Infinity;
+    for (let i = 0; i < remaining.length; i++) {
+      const p = remaining[i].places;
+      const d = haversineKm(Number(last.latitude), Number(last.longitude), Number(p.latitude), Number(p.longitude));
+      if (d < nearestDist) { nearestDist = d; nearest = i; }
+    }
+    ordered.push(remaining.splice(nearest, 1)[0]);
+  }
+
+  const final = [...ordered, ...withoutCoords];
+  await Promise.all(
+    final.map((l, idx) =>
+      supabase.from("trip_plan_places").update({ order_number: idx + 1 }).eq("id", l.id)
+    )
+  );
+  console.log(`[add-places-to-day] day ${dayNumber} reordered by proximity (${final.length} places)`);
+}

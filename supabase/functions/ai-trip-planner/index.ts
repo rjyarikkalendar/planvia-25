@@ -1165,7 +1165,28 @@ async function optimizePlanByProximity(plan: any, intraDayKm = INTRA_DAY_PROXIMI
 }
 
 /** Remove internal coordinate hints attached during validation. */
+/** Max walking distance allowed between places of the same day, per location type. */
+function intraDayRadiusKm(locationType?: string): number {
+  switch (locationType) {
+    case "city": return INTRA_DAY_PROXIMITY_KM;      // 3 km — walkable
+    case "region": return 15;
+    case "country":
+    case "continent": return 30;
+    default: return INTRA_DAY_PROXIMITY_KM;
+  }
+}
+
+/** Carry validated coordinates on the place object so proximity needs no geocoding. */
+function attachCoordHints(vp: { place: any; lat?: number; lng?: number }): any {
+  if (typeof vp.lat === "number" && typeof vp.lng === "number") {
+    vp.place.__lat = vp.lat;
+    vp.place.__lng = vp.lng;
+  }
+  return vp.place;
+}
+
 function stripCoordHints(plan: any): any {
+
   for (const day of plan?.data || []) {
     for (const p of day.places || []) { delete p.__lat; delete p.__lng; }
   }

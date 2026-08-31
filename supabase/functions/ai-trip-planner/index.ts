@@ -975,10 +975,11 @@ async function validateAndReplaceWithBackups(
           console.log(`[validate] Day ${day.day} — proximity drop "${vp.place.name}": ${d.toFixed(1)}km > ${maxIntraDayKm}km from anchor "${anchor.place.name}"`);
         }
       }
-      day.places = kept.map(k => k.place);
+      day.places = kept.map(k => attachCoordHints(k));
     } else {
-      day.places = validatedPlaces.map(k => k.place);
+      day.places = validatedPlaces.map(k => attachCoordHints(k));
     }
+
   }
 
   plan.data = plan.data.filter((d: any) => (d.places || []).length > 0);

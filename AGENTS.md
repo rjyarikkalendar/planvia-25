@@ -1,3 +1,4 @@
 - Keep partner widget URLs in `src/config/tripServices.ts` and service screens in `src/pages/TripServicePage.tsx`; a single locale-aware configuration prevents divergent translations and attribution.
 - Run Europe city ingestion through the admin-only `bulk-sync-cities` orchestrator and `sync-geodata` worker; paged country/language requests can be resumed without an all-country timeout.
 - Restrict job-table reads with additive restrictive RLS policies and validate admin calls in edge functions; draft database policy changes only apply when accepted.
+- Keep dated release notes in `docs/releases/` with the prior-release link; the admin sender reads the latest note and sends it only on an explicit click.

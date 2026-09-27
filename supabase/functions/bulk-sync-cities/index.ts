@@ -1,4 +1,4 @@
-// Bulk-sync cities for the top-50 tourist countries.
+// Bulk-sync cities for European countries only (continent_code = EU).
 // Persists progress to public.bulk_sync_jobs so the live admin panel can read
 // status reliably across edge worker instances (in-memory was lost on cold-starts).
 
@@ -9,13 +9,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const TOP_TOURIST_COUNTRIES: string[] = [
-  "FR", "ES", "US", "CN", "IT", "TR", "MX", "DE", "TH", "GB",
-  "AT", "JP", "GR", "MY", "PT", "NL", "HK", "SA", "HU", "CA",
-  "PL", "CZ", "RU", "KR", "EG", "AE", "MA", "ID", "IE", "BE",
-  "CH", "SE", "DK", "NO", "FI", "AU", "NZ", "IL", "SG", "VN",
-  "IN", "AR", "BR", "CL", "PE", "ZA", "KE", "PH", "HR", "IS",
-];
 
 type JobStatus = "queued" | "running" | "done" | "error";
 interface CountryProgress {
@@ -185,6 +178,13 @@ Deno.serve(async (req) => {
 
     // ---- start ----
     // Refuse if any non-done job exists in DB (real single-flight, cross-worker).
+    // Jobs whose worker died (no progress for 15 min) are closed so they don't block restarts.
+    const staleBefore = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    await supabase
+      .from("bulk_sync_jobs")
+      .update({ done: true, finished_at: new Date().toISOString(), current_country: null })
+      .eq("done", false)
+      .lt("updated_at", staleBefore);
     const { data: running } = await supabase
       .from("bulk_sync_jobs")
       .select("id, total, countries")
@@ -208,16 +208,12 @@ Deno.serve(async (req) => {
       );
     }
 
-     const europe = body?.scope === 'europe';
-     const { data: europeanCountries, error: countriesError } = europe
-       ? await supabase.from('geo_countries').select('code').eq('continent_code', 'EU')
-       : { data: null, error: null };
+     // Europe only — the loader never touches countries outside continent EU.
+     const europe = true;
+     const { data: europeanCountries, error: countriesError } = await supabase
+       .from('geo_countries').select('code').eq('continent_code', 'EU');
      if (countriesError) throw countriesError;
-     const requested: string[] = europe
-       ? (europeanCountries || []).map((c: { code: string }) => c.code)
-       : Array.isArray(body?.countries) && body.countries.length > 0
-         ? body.countries.map((c: string) => String(c).toUpperCase())
-         : TOP_TOURIST_COUNTRIES;
+     const requested: string[] = (europeanCountries || []).map((c: { code: string }) => c.code);
      if (requested.length === 0) return new Response(JSON.stringify({ error: 'No countries found' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     const { data: existing } = await supabase

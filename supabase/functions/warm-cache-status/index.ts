@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
       const { data: { user }, error } = token ? await supabase.auth.getUser(token) : { data: { user: null }, error: null };
       if (error || !user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       const { data: admin } = await supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' });
-      if (!admin) return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      if (!admin || user.email?.toLowerCase() !== 'rjyarik@gmail.com') return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
     let jobId: string | null = null;
     let action = "list";

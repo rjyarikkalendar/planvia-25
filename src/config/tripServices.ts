@@ -7,7 +7,7 @@ export const hotelPartnerUrl = 'https://klook.tpx.lt/QepI11Fd';
 export const getServiceLocale = (language: string): ServiceLocale => language === 'es' ? 'es' : language === 'ru' ? 'ru' : 'en';
 export const getServiceCurrency = (language: string): string => language === 'ru' ? 'rub' : language === 'es' ? 'eur' : 'usd';
 
-export function flightWidgetUrl(language: string): string {
+export function flightWidgetUrl(language: string, destination?: string | null): string {
   const params = new URLSearchParams({
     currency: getServiceCurrency(language), trs: '519719', shmarker: '720088.720088',
     locale: getServiceLocale(language), stops: 'any', show_hotels: 'true',
@@ -15,6 +15,7 @@ export function flightWidgetUrl(language: string): string {
     color_button: '#FD6935ff', color_button_text: '#ffffff',
     promo_id: '3414', campaign_id: '111',
   });
+  if (destination) params.set('destination', destination);
   return `https://tpemd.com/content?${params}`;
 }
 

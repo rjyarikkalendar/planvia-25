@@ -106,6 +106,7 @@ const Index = () => {
   }, [currentTripId]);
 
   const localizedTripPlan = useLocalizedContent(tripPlan);
+  const flightDestination = useFlightDestination(tripPlan);
   const [addingAttractions, setAddingAttractions] = useState(false);
   const [deleteDayDialogOpen, setDeleteDayDialogOpen] = useState(false);
   const [dayToDelete, setDayToDelete] = useState<number | null>(null);

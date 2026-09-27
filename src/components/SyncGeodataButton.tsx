@@ -127,6 +127,21 @@ export const SyncGeodataButton = () => {
     }
   };
 
+  const startEuropeSync = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('bulk-sync-cities', {
+        body: { action: 'start', scope: 'europe', language: 'all' },
+      });
+      if (error) throw error;
+      if (!data?.jobId) throw new Error(data?.error || 'Нет доступных стран');
+      setBulkJobId(data.jobId);
+      setBulkStatus({ jobId: data.jobId, done: false, total: data.queued || data.total || 0, completed: data.completed || 0, countries: (data.countries || []).map((code: string) => ({ code, status: 'queued' as const })) });
+      toast.success(data.alreadyRunning ? 'Продолжается текущая загрузка' : `Загрузка запущена: ${data.queued} стран`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось начать загрузку');
+    }
+  };
+
   // Poll bulk job status every 5s.
   useEffect(() => {
     if (!bulkJobId) return;
@@ -261,6 +276,17 @@ export const SyncGeodataButton = () => {
       </div>
 
       {/* --- Bulk top-50 cities card --- */}
+      <div className="flex flex-col gap-4 p-6 border rounded-lg bg-card">
+        <h2 className="text-2xl font-bold">Все города Европы</h2>
+        <p className="text-sm text-muted-foreground">Загружает все страницы городов европейских стран на английском, русском и испанском. Расходует запросы Oxilor; запускать после проверки лимита.</p>
+        <AlertDialog>
+          <AlertDialogTrigger asChild><Button variant="outline" disabled={!!bulkRunning} className="self-start gap-2"><Globe2 size={16} />Загрузить Европу</Button></AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader><AlertDialogTitle>Загрузить все города Европы?</AlertDialogTitle><AlertDialogDescription>Каждая страна будет запрошена постранично на трёх языках. Это может занять много времени и израсходовать лимит Oxilor.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>Отмена</AlertDialogCancel><AlertDialogAction onClick={startEuropeSync}>Запустить</AlertDialogAction></AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
       <div className="flex flex-col gap-4 p-6 border rounded-lg bg-card">
         <div className="flex items-start gap-3">
           <Globe2 className="h-6 w-6 text-primary mt-1" />

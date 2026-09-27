@@ -714,6 +714,8 @@ Make sure JSON is valid and contains exactly ${batchSize} day objects with conse
 }
 
 function getDurationInDays(duration: string): number {
+  const selected = Number(duration);
+  if (Number.isInteger(selected) && selected >= 2 && selected <= 30) return selected;
   switch (duration) {
     case "weekend": return 2;
     case "week": return 7;

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import MainNav from "@/components/MainNav";
 import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
 import { useLanguage } from "@/i18n";
 import { TripFilters, aiTripPlannerService } from "@/services/aiTripPlannerService";
 import { toast } from "sonner";
@@ -47,13 +48,6 @@ const activityOptions = [
   { id: "entertainment", icon: Music,           labelRu: "Индустрия развлечений", labelEn: "Entertainment", labelEs: "Entretenimiento" },
 ];
 
-const durationOptions = [
-  { id: "weekend",   labelRu: "Выходные",  labelEn: "Weekend",  labelEs: "Fin de semana", days: "2–3" },
-  { id: "week",      labelRu: "1 Неделя",  labelEn: "1 Week",   labelEs: "1 Semana",      days: "7" },
-  { id: "twoweeks",  labelRu: "2 Недели",  labelEn: "2 Weeks",  labelEs: "2 Semanas",     days: "14" },
-  { id: "month",     labelRu: "1+ Месяц",  labelEn: "1+ Month", labelEs: "1+ Mes",        days: "30+" },
-];
-
 const budgetOptions = [
   { id: "budget",    labelRu: "Бюджетно",    labelEn: "Budget",    labelEs: "Económico", desc: "< $50/day",   color: "text-emerald-600" },
   { id: "midrange",  labelRu: "Средний",     labelEn: "Mid-range", labelEs: "Medio",     desc: "$50–150/day", color: "text-blue-600" },
@@ -79,7 +73,7 @@ const AiPlanner = () => {
   const [selectedFilters, setSelectedFilters] = useState<TripFilters>({
     destinations: [],
     activities: [],
-    duration: [],
+    duration: ["7"],
     budget: [],
   });
   const [isGenerating, setIsGenerating] = useState(false);
@@ -106,7 +100,7 @@ const AiPlanner = () => {
     });
   };
 
-  const selectDuration = (id: string) => setSelectedFilters((p) => ({ ...p, duration: [id] }));
+  const selectDuration = (days: number) => setSelectedFilters((p) => ({ ...p, duration: [String(days)] }));
   const selectBudget   = (id: string) => setSelectedFilters((p) => ({ ...p, budget: [id] }));
 
   const canNext = () => {
@@ -120,12 +114,7 @@ const AiPlanner = () => {
   /** Estimate total days from selected duration option. Used to seed the
    *  progress bar before the server reports total_days_planned. */
   const estimatedDays = (() => {
-    const id = selectedFilters.duration?.[0];
-    if (id === "weekend") return 3;
-    if (id === "week") return 7;
-    if (id === "twoweeks") return 14;
-    if (id === "month") return 30;
-    return 0;
+    return Number(selectedFilters.duration?.[0] || 7);
   })();
 
   const handleGeneratePlan = async () => {
@@ -385,37 +374,10 @@ const AiPlanner = () => {
                 )}
 
                 {stepIndex === 2 && (
-                  <div className="grid grid-cols-2 gap-3">
-                    {durationOptions.map((opt) => {
-                      const { id, days } = opt;
-                      const active = selectedFilters.duration?.includes(id);
-                      return (
-                        <button
-                          key={id}
-                          onClick={() => selectDuration(id)}
-                          className={`flex flex-col items-start p-5 rounded-xl border-2 transition-all duration-200 ${
-                            active
-                              ? "border-primary bg-primary/10"
-                              : "border-border bg-card hover:border-primary/50"
-                          }`}
-                        >
-                          <span className={`text-2xl font-bold mb-1 ${active ? "text-primary" : "text-foreground"}`}>
-                            {days}
-                          </span>
-                          <span className={`text-xs ${active ? "text-primary" : "text-muted-foreground"}`}>
-                            {isRu ? "дней" : isEs ? "días" : "days"}
-                          </span>
-                          <span className={`text-sm font-medium mt-2 ${active ? "text-primary" : "text-foreground"}`}>
-                            {pickLabel(language, opt)}
-                          </span>
-                          {active && (
-                            <div className="mt-2 flex items-center gap-1 text-primary text-xs">
-                              <Check className="h-3 w-3" /> {isRu ? "Выбрано" : isEs ? "Seleccionado" : "Selected"}
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
+                  <div className="px-2 py-8">
+                    <div className="text-center mb-8" aria-live="polite"><span className="text-5xl font-bold text-primary">{estimatedDays}</span><span className="ml-2 text-muted-foreground">{t('services.days')}</span></div>
+                    <Slider aria-label={t('services.days')} value={[estimatedDays]} onValueChange={([days]) => selectDuration(days)} min={2} max={30} step={1} />
+                    <div className="flex justify-between mt-3 text-sm text-muted-foreground"><span>2</span><span>30</span></div>
                   </div>
                 )}
 

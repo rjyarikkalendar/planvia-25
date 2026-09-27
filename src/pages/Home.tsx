@@ -151,16 +151,17 @@ const Home = () => {
       </section>
 
       {/* FEATURES SECTION */}
-      <section className="bg-secondary/40 py-7">
+      <section className="bg-secondary/40 py-4">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-5">
-            <h2 className="text-xl font-bold text-foreground">{t('home.featuresTitle')}</h2>
+          <div className="text-center mb-4">
+            <h2 className="text-2xl font-bold text-foreground">{t('home.featuresTitle')}</h2>
+            <p className="text-muted-foreground mt-1.5 text-sm">{t('home.featuresSubtitle')}</p>
           </div>
 
           <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory" aria-label={t('home.featuresTitle')}>
             {features.map(({ icon: Icon, titleKey, descKey, to, tone, external }) => {
-              const content = <><div className="w-9 h-9 rounded-md bg-card/80 flex items-center justify-center"><Icon className="h-5 w-5" /></div><div className="mt-auto w-full"><h3 className="font-semibold text-sm text-foreground leading-tight break-words">{t(titleKey)}</h3></div><span className="absolute bottom-3 right-3 grid place-items-center h-6 w-6 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={13} /> : <ChevronRight size={14} />}</span></>;
-              const className = `relative flex flex-col shrink-0 snap-start w-28 h-28 sm:w-32 sm:h-32 rounded-lg p-3 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
+              const content = <><div className="w-10 h-10 rounded-md bg-card/80 flex items-center justify-center shrink-0"><Icon className="h-5 w-5" /></div><div className="mt-auto w-full"><h3 className="font-semibold text-sm text-foreground leading-tight break-words">{t(titleKey)}</h3><p className="mt-1 text-xs opacity-80 leading-snug break-words">{t(descKey)}</p></div><span className="absolute bottom-3 right-3 grid place-items-center h-6 w-6 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={13} /> : <ChevronRight size={14} />}</span></>;
+              const className = `relative flex flex-col shrink-0 snap-start w-40 h-40 sm:w-44 sm:h-44 rounded-xl p-4 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
               return external ? <a key={to} href={to} target="_blank" rel="noopener noreferrer" className={className}>{content}</a> : <Link key={to} to={to} className={className}>{content}</Link>;
             })}
           </div>
@@ -168,7 +169,7 @@ const Home = () => {
       </section>
 
       {/* POPULAR DESTINATIONS */}
-      <section className="container mx-auto px-4 py-14">
+      <section className="container mx-auto px-4 py-8">
         <div className="flex items-end justify-between mb-6 gap-4">
           <div>
             <h2 className="text-2xl font-bold text-foreground">{t('popularDestinations')}</h2>

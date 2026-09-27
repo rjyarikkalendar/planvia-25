@@ -151,25 +151,42 @@ const Home = () => {
       </section>
 
       {/* FEATURES SECTION */}
-      <section className="bg-secondary/40 py-4">
+      <motion.section
+        className="bg-secondary/40 py-10"
+        initial={{ opacity: 0, y: 60, scale: 0.97 }}
+        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        viewport={{ once: true, amount: 0.3 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+      >
         <div className="container mx-auto px-4">
-          <div className="text-center mb-4">
+          <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-foreground">{t('home.featuresTitle')}</h2>
             <p className="text-muted-foreground mt-1.5 text-sm">{t('home.featuresSubtitle')}</p>
           </div>
 
-          <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory" aria-label={t('home.featuresTitle')}>
-            {features.map(({ icon: Icon, titleKey, descKey, to, tone, external }) => {
-              const content = <><div className="w-10 h-10 rounded-md bg-card/80 flex items-center justify-center shrink-0"><Icon className="h-5 w-5" /></div><div className="mt-auto w-full"><h3 className="font-semibold text-sm text-foreground leading-tight break-words">{t(titleKey)}</h3><p className="mt-1 text-xs opacity-80 leading-snug break-words">{t(descKey)}</p></div><span className="absolute bottom-3 right-3 grid place-items-center h-6 w-6 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={13} /> : <ChevronRight size={14} />}</span></>;
-              const className = `relative flex flex-col shrink-0 snap-start w-40 h-40 sm:w-44 sm:h-44 rounded-xl p-4 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
-              return external ? <a key={to} href={to} target="_blank" rel="noopener noreferrer" className={className}>{content}</a> : <Link key={to} to={to} className={className}>{content}</Link>;
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4" aria-label={t('home.featuresTitle')}>
+            {features.map(({ icon: Icon, titleKey, descKey, to, tone, external }, i) => {
+              const content = <><div className="w-12 h-12 rounded-md bg-card/80 flex items-center justify-center shrink-0"><Icon className="h-6 w-6" /></div><div className="mt-auto w-full"><h3 className="font-semibold text-base text-foreground leading-tight break-words">{t(titleKey)}</h3><p className="mt-1 text-xs opacity-80 leading-snug break-words">{t(descKey)}</p></div><span className="absolute bottom-3 right-3 grid place-items-center h-6 w-6 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={13} /> : <ChevronRight size={14} />}</span></>;
+              const className = `relative flex flex-col aspect-square rounded-xl p-4 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
+              const inner = external ? <a href={to} target="_blank" rel="noopener noreferrer" className={className}>{content}</a> : <Link to={to} className={className}>{content}</Link>;
+              return (
+                <motion.div
+                  key={to}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.45, delay: i * 0.07, ease: "easeOut" }}
+                >
+                  {inner}
+                </motion.div>
+              );
             })}
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* POPULAR DESTINATIONS */}
-      <section className="container mx-auto px-4 py-8">
+      <section className="relative z-10 container mx-auto px-4 py-8 pb-16 bg-background rounded-b-3xl shadow-[0_20px_40px_-20px_hsl(var(--foreground)/0.25)]">
         <div className="flex items-end justify-between mb-6 gap-4">
           <div>
             <h2 className="text-2xl font-bold text-foreground">{t('popularDestinations')}</h2>
@@ -260,9 +277,11 @@ const Home = () => {
         )}
       </section>
 
-      {/* BANNER CAROUSEL */}
-      <section className="container mx-auto px-4 py-10">
-        <BannerCarousel />
+      {/* BANNER CAROUSEL — выглядывает из-под секции выше */}
+      <section className="relative -mt-10 pt-16 pb-10 bg-secondary/40">
+        <div className="container mx-auto px-4">
+          <BannerCarousel />
+        </div>
       </section>
 
       {/* FOOTER */}

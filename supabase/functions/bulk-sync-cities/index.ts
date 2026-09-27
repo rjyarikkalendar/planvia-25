@@ -83,7 +83,7 @@ async function runJob(
     for (const cp of countries) {
       cp.status = "running";
       cp.startedAt = Date.now();
-      await persist(supabase, jobId, countries, cp.code, false);
+         await persist(supabase, jobId, countries, cp.code, false);
        try {
          let count = 0;
          for (const lang of language === 'all' ? EUROPE_LANGUAGES : [language]) {

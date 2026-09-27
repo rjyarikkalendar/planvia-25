@@ -44,6 +44,15 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+    if (!token) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    if (token !== supabaseServiceKey) {
+      const { data: authData, error: authError } = await supabase.auth.getUser(token);
+      if (authError || !authData.user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: authData.user.id, _role: 'admin' });
+      if (!isAdmin) return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     const { action, countryCode, language = 'en', maxCities } = await req.json();
     console.log(`Received action: ${action}`, countryCode ? `for country: ${countryCode}` : '', `language: ${language}`, maxCities ? `maxCities: ${maxCities}` : '');
 
@@ -525,9 +534,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
                     .update({ multilingual: updateItem.multilingual, aliases: updateItem.aliases })
                     .eq('id', updateItem.id);
 
-                  if (error) {
-                    console.error(`Error updating city ${updateItem.id}: ${error.message}`);
-                  }
+                   if (error) throw error;
                 }
                 totalUpdatedLang += bufferUpdate.length;
                 console.log(`✓ Updated ${bufferUpdate.length} cities translations`);
@@ -557,9 +564,8 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
                 .from('geo_cities')
                 .upsert(citiesToInsert, { onConflict: 'id', ignoreDuplicates: true });
 
-              if (error) {
-                console.error(`Error upserting cities batch for ${country.code}: ${error.message}`);
-              } else {
+               if (error) throw error;
+               else {
                 totalCities += citiesToInsert.length;
                 for (const c of bufferNew) existingIds.add(String(c.id));
                 console.log(`✓ Upserted ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
@@ -607,9 +613,8 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
           .from('geo_cities')
           .upsert(citiesToInsert, { onConflict: 'id', ignoreDuplicates: true });
 
-        if (error) {
-          console.error(`Error upserting final batch for ${country.code}: ${error.message}`);
-        } else {
+         if (error) throw error;
+         else {
           totalCities += citiesToInsert.length;
           for (const c of bufferNew) existingIds.add(String(c.id));
           console.log(`✓ Upserted final ${citiesToInsert.length} cities (country ${country.code}). Total inserted: ${totalCities}`);
@@ -625,9 +630,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
             .update({ multilingual: updateItem.multilingual, aliases: updateItem.aliases })
             .eq('id', updateItem.id);
 
-          if (error) {
-            console.error(`Error updating city ${updateItem.id}: ${error.message}`);
-          }
+           if (error) throw error;
         }
         totalUpdatedLang += bufferUpdate.length;
         console.log(`✓ Updated final ${bufferUpdate.length} cities translations`);

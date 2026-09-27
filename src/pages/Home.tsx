@@ -186,7 +186,7 @@ const Home = () => {
       </motion.section>
 
       {/* POPULAR DESTINATIONS */}
-      <section className="container mx-auto px-4 py-8">
+      <section className="relative z-10 container mx-auto px-4 py-8 pb-16 bg-background rounded-b-3xl shadow-[0_20px_40px_-20px_hsl(var(--foreground)/0.25)]">
         <div className="flex items-end justify-between mb-6 gap-4">
           <div>
             <h2 className="text-2xl font-bold text-foreground">{t('popularDestinations')}</h2>
@@ -277,9 +277,11 @@ const Home = () => {
         )}
       </section>
 
-      {/* BANNER CAROUSEL */}
-      <section className="container mx-auto px-4 py-10">
-        <BannerCarousel />
+      {/* BANNER CAROUSEL — выглядывает из-под секции выше */}
+      <section className="relative -mt-10 pt-16 pb-10 bg-secondary/40">
+        <div className="container mx-auto px-4">
+          <BannerCarousel />
+        </div>
       </section>
 
       {/* FOOTER */}

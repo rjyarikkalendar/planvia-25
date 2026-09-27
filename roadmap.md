@@ -1,0 +1,6 @@
+- [x] Compact horizontally scrollable home service tiles and translated pages.
+- [x] Locale-aware flight/car widgets, hotel referral, train form, eSIM country picker awaiting partner URL.
+- [x] Exact-day trip planner slider.
+- [x] Prepare admin-controlled paginated European city sync without executing the bulk job.
+- [x] Prepare admin-only job-status database policies and guard edge status reads.
+- [ ] Connect eSIM offer widget — blocked on partner script or URL for country-specific offers.

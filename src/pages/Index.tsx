@@ -30,6 +30,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePlanViewTracker } from "@/hooks/usePlanViewTracker";
 import TravelpayoutsWidget from "@/components/booking/TravelpayoutsWidget";
 import { flightWidgetUrl } from "@/config/tripServices";
+import { useFlightDestination } from "@/hooks/useFlightDestination";
 import { Plane } from "lucide-react";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
@@ -677,8 +678,8 @@ const Index = () => {
                 : "Find and book flights to your trip's city with our partner."}
             </p>
             <TravelpayoutsWidget
-              key={`plan-flights-${language}`}
-              src={flightWidgetUrl(language)}
+              key={`plan-flights-${language}-${flightDestination ?? "any"}`}
+              src={flightWidgetUrl(language, flightDestination)}
               minHeight={520}
             />
           </section>

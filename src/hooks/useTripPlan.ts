@@ -56,6 +56,7 @@ export interface TripPlan {
   days_generated?: number | null;
   generation_error?: string | null;
   session_fingerprint?: string | null;
+  location?: { city?: string; country?: string; type?: string } | null;
 }
 
 

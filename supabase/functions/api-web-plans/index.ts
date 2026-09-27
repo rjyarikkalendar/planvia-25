@@ -143,7 +143,8 @@ serve(async (req)=>{
       total_days_planned: row.total_days_planned ?? null,
       days_generated: row.days_generated ?? null,
       generation_error: row.generation_error ?? null,
-      session_fingerprint: row.session_fingerprint ?? null
+      session_fingerprint: row.session_fingerprint ?? null,
+      location: row.location ?? null
     };
 
   }
@@ -183,7 +184,7 @@ serve(async (req)=>{
     if (req.method === "GET") {
       // ---------- single plan by id ----------
       if (planId) {
-        const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at,access,expires_at,user_id,total_days_planned,days_generated,generation_status,generation_error,session_fingerprint").eq("id", planId).maybeSingle();
+        const { data: plan, error: planErr } = await supabase.from("trip_plans").select("id,name,description,photos,multilingual,created_at,updated_at,access,expires_at,user_id,total_days_planned,days_generated,generation_status,generation_error,session_fingerprint,location").eq("id", planId).maybeSingle();
         if (planErr) {
           return withCors(JSON.stringify({
             error: planErr.message

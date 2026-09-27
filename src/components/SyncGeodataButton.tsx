@@ -100,32 +100,6 @@ export const SyncGeodataButton = () => {
     }
   };
 
-  // ---- Bulk sync top-50 countries ----
-  const startBulkSync = async () => {
-    try {
-      const { data, error } = await supabase.functions.invoke('bulk-sync-cities', {
-        body: { action: 'start', language },
-      });
-      if (error) throw error;
-      const jobId = data?.jobId as string | undefined;
-      if (!jobId) {
-        toast.info('Все топ-50 стран уже имеют города в базе');
-        return;
-      }
-      toast.success(`Запущена догрузка ${data.queued} стран (${data.skipped} уже заполнены)`);
-      setBulkJobId(jobId);
-      setBulkStatus({
-        jobId,
-        done: false,
-        total: data.queued,
-        completed: 0,
-        countries: (data.countries as string[]).map((code) => ({ code, status: 'queued' as const })),
-      });
-    } catch (e: any) {
-      console.error(e);
-      toast.error(`Не удалось запустить: ${e.message}`);
-    }
-  };
 
   const startEuropeSync = async () => {
     try {
@@ -275,55 +249,24 @@ export const SyncGeodataButton = () => {
         </div>
       </div>
 
-      {/* --- Bulk top-50 cities card --- */}
+      {/* --- Single city loader: Europe only --- */}
       <div className="flex flex-col gap-4 p-6 border rounded-lg bg-card">
-        <h2 className="text-2xl font-bold">Все города Европы</h2>
+        <h2 className="text-2xl font-bold">Дозагрузка городов Европы</h2>
         <p className="text-sm text-muted-foreground">Загружает все страницы городов европейских стран на английском, русском и испанском. Расходует запросы Oxilor; запускать после проверки лимита.</p>
         <AlertDialog>
-          <AlertDialogTrigger asChild><Button variant="outline" disabled={!!bulkRunning} className="self-start gap-2"><Globe2 size={16} />Загрузить Европу</Button></AlertDialogTrigger>
+          <AlertDialogTrigger asChild>
+            <Button disabled={!!bulkRunning} className="self-start gap-2">
+              {bulkRunning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Globe2 size={16} />}
+              {bulkRunning ? 'Идёт загрузка...' : 'Загрузить Европу'}
+            </Button>
+          </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader><AlertDialogTitle>Загрузить все города Европы?</AlertDialogTitle><AlertDialogDescription>Каждая страна будет запрошена постранично на трёх языках. Это может занять много времени и израсходовать лимит Oxilor.</AlertDialogDescription></AlertDialogHeader>
             <AlertDialogFooter><AlertDialogCancel>Отмена</AlertDialogCancel><AlertDialogAction onClick={startEuropeSync}>Запустить</AlertDialogAction></AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
-      <div className="flex flex-col gap-4 p-6 border rounded-lg bg-card">
-        <div className="flex items-start gap-3">
-          <Globe2 className="h-6 w-6 text-primary mt-1" />
-          <div>
-            <h2 className="text-2xl font-bold">Догрузка городов: топ-50 туристических стран</h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Догружает города для популярных направлений (FR, IT, US, JP, TH...).
-              Уже заполненные страны пропускаются. Запускается в фоне, ~1-2 мин на страну.
-            </p>
-          </div>
-        </div>
 
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button disabled={!!bulkRunning} className="gap-2 self-start">
-              {bulkRunning ? (
-                <RefreshCw className="h-4 w-4 animate-spin" />
-              ) : (
-                <Globe2 className="h-4 w-4" />
-              )}
-              {bulkRunning ? 'Идёт догрузка...' : 'Догрузить топ-50'}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Запустить массовую догрузку?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Будет запущен фоновый job для ~50 стран. Города для уже заполненных
-                стран не перекачиваются. Полное время — до 50 минут.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Отмена</AlertDialogCancel>
-              <AlertDialogAction onClick={startBulkSync}>Запустить</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+
 
         {bulkStatus && (
           <div className="space-y-3">

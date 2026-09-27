@@ -461,10 +461,15 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
 
     try {
       // Получаем существующие города для этой страны с multilingual
-      const { data: existing } = await supabase
-        .from('geo_cities')
-        .select('id, multilingual')
-        .eq('country_code', country.code);
+        const existing: Array<{ id: number; multilingual: Record<string, string> | null; aliases: string[] | null }> = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data: batch, error } = await supabase.from('geo_cities')
+            .select('id, multilingual, aliases').eq('country_code', country.code)
+            .order('id').range(offset, offset + 999);
+          if (error) throw error;
+          existing.push(...(batch || []));
+          if (!batch || batch.length < 1000) break;
+        }
       
       console.log(`Found ${existing?.length || 0} existing cities in DB for ${country.code}`);
       
@@ -506,16 +511,18 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
             // Город существует, проверяем нужно ли добавить перевод
             const existingCity = existingMap.get(String(n.id));
             const currentMulti = (existingCity?.multilingual || {}) as Record<string, any>;
-            if (!currentMulti[language]) {
+              const names = Array.from(new Set([...(existingCity?.aliases || []), n.name].filter(Boolean)));
+              if (currentMulti[language] !== n.name || names.length !== (existingCity?.aliases || []).length) {
               const newMulti = { ...currentMulti, [language]: n.name };
-              bufferUpdate.push({ id: n.id, multilingual: newMulti });
+                existingMap.set(String(n.id), { ...existingCity, multilingual: newMulti, aliases: names });
+                bufferUpdate.push({ id: n.id, multilingual: newMulti, aliases: names });
               
               if (bufferUpdate.length >= FLUSH_SIZE) {
                 console.log(`Updating multilingual for ${bufferUpdate.length} cities in ${country.code}...`);
                 for (const updateItem of bufferUpdate) {
                   const { error } = await supabase
                     .from('geo_cities')
-                    .update({ multilingual: updateItem.multilingual })
+                    .update({ multilingual: updateItem.multilingual, aliases: updateItem.aliases })
                     .eq('id', updateItem.id);
 
                   if (error) {
@@ -541,9 +548,8 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
                 longitude: c.longitude,
                 population: c.population,
                 timezone: c.timezone,
-                multilingual: {
-                  [language]: c.name
-                }
+                  multilingual: { [language]: c.name },
+                  aliases: [c.name]
               }));
 
               console.log(`Upserting batch of ${citiesToInsert.length} cities for ${country.code}...`);
@@ -592,9 +598,8 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
           longitude: c.longitude,
           population: c.population,
           timezone: c.timezone,
-          multilingual: {
-            [language]: c.name
-          }
+                multilingual: { [language]: c.name },
+                aliases: [c.name]
         }));
 
         console.log(`Upserting final batch of ${citiesToInsert.length} cities for ${country.code}...`);
@@ -617,7 +622,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
         for (const updateItem of bufferUpdate) {
           const { error } = await supabase
             .from('geo_cities')
-            .update({ multilingual: updateItem.multilingual })
+            .update({ multilingual: updateItem.multilingual, aliases: updateItem.aliases })
             .eq('id', updateItem.id);
 
           if (error) {
@@ -631,6 +636,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
       console.log(`Completed processing cities for ${country.code}`);
     } catch (error) {
       console.error(`Error processing cities for ${country.code}:`, error);
+      throw error;
     }
   }
 

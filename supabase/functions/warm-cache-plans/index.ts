@@ -264,11 +264,8 @@ Deno.serve(async (req) => {
     const action = body?.action ?? "start";
 
     // ---- AUTH GUARD (Stage 3.3) ----
-    // Mutating actions (start/resume/stop) must be triggered by an admin only.
-    // A misclick from any anon user could burn $50+ in Google API credits.
-    // Allow read-only "status" without auth so the admin UI can poll progress.
-    const MUTATING = new Set(["start", "resume", "stop"]);
-    if (MUTATING.has(action)) {
+    // All actions, including status reads, expose operational data to admins only.
+    {
       const adminEmailsRaw = Deno.env.get("ADMIN_EMAILS") || "";
       const adminEmails = adminEmailsRaw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
       const authHeader = req.headers.get("Authorization") || "";

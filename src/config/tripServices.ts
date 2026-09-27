@@ -18,13 +18,10 @@ export function flightWidgetUrl(language: string): string {
   return `https://tpemd.com/content?${params}`;
 }
 
-export function carWidgetUrl(language: string, mobile: boolean): string {
+export function carWidgetUrl(language: string, _mobile: boolean): string {
   const locale = getServiceLocale(language);
-  // The supplied desktop 222/8813 script contains no locale control; use the
-  // locale-aware supplied forms for ES/RU rather than silently showing English.
-  if (!mobile && locale === 'en') {
-    return 'https://tp.media/content?campaign_id=222&promo_id=8813&shmarker=720088.720088&trs=519719';
-  }
+  // The supplied 222/8813 desktop embed fails when inserted into the app;
+  // use the partner's locale-aware form on all screen sizes instead.
   const params = new URLSearchParams({
     trs: '519719', shmarker: '720088.720088', locale,
     powered_by: 'true', border_radius: '5', plain: 'true',

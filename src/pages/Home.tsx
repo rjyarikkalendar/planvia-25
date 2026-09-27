@@ -250,7 +250,7 @@ const Home = () => {
             <p className="text-muted-foreground mt-2">{t('home.featuresSubtitle')}</p>
           </div>
 
-          <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory no-scrollbar" aria-label={t('home.featuresTitle')}>
+          <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory" aria-label={t('home.featuresTitle')}>
             {features.map(({ icon: Icon, titleKey, descKey, to, tone, external }) => {
               const content = <><div className="w-11 h-11 rounded-md bg-card/80 flex items-center justify-center"><Icon className="h-6 w-6" /></div><div className="mt-auto"><h3 className="font-bold text-base text-foreground leading-tight">{t(titleKey)}</h3><p className="text-xs leading-snug text-muted-foreground mt-1 line-clamp-2">{t(descKey)}</p></div><span className="absolute bottom-3 right-3 grid place-items-center h-7 w-7 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={14} /> : <ChevronRight size={16} />}</span></>;
               const className = `relative flex flex-col shrink-0 snap-start w-40 h-40 sm:w-44 sm:h-44 rounded-lg p-4 pr-8 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;

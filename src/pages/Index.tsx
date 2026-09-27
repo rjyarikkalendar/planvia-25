@@ -28,6 +28,9 @@ import { GenerationOverlay } from "@/components/GenerationOverlay";
 import { GenerationStickyBar } from "@/components/GenerationStickyBar";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePlanViewTracker } from "@/hooks/usePlanViewTracker";
+import TravelpayoutsWidget from "@/components/booking/TravelpayoutsWidget";
+import { flightWidgetUrl } from "@/config/tripServices";
+import { Plane } from "lucide-react";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -651,6 +654,34 @@ const Index = () => {
               </Card>
             </motion.button>
           </div>
+        )}
+
+        {/* Flights to the plan's destination */}
+        {!isLoading && !error && tripPlan && (
+          <section className="pt-4">
+            <div className="flex items-center gap-2 mb-1">
+              <Plane className="h-5 w-5 text-primary" />
+              <h2 className="text-lg font-semibold text-foreground">
+                {language === "ru"
+                  ? `Авиабилеты: ${localizedTripPlan?.name || tripPlan.name}`
+                  : language === "es"
+                  ? `Vuelos: ${localizedTripPlan?.name || tripPlan.name}`
+                  : `Flights: ${localizedTripPlan?.name || tripPlan.name}`}
+              </h2>
+            </div>
+            <p className="text-sm text-muted-foreground mb-4">
+              {language === "ru"
+                ? "Найдите и купите билеты в город вашей поездки через нашего партнёра."
+                : language === "es"
+                ? "Encuentra y compra billetes a la ciudad de tu viaje con nuestro socio."
+                : "Find and book flights to your trip's city with our partner."}
+            </p>
+            <TravelpayoutsWidget
+              key={`plan-flights-${language}`}
+              src={flightWidgetUrl(language)}
+              minHeight={520}
+            />
+          </section>
         )}
       </main>
 

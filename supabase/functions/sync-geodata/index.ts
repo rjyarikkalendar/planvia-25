@@ -480,7 +480,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
       let after: string | undefined;
       let page = 0;
       let bufferNew: RegionData[] = [];
-      let bufferUpdate: Array<{ id: number; multilingual: Record<string, any> }> = [];
+       let bufferUpdate: Array<{ id: number; multilingual: Record<string, any>; aliases: string[] }> = [];
 
       while (hasNextPage) {
         const queryParams: Record<string, string> = {

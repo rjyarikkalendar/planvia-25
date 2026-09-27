@@ -28,6 +28,7 @@ interface CountryProgress {
 }
 
 const DEFAULT_MAX_CITIES_PER_COUNTRY = 50;
+const EUROPE_LANGUAGES = ['en', 'ru', 'es'];
 
 async function syncOneCountry(
   supabaseUrl: string,
@@ -36,7 +37,7 @@ async function syncOneCountry(
   language: string,
   maxCities: number,
 ): Promise<{ count: number }> {
-  const res = await fetch(`${supabaseUrl}/functions/v1/sync-geodata`, {
+   const res = await fetch(`${supabaseUrl}/functions/v1/sync-geodata`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -49,7 +50,7 @@ async function syncOneCountry(
     throw new Error(`sync-geodata for ${code} failed [${res.status}]: ${txt.slice(0, 200)}`);
   }
   const data = await res.json();
-  return { count: Number(data?.count ?? 0) };
+   return { count: Number(data?.count ?? 0) };
 }
 
 async function persist(
@@ -78,14 +79,18 @@ async function runJob(
 ) {
   const supabase = createClient(supabaseUrl, serviceRoleKey);
   console.log(`[bulk-sync-cities] starting job ${jobId} with ${countries.length} countries, maxCities=${maxCities}`);
-  try {
+   try {
     for (const cp of countries) {
       cp.status = "running";
       cp.startedAt = Date.now();
       await persist(supabase, jobId, countries, cp.code, false);
-      try {
-        const { count } = await syncOneCountry(supabaseUrl, serviceRoleKey, cp.code, language, maxCities);
-        cp.cityCount = count;
+       try {
+         let count = 0;
+         for (const lang of language === 'all' ? EUROPE_LANGUAGES : [language]) {
+           const result = await syncOneCountry(supabaseUrl, serviceRoleKey, cp.code, lang, maxCities);
+           count += result.count;
+         }
+         cp.cityCount = count;
         cp.status = "done";
         cp.finishedAt = Date.now();
         console.log(`[bulk-sync-cities] ✓ ${cp.code}: +${count} cities`);
@@ -119,8 +124,15 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const action = body?.action ?? "start";
+     const action = body?.action ?? "start";
     const language = body?.language ?? "en";
+
+     const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+     if (!token) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+     const { data: authData, error: authError } = await supabase.auth.getUser(token);
+     if (authError || !authData.user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+     const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: authData.user.id, _role: 'admin' });
+     if (!isAdmin) return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     // ---- status ----
     if (action === "status") {
@@ -196,9 +208,17 @@ Deno.serve(async (req) => {
       );
     }
 
-    const requested: string[] = Array.isArray(body?.countries) && body.countries.length > 0
-      ? body.countries.map((c: string) => String(c).toUpperCase())
-      : TOP_TOURIST_COUNTRIES;
+     const europe = body?.scope === 'europe';
+     const { data: europeanCountries, error: countriesError } = europe
+       ? await supabase.from('geo_countries').select('code').eq('continent_code', 'EU')
+       : { data: null, error: null };
+     if (countriesError) throw countriesError;
+     const requested: string[] = europe
+       ? (europeanCountries || []).map((c: { code: string }) => c.code)
+       : Array.isArray(body?.countries) && body.countries.length > 0
+         ? body.countries.map((c: string) => String(c).toUpperCase())
+         : TOP_TOURIST_COUNTRIES;
+     if (requested.length === 0) return new Response(JSON.stringify({ error: 'No countries found' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     const { data: existing } = await supabase
       .from("geo_cities")
@@ -206,8 +226,8 @@ Deno.serve(async (req) => {
       .in("country_code", requested);
     const haveCities = new Set<string>((existing || []).map((r: any) => r.country_code));
     const force = body?.force === true;
-    const todo = force ? requested : requested.filter((c) => !haveCities.has(c));
-    const maxCities = Number(body?.maxCities) > 0 ? Number(body.maxCities) : DEFAULT_MAX_CITIES_PER_COUNTRY;
+     const todo = europe || force ? requested : requested.filter((c) => !haveCities.has(c));
+     const maxCities = europe ? 0 : Number(body?.maxCities) > 0 ? Number(body.maxCities) : DEFAULT_MAX_CITIES_PER_COUNTRY;
 
     const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const countries: CountryProgress[] = todo.map((code) => ({ code, status: "queued" as JobStatus }));
@@ -217,7 +237,7 @@ Deno.serve(async (req) => {
       total: todo.length,
       countries,
       language,
-      max_cities: maxCities,
+       max_cities: maxCities,
     });
 
     // @ts-ignore EdgeRuntime is provided by Supabase

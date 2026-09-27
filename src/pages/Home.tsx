@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import BannerCarousel from "@/components/BannerCarousel";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, ArrowRight, Plane, Train, Hotel, ChevronRight } from "lucide-react";
+import { Sparkles, ArrowRight, Plane, Train, Hotel, ChevronRight, CarFront, Smartphone, ExternalLink } from "lucide-react";
+import { hotelPartnerUrl } from "@/config/tripServices";
 import { Button } from "@/components/ui/button";
 import MainNav from "@/components/MainNav";
 import { useLanguage } from "@/i18n";
@@ -31,14 +32,12 @@ const DESTINATION_IMAGES: Record<string, string> = {
 };
 
 const features = [
-  {
-    icon: Sparkles,
-    titleKey: "aiPlanner",
-    descKey: "aiPlannerDesc",
-    defaultTitle: "AI Trip Planner",
-    defaultDesc: "Generate a personalized itinerary in seconds with AI",
-    to: "/ai-planner",
-  },
+  { icon: Sparkles, titleKey: "aiPlanner", descKey: "aiPlannerDesc", to: "/ai-planner", tone: "bg-accent text-accent-foreground" },
+  { icon: Plane, titleKey: "services.flights", descKey: "services.flightsDesc", to: "/services/flights", tone: "bg-info/10 text-info" },
+  { icon: Train, titleKey: "services.trains", descKey: "services.trainsDesc", to: "/services/trains", tone: "bg-success/10 text-success" },
+  { icon: Hotel, titleKey: "services.hotels", descKey: "services.hotelsDesc", to: hotelPartnerUrl, tone: "bg-primary/10 text-primary", external: true },
+  { icon: CarFront, titleKey: "services.cars", descKey: "services.carsDesc", to: "/services/cars", tone: "bg-warning/10 text-warning" },
+  { icon: Smartphone, titleKey: "services.esim", descKey: "services.esimDesc", to: "/services/esim", tone: "bg-info/10 text-info" },
 ];
 
 const Home = () => {
@@ -251,30 +250,12 @@ const Home = () => {
             <p className="text-muted-foreground mt-2">{t('home.featuresSubtitle')}</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {features.map(({ icon: Icon, titleKey, descKey, to }, i) => (
-              <motion.div
-                key={to}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: i * 0.1 }}
-              >
-                <Link
-                  to={to}
-                  className="block bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow group"
-                >
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
-                    <Icon className="h-6 w-6 text-primary" />
-                  </div>
-                  <h3 className="font-semibold text-foreground text-lg mb-2">{t(titleKey)}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{t(descKey)}</p>
-                  <div className="flex items-center gap-1 text-primary text-sm font-medium mt-4">
-                    {t('home.learnMore')} <ChevronRight className="h-4 w-4" />
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
+          <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory no-scrollbar" aria-label={t('home.featuresTitle')}>
+            {features.map(({ icon: Icon, titleKey, descKey, to, tone, external }) => {
+              const content = <><div className="w-11 h-11 rounded-md bg-card/80 flex items-center justify-center"><Icon className="h-6 w-6" /></div><div className="mt-auto"><h3 className="font-bold text-base text-foreground leading-tight">{t(titleKey)}</h3><p className="text-xs leading-snug text-muted-foreground mt-1 line-clamp-2">{t(descKey)}</p></div><span className="absolute bottom-3 right-3 grid place-items-center h-7 w-7 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={14} /> : <ChevronRight size={16} />}</span></>;
+              const className = `relative flex flex-col shrink-0 snap-start w-40 h-40 sm:w-44 sm:h-44 rounded-lg p-4 pr-8 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
+              return external ? <a key={to} href={to} target="_blank" rel="noopener noreferrer" className={className}>{content}</a> : <Link key={to} to={to} className={className}>{content}</Link>;
+            })}
           </div>
         </div>
       </section>

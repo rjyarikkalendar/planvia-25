@@ -12,6 +12,7 @@ import Verify from './pages/Verify';
 import AdminSync from './pages/AdminSync';
 import AdminPlans from './pages/AdminPlans';
 import Booking from './pages/Booking';
+import TripServicePage from './pages/TripServicePage';
 import Cashback from './pages/Cashback';
 import Profile from './pages/Profile';
 import Unsubscribe from './pages/Unsubscribe';
@@ -56,6 +57,7 @@ function App() {
             <Route path="/route" element={<RouteView />} />
             <Route path="/ai-planner" element={<><PageHead title="AI trip planner — planvia" description="Answer a few questions and get a personalized day-by-day travel itinerary built by AI." path="/ai-planner" /><AiPlanner /></>} />
             <Route path="/booking" element={<><PageHead title="Book flights & hotels — planvia" description="Compare prices and book flights and hotels for your trip." path="/booking" /><Booking /></>} />
+            <Route path="/services/:service" element={<TripServicePage />} />
             <Route path="/cashback" element={<Cashback />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/about" element={<><PageHead title="About us — planvia" description="Learn about planvia: the AI-powered travel trip planner that builds personal itineraries in minutes." path="/about" /><About /></>} />

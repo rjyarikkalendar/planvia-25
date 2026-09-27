@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
       const { data: authData, error: authError } = await supabase.auth.getUser(token);
       if (authError || !authData.user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: authData.user.id, _role: 'admin' });
-      if (!isAdmin) return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      if (!isAdmin || authData.user.email?.toLowerCase() !== 'rjyarik@gmail.com') return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     const { action, countryCode, language = 'en', maxCities } = await req.json();
@@ -581,8 +581,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
 
         // Защита от бесконечного цикла
         if (page > 20000) {
-          console.warn(`Too many pages for ${country.code}, stopping to avoid infinite loop`);
-          break;
+          throw new Error(`Too many pages for ${country.code}; sync incomplete`);
         }
 
         // Лимит городов на страну (для bulk-sync)

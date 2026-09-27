@@ -151,11 +151,10 @@ const Home = () => {
       </section>
 
       {/* FEATURES SECTION */}
-      <section className="bg-secondary/40 py-14">
+      <section className="bg-secondary/40 py-7">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl font-bold text-foreground">{t('home.featuresTitle')}</h2>
-            <p className="text-muted-foreground mt-2">{t('home.featuresSubtitle')}</p>
+          <div className="text-center mb-5">
+            <h2 className="text-xl font-bold text-foreground">{t('home.featuresTitle')}</h2>
           </div>
 
           <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory" aria-label={t('home.featuresTitle')}>

@@ -48,7 +48,11 @@ function App() {
         <PlaceDetailProvider>
         <Router>
           <Routes>
-            <Route path="/" element={<><PageHead title="planvia — AI travel trip planner" description="Plan your trip in minutes with AI: day-by-day itineraries, maps and hand-picked places for 100+ destinations." path="/" /><Home /></>} />
+            <Route path="/" element={<><PageHead title="planvia — AI travel trip planner" ogTitle="AI travel trip planner" description="Plan your trip in minutes with AI: day-by-day itineraries, maps and hand-picked places for 100+ destinations." path="/" jsonLd={[
+              { "@context": "https://schema.org", "@type": "Organization", "@id": "https://yourplanvia.com/#org", name: "planvia", url: "https://yourplanvia.com/", logo: "https://storage.googleapis.com/gpt-engineer-file-uploads/zwZn5J6ikdSFD7lNsRGPEe42K7I2/uploads/1762777373296-planvia.png", email: "rjyarik@gmail.com" },
+              { "@context": "https://schema.org", "@type": "WebSite", "@id": "https://yourplanvia.com/#website", name: "planvia", url: "https://yourplanvia.com/", inLanguage: ["en", "ru", "es"], publisher: { "@id": "https://yourplanvia.com/#org" } },
+              { "@context": "https://schema.org", "@type": "WebApplication", name: "planvia AI trip planner", url: "https://yourplanvia.com/ai-planner", applicationCategory: "TravelApplication", operatingSystem: "Web", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+            ]} /><Home /></>} />
             <Route path="/auth" element={<><PageHead title="Sign in — planvia" description="Sign in to planvia to save your trip plans and access them anywhere." path="/auth" /><Auth /></>} />
             <Route path="/verify" element={<Verify />} />
             <Route path="/plans" element={<><PageHead title="Explore travel plans — planvia" description="Browse ready-made AI trip plans for cities around the world: itineraries, places and routes." path="/plans" /><Plans /></>} />

@@ -32,6 +32,7 @@ import TravelpayoutsWidget from "@/components/booking/TravelpayoutsWidget";
 import { flightWidgetUrl } from "@/config/tripServices";
 import { useFlightDestination } from "@/hooks/useFlightDestination";
 import { Plane } from "lucide-react";
+import PageHead from "@/components/PageHead";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -486,8 +487,59 @@ const Index = () => {
   const allDays = [...new Set([...days, ...extraDays])].sort((a, b) => a - b);
   const displayDays = allDays.filter(d => eventsByDay[d]?.length > 0 || extraDays.includes(d));
 
+  const seoName = localizedTripPlan?.name || tripPlan?.name || "Trip plan";
+  const seoPlace = [tripPlan?.location?.city, tripPlan?.location?.country].filter(Boolean).join(", ");
+  const seoDays = tripPlan?.total_days_planned || allDays.length || undefined;
+  const seoDesc = (localizedTripPlan?.description || tripPlan?.description ||
+    `${seoDays ? `${seoDays}-day ` : ""}itinerary${seoPlace ? ` for ${seoPlace}` : ""} with ${tripPlan?.places?.length ?? 0} places, maps and routes.`).slice(0, 160);
+  const seoPath = `/plan/${currentTripId}`;
+  const seoCover = tripPlan?.cover_photo || tripPlan?.photos?.[0] || tripPlan?.places?.find(p => p.place?.photos?.[0])?.place.photos[0];
+  const seoJsonLd = tripPlan ? {
+    "@context": "https://schema.org",
+    "@type": "TouristTrip",
+    name: seoName,
+    description: seoDesc,
+    url: `https://yourplanvia.com${seoPath}`,
+    ...(seoCover ? { image: seoCover } : {}),
+    provider: { "@type": "Organization", name: "planvia", url: "https://yourplanvia.com/" },
+    ...(seoPlace ? { touristType: "Leisure", about: { "@type": "Place", name: seoPlace } } : {}),
+    itinerary: {
+      "@type": "ItemList",
+      numberOfItems: tripPlan.places?.length ?? 0,
+      itemListElement: (tripPlan.places || []).slice(0, 50).map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        item: {
+          "@type": "TouristAttraction",
+          name: p.place?.name,
+          ...(p.place?.address ? { address: p.place.address } : {}),
+          ...(p.place?.latitude ? { geo: { "@type": "GeoCoordinates", latitude: p.place.latitude, longitude: p.place.longitude } } : {}),
+        },
+      })),
+    },
+  } : undefined;
+
   return (
     <div className="min-h-screen bg-[#D3E4FD1A]">
+      {tripPlan && (
+        <PageHead
+          title={`${seoName} — planvia`}
+          description={seoDesc}
+          path={seoPath}
+          type="article"
+          ogTitle={seoName}
+          noindex={tripPlan.access === "TEMPORARY"}
+          jsonLd={[seoJsonLd!, {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "planvia", item: "https://yourplanvia.com/" },
+              { "@type": "ListItem", position: 2, name: "Plans", item: "https://yourplanvia.com/plans" },
+              { "@type": "ListItem", position: 3, name: seoName, item: `https://yourplanvia.com${seoPath}` },
+            ],
+          }]}
+        />
+      )}
       <Header 
         title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}
         tripId={currentTripId}

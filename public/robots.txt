@@ -6,4 +6,29 @@ Disallow: /profile
 Disallow: /subscription
 Disallow: /unsubscribe
 
+# AI assistants & answer engines (ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity, etc.)
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: xAI-Bot
+User-agent: GrokBot
+User-agent: DeepSeekBot
+User-agent: Applebot-Extended
+User-agent: meta-externalagent
+User-agent: cohere-ai
+User-agent: YouBot
+User-agent: Bytespider
+Allow: /
+Allow: /llms.txt
+Disallow: /admin/
+Disallow: /payment/
+Disallow: /profile
+
 Sitemap: https://yourplanvia.com/sitemap.xml

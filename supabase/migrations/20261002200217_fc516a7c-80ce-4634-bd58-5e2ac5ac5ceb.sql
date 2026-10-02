@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "warm_cache_jobs readable by everyone" ON public.warm_cache_jobs;

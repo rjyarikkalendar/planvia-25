@@ -6,7 +6,7 @@ import PageHead from '@/components/PageHead';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import TravelpayoutsWidget from '@/components/booking/TravelpayoutsWidget';
-import EuropeanRailWidget from '@/components/booking/EuropeanRailWidget';
+import RailWidget from '@/components/booking/RailWidget';
 import { buildTrainsWidgetSrc, TUTU_CONTAINER_ID } from '@/config/travelpayouts';
 import { carWidgetUrl, flightWidgetUrl, hotelPartnerUrl, type TripService } from '@/config/tripServices';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -56,18 +56,7 @@ export default function TripServicePage() {
             {country && <p role="status" className="text-sm text-muted-foreground">{t('services.esimPending')}</p>}
           </div>
         ) : service === 'trains' ? (
-          <div className="space-y-12">
-            <section>
-              <h2 className="mb-2 text-xl font-semibold text-foreground">{t('services.europeTrains')}</h2>
-              <p className="mb-5 text-sm text-muted-foreground">{t('services.europeTrainsHint')}</p>
-              <EuropeanRailWidget key={language} language={language} />
-            </section>
-            <section>
-              <h2 className="mb-2 text-xl font-semibold text-foreground">{t('services.cisTrains')}</h2>
-              <p className="mb-5 text-sm text-muted-foreground">{t('booking.trainsHint')}</p>
-              <TravelpayoutsWidget src={buildTrainsWidgetSrc()} scriptId="widScrParams" containerId={TUTU_CONTAINER_ID} minHeight={420} />
-            </section>
-          </div>
+          <RailWidget />
         ) : (
           <TravelpayoutsWidget key={src} src={src} minHeight={500} />
         )}

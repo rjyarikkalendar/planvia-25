@@ -32,7 +32,7 @@ export default function RailWidget({ defaultRegion = 'europe' }: { defaultRegion
     <Tabs value={region} onValueChange={(v) => setRegion(v as RailRegion)}>
       <TabsList className="mb-6 flex h-auto flex-wrap justify-start">
         {regions.map((r) => (
-          <TabsTrigger key={r} value={r}>{t(`rail.region.${r}`)}</TabsTrigger>
+          <TabsTrigger key={r} value={r} className="text-foreground/70 data-[state=active]:text-foreground">{t(`rail.region.${r}`)}</TabsTrigger>
         ))}
       </TabsList>
       <TabsContent value="europe" className="space-y-6">

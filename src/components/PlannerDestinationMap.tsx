@@ -23,6 +23,7 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
   const markers = useRef<mapboxgl.Marker[]>([]);
   const [cities, setCities] = useState<MapCity[]>([]);
   const [error, setError] = useState(false);
+  const [mapZoom, setMapZoom] = useState(1.6);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,6 +55,7 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
     mapboxgl.accessToken = token;
     const map = new mapboxgl.Map({ container: container.current, style: "mapbox://styles/mapbox/streets-v12", center: [14, 25], zoom: 1.6 });
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
+    map.on("zoomend", () => setMapZoom(map.getZoom()));
     mapRef.current = map;
     return () => { markers.current.forEach(m => m.remove()); markers.current = []; map.remove(); mapRef.current = null; };
   }, []);
@@ -62,7 +64,9 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
     const map = mapRef.current;
     if (!map) return;
     markers.current.forEach(m => m.remove());
-    markers.current = cities.map(city => {
+    // Keep the world view legible; reveal the full catalogue as visitors zoom in.
+    const visibleCities = mapZoom < 2.8 ? cities.slice(0, 40) : cities;
+    markers.current = visibleCities.map(city => {
       const el = document.createElement("button");
       el.type = "button";
       el.className = `planner-map-marker${selectedIds.includes(city.id) ? " is-selected" : ""}`;
@@ -72,7 +76,7 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
       return new mapboxgl.Marker({ element: el }).setLngLat([city.longitude, city.latitude]).addTo(map);
     });
     return () => { markers.current.forEach(m => m.remove()); markers.current = []; };
-  }, [cities, selectedIds, onPick]);
+  }, [cities, mapZoom, selectedIds, onPick]);
 
   if (!token || error) return <div className="flex h-80 items-center justify-center bg-muted text-muted-foreground text-sm">{language === "ru" ? "Карта сейчас недоступна — используйте поиск" : language === "es" ? "El mapa no está disponible — usa la búsqueda" : "Map unavailable — use search instead"}</div>;
   return <div ref={container} role="region" aria-label={language === "ru" ? "Карта направлений" : language === "es" ? "Mapa de destinos" : "Destination map"} className="h-80 sm:h-[420px] w-full" />;

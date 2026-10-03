@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "bulk_sync_jobs readable by everyone" ON public.bulk_sync_jobs;
+CREATE POLICY "Admins can read bulk sync jobs" ON public.bulk_sync_jobs FOR SELECT TO authenticated USING (auth.uid() IS NOT NULL AND public.has_role(auth.uid(), 'admin'::public.app_role));

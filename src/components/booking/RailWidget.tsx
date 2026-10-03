@@ -6,7 +6,7 @@ import EuropeanRailWidget from './EuropeanRailWidget';
 import TravelpayoutsWidget from './TravelpayoutsWidget';
 import { buildTrainsWidgetSrc, TUTU_CONTAINER_ID } from '@/config/travelpayouts';
 import { railPartnerLinks, type RailRegion } from '@/config/tripServices';
-import { useLanguage } from '@/contexts/LanguageContext';
+import { useLanguage } from '@/i18n';
 
 function PartnerLinks({ region }: { region: RailRegion }) {
   return (

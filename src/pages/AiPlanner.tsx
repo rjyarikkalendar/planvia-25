@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import planneHeroVideo from "@/assets/planner-hero.mp4.asset.json";
-import journeyVideo from "@/assets/planner-journey.mp4.asset.json";
+import firstJourneyVideo from "@/assets/planner-journey-first.mp4.asset.json";
+import secondJourneyVideo from "@/assets/planner-journey-second.mp4.asset.json";
 import { DestinationCombobox, DestinationLocation } from "@/components/DestinationCombobox";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -64,7 +64,7 @@ const slideVariants = {
   exit:  (dir: number) => ({ x: dir > 0 ? -60 : 60, opacity: 0 }),
 };
 
-const plannerVideos = [journeyVideo.url, planneHeroVideo.url];
+const plannerVideos = [firstJourneyVideo.url, secondJourneyVideo.url];
 
 const AiPlanner = () => {
   const { t, language } = useLanguage();
@@ -253,6 +253,7 @@ const AiPlanner = () => {
           muted
           playsInline
           onEnded={() => setVideoIndex((current) => (current + 1) % plannerVideos.length)}
+          onError={() => setVideoIndex((current) => (current + 1) % plannerVideos.length)}
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="planner-video-shade absolute inset-0" />

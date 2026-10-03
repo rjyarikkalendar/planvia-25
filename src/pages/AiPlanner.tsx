@@ -64,7 +64,8 @@ const slideVariants = {
   exit:  (dir: number) => ({ x: dir > 0 ? -60 : 60, opacity: 0 }),
 };
 
-const plannerVideos = [firstJourneyVideo.url, secondJourneyVideo.url];
+// Public media host supports byte-range requests needed by browser video playback.
+const plannerVideos = [firstJourneyVideo.url, secondJourneyVideo.url].map(url => `https://yourplanvia.com${url}`);
 
 const AiPlanner = () => {
   const { t, language } = useLanguage();

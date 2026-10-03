@@ -258,20 +258,33 @@ export const SyncGeodataButton = () => {
         </div>
       </div>
 
-      {/* --- Single city loader: Europe only --- */}
+      {/* --- Bulk city loader --- */}
       <div className="flex flex-col gap-4 p-6 border rounded-lg bg-card">
-        <h2 className="text-2xl font-bold">Дозагрузка городов Европы</h2>
-        <p className="text-sm text-muted-foreground">Загружает все страницы городов европейских стран на английском, русском и испанском. Расходует запросы Oxilor; запускать после проверки лимита.</p>
+        <h2 className="text-2xl font-bold">Дозагрузка городов</h2>
+        <p className="text-sm text-muted-foreground">Загружает города выбранного региона на английском, русском и испанском. Страны, где города уже есть, пропускаются. Расходует запросы Oxilor; запускать после проверки лимита.</p>
+        <div className="space-y-2 max-w-xs">
+          <Label htmlFor="bulkRegion">Регион</Label>
+          <Select value={bulkRegion} onValueChange={setBulkRegion} disabled={!!bulkRunning}>
+            <SelectTrigger id="bulkRegion">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(REGION_PRESETS).map(([key, p]) => (
+                <SelectItem key={key} value={key}>{p.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button disabled={!!bulkRunning} className="self-start gap-2">
               {bulkRunning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Globe2 size={16} />}
-              {bulkRunning ? 'Идёт загрузка...' : 'Загрузить Европу'}
+              {bulkRunning ? 'Идёт загрузка...' : 'Загрузить регион'}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
-            <AlertDialogHeader><AlertDialogTitle>Загрузить все города Европы?</AlertDialogTitle><AlertDialogDescription>Каждая страна будет запрошена постранично на трёх языках. Это может занять много времени и израсходовать лимит Oxilor.</AlertDialogDescription></AlertDialogHeader>
-            <AlertDialogFooter><AlertDialogCancel>Отмена</AlertDialogCancel><AlertDialogAction onClick={startEuropeSync}>Запустить</AlertDialogAction></AlertDialogFooter>
+            <AlertDialogHeader><AlertDialogTitle>Загрузить города региона?</AlertDialogTitle><AlertDialogDescription>Регион: {REGION_PRESETS[bulkRegion]?.label}. Каждая страна будет запрошена постранично на трёх языках. Это может занять много времени и израсходовать лимит Oxilor.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>Отмена</AlertDialogCancel><AlertDialogAction onClick={startBulkSync}>Запустить</AlertDialogAction></AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
 

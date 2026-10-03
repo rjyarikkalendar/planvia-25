@@ -1,5 +1,6 @@
-import { useState } from "react";
-import planneHeroVideo from "@/assets/planner-hero.mp4.asset.json";
+import { useEffect, useRef, useState } from "react";
+import firstJourneyVideo from "@/assets/planner-upload-browser.webm.asset.json";
+import secondJourneyVideo from "@/assets/planner-original-browser.webm.asset.json";
 import { DestinationCombobox, DestinationLocation } from "@/components/DestinationCombobox";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -63,6 +64,8 @@ const slideVariants = {
   exit:  (dir: number) => ({ x: dir > 0 ? -60 : 60, opacity: 0 }),
 };
 
+const plannerVideos = [firstJourneyVideo.url, secondJourneyVideo.url].map(url => `https://yourplanvia.com${url}`);
+
 const AiPlanner = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
@@ -79,11 +82,29 @@ const AiPlanner = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [aiResponse, setAiResponse] = useState<any>(null);
   const [selectedLocation, setSelectedLocation] = useState<DestinationLocation | undefined>();
+  const [videoIndex, setVideoIndex] = useState(0);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [limitModal, setLimitModal] = useState<{ open: boolean; tier: string; reason?: string }>({ open: false, tier: "anon" });
 
   const isRu = language === "ru";
   const isEs = language === "es";
   const currentStep = STEPS[stepIndex];
+
+  useEffect(() => {
+    const fontLink = document.createElement("link");
+    fontLink.rel = "stylesheet";
+    fontLink.href = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap";
+    document.head.appendChild(fontLink);
+    return () => fontLink.remove();
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.playbackRate = 2 / 3;
+    video.play().catch(() => { /* Autoplay may be restricted by the browser. */ });
+  }, [videoIndex]);
 
   const goTo = (next: number) => {
     setDirection(next > stepIndex ? 1 : -1);
@@ -220,21 +241,24 @@ const AiPlanner = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="trip-planner min-h-screen bg-background">
       <MainNav />
 
-      {/* Hero — compact with video background */}
-      <section className="relative overflow-hidden bg-foreground">
+      {/* Video occupies the top band; steps overlap its lower edge. */}
+      <section className="relative h-[340px] sm:h-[430px] lg:h-[500px] overflow-hidden bg-foreground">
         <video
-          src={planneHeroVideo.url}
+          ref={videoRef}
+          key={videoIndex}
+          src={plannerVideos[videoIndex]}
           autoPlay
-          loop
           muted
           playsInline
-          className="absolute inset-0 w-full h-full object-cover opacity-60"
+          onEnded={() => setVideoIndex((current) => (current + 1) % plannerVideos.length)}
+          onError={() => setVideoFailed(true)}
+          className={`absolute inset-0 w-full h-full object-cover ${videoFailed ? "hidden" : ""}`}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-foreground via-foreground/75 to-foreground/30" />
-        <div className="container mx-auto relative z-10 px-4 py-8 md:py-12">
+        <div className="planner-video-shade absolute inset-0" />
+        <div className="container mx-auto relative z-10 px-5 pt-12 sm:pt-16 lg:pt-20">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -245,11 +269,11 @@ const AiPlanner = () => {
               <Sparkles className="h-3.5 w-3.5" />
               {isRu ? "AI-планировщик" : "AI-Powered Planner"}
             </div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-primary-foreground leading-tight">
+            <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold text-primary-foreground leading-tight max-w-xl">
               {isRu ? "Создай идеальное " : "Create your perfect "}
               <span className="text-primary">{isRu ? "путешествие" : "trip"}</span>
             </h1>
-            <p className="hidden sm:block text-primary-foreground/70 text-sm md:text-base mt-2">
+            <p className="text-primary-foreground/90 text-sm md:text-lg mt-4">
               {isRu
                 ? "4 простых шага — и AI соберёт маршрут за секунды"
                 : "4 quick steps — AI crafts your itinerary in seconds"}
@@ -258,40 +282,42 @@ const AiPlanner = () => {
         </div>
       </section>
 
-      <main className="container mx-auto px-4 py-6 md:py-10 max-w-2xl">
+      <main className="container mx-auto relative z-20 max-w-5xl px-4 pb-14 -mt-14 sm:-mt-16">
         {/* Progress bar */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-3">
+        <div className="planner-glass rounded-md border border-border/70 px-3 py-4 sm:px-10 sm:py-6 mb-8 backdrop-blur-xl">
+          <div className="flex items-center justify-between gap-1 sm:gap-4 mb-3">
             {STEPS.map((step, i) => {
               const Icon = step.icon;
               const done = i < stepIndex;
               const active = i === stepIndex;
               return (
-                <button
+                <Button
+                  type="button"
+                  variant="ghost"
                   key={step.id}
                   onClick={() => i < stepIndex && goTo(i)}
-                  className="flex flex-col items-center gap-1 group"
+                  className="flex h-auto min-w-0 flex-1 flex-col items-center gap-2 px-0 py-1"
                   disabled={i > stepIndex}
                 >
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 border-2 ${
+                    className={`w-10 h-10 sm:w-14 sm:h-14 rounded-md flex items-center justify-center transition-all duration-300 border-2 ${
                       done
                         ? "bg-primary border-primary text-primary-foreground"
                         : active
                         ? "bg-primary/10 border-primary text-primary scale-110"
-                        : "bg-card border-border text-muted-foreground"
+                         : "bg-muted border-border text-muted-foreground"
                     }`}
                   >
                     {done ? <Check className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
                   </div>
                   <span
-                    className={`text-xs hidden sm:block font-medium transition-colors ${
+                    className={`text-[10px] sm:text-sm whitespace-normal text-center font-semibold transition-colors ${
                       active ? "text-primary" : done ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
                     {pickLabel(language, step)}
                   </span>
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -307,8 +333,8 @@ const AiPlanner = () => {
           </div>
         </div>
 
-        {/* Step card */}
-        <div className="relative">
+        {/* Planner inputs are unframed below the floating progress strip. */}
+        <div className="relative mx-auto max-w-4xl px-1 sm:px-6">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={stepIndex}
@@ -319,9 +345,9 @@ const AiPlanner = () => {
               exit="exit"
               transition={{ duration: 0.3, ease: "easeInOut" }}
             >
-              <div className="bg-card rounded-2xl shadow-sm border border-border p-6 md:p-8">
+              <div className="py-3 sm:py-6">
                 {/* Step header */}
-                <div className="mb-6">
+                  <div className="mb-6">
                   <p className="text-xs font-medium text-primary uppercase tracking-widest mb-1">
                     {isRu ? `Шаг ${stepIndex + 1} из ${STEPS.length}` : isEs ? `Paso ${stepIndex + 1} de ${STEPS.length}` : `Step ${stepIndex + 1} of ${STEPS.length}`}
                   </p>
@@ -331,8 +357,8 @@ const AiPlanner = () => {
                     {stepIndex === 2 && (isRu ? "Как долго?" : isEs ? "¿Cuánto tiempo?" : "How long?")}
                     {stepIndex === 3 && (isRu ? "Какой бюджет?" : isEs ? "¿Cuál es tu presupuesto?" : "What's your budget?")}
                   </h2>
-                  <p className="text-muted-foreground text-sm mt-1">
-                    {stepIndex === 0 && (isRu ? "Введите город или страну" : isEs ? "Escribe una ciudad o país" : "Type a city or country")}
+                    <p className="text-muted-foreground text-sm mt-1">
+                     {stepIndex === 0 && (isRu ? "Выберите один или несколько городов или стран — в поиске или на карте" : isEs ? "Elige una o varias ciudades o países — busca o usa el mapa" : "Choose one or more cities or countries — search or use the map")}
                     {stepIndex === 1 && (isRu ? "Выберите один или несколько интересов" : isEs ? "Elige una o más actividades" : "Pick one or more activities")}
                     {stepIndex === 2 && (isRu ? "Выберите продолжительность поездки" : isEs ? "Elige la duración del viaje" : "Choose your trip duration")}
                     {stepIndex === 3 && (isRu ? "Выберите уровень расходов" : isEs ? "Selecciona tu nivel de gasto" : "Select your spending level")}
@@ -345,7 +371,7 @@ const AiPlanner = () => {
                     selectedDestinations={selectedFilters.destinations || []}
                     onDestinationChange={(destinations, location) => {
                       setSelectedFilters((p) => ({ ...p, destinations }));
-                      if (location) setSelectedLocation(location);
+                       setSelectedLocation(location);
                     }}
                   />
                 )}

@@ -1,259 +1,113 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/i18n";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, MapPin, Flag, Search, X } from "lucide-react";
+import { Loader2, MapPin, Flag, Search, X, Map as MapIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { PlannerDestinationMap, type MapCity } from "@/components/PlannerDestinationMap";
 
 export type LocationType = "continent" | "country" | "city";
-
-export interface DestinationLocation {
-  type?: LocationType;
-  city?: string;
-  country?: string;
-  continent?: string;
-}
-
-interface CityHit {
-  type: "city";
-  id: number;
-  name: string;
-  localized_name: string;
-  country_code: string;
-  country_name: string;
-  popularity_rank: number | null;
-}
-
-interface CountryHit {
-  type: "country";
-  code: string;
-  name: string;
-  localized_name: string;
-  continent_code: string;
-  popularity_rank: number | null;
-}
-
+export interface DestinationLocation { type?: LocationType; city?: string; country?: string; continent?: string; }
+interface CityHit { type: "city"; id: number; name: string; localized_name: string; country_code: string; country_name: string; }
+interface CountryHit { type: "country"; code: string; name: string; localized_name: string; }
 type Hit = CityHit | CountryHit;
+interface AddedDest { key: string; displayName: string; location: DestinationLocation; value: string; }
+interface Props { selectedDestinations: string[]; onDestinationChange: (destinations: string[], location?: DestinationLocation) => void; }
 
-interface AddedDest {
-  key: string;
-  type: LocationType;
-  displayName: string;
-  location: DestinationLocation;
-}
-
-interface Props {
-  selectedDestinations: string[];
-  onDestinationChange: (destinations: string[], location?: DestinationLocation) => void;
-}
-
-/**
- * Single-field destination picker (Booking-style):
- * - Empty input → top popular cities chips
- * - Type → search across cities + countries (popular only, EN/RU/ES + aliases)
- * - Multiple selections supported (chips below)
- */
 export const DestinationCombobox = ({ onDestinationChange }: Props) => {
   const { language } = useLanguage();
-  const isRu = language === "ru";
-
+  const label = (ru: string, es: string, en: string) => language === "ru" ? ru : language === "es" ? es : en;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [cities, setCities] = useState<CityHit[]>([]);
   const [countries, setCountries] = useState<CountryHit[]>([]);
   const [added, setAdded] = useState<AddedDest[]>([]);
-  const debounceRef = useRef<number | null>(null);
+  const [showMap, setShowMap] = useState(false);
+  const [active, setActive] = useState(-1);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const request = useRef(0);
+  const input = useRef<HTMLInputElement>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    const outside = (e: MouseEvent) => { if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", outside);
+    return () => document.removeEventListener("mousedown", outside);
   }, []);
 
-  // Fetch (initial popular OR search)
   useEffect(() => {
-    if (debounceRef.current) window.clearTimeout(debounceRef.current);
-    const q = query.trim();
-    debounceRef.current = window.setTimeout(async () => {
-      setLoading(true);
-      const { data, error } = await supabase.functions.invoke("search-destinations", {
-        body: { q, lang: language, limit: 8 },
-      });
-      if (error) {
-        console.warn("[combobox] search error", error);
-        setCities([]); setCountries([]);
-      } else {
-        setCities((data?.cities || []) as CityHit[]);
-        setCountries((data?.countries || []) as CountryHit[]);
-      }
-      setLoading(false);
-    }, q.length === 0 ? 0 : 250);
-    return () => {
-      if (debounceRef.current) window.clearTimeout(debounceRef.current);
-    };
+    if (!open) return;
+    const sequence = ++request.current;
+    setLoading(true); setFailed(false); setActive(-1);
+    const timer = window.setTimeout(async () => {
+      const { data, error } = await supabase.functions.invoke("search-destinations", { body: { q: query.trim(), lang: language, limit: 12 } });
+      if (request.current !== sequence) return;
+      setLoading(false); setFailed(!!error);
+      setCities(error ? [] : (data?.cities || []) as CityHit[]);
+      setCountries(error ? [] : (data?.countries || []) as CountryHit[]);
+    }, query.trim() ? 280 : 0);
+    return () => { window.clearTimeout(timer); request.current++; };
   }, [query, language, open]);
 
-  const placeholder = useMemo(() => {
-    if (isRu) return "Город или страна — например, Барселона";
-    if (language === "es") return "Ciudad o país — p. ej. Barcelona";
-    return "City or country — e.g. Barcelona";
-  }, [language, isRu]);
-
-  const handleSelect = (hit: Hit) => {
-    let next: AddedDest;
-    if (hit.type === "city") {
-      next = {
-        key: `city:${hit.id}`,
-        type: "city",
-        displayName: `${hit.localized_name}, ${hit.country_name}`,
-        location: {
-          type: "city",
-          city: hit.name, // canonical EN/local for AI
-          country: hit.country_code, // country code; AI prompt resolves it
-        },
-      };
-    } else {
-      next = {
-        key: `country:${hit.code}`,
-        type: "country",
-        displayName: hit.localized_name,
-        location: {
-          type: "country",
-          country: hit.name,
-        },
-      };
+  const publish = (list: AddedDest[]) => onDestinationChange(list.map(d => d.value), list.at(-1)?.location);
+  const add = (item: AddedDest) => {
+    if (!added.some(d => d.key === item.key)) {
+      const next = [...added, item]; setAdded(next); publish(next);
     }
-    if (added.some((d) => d.key === next.key)) {
-      setQuery(""); setOpen(false); return;
-    }
-    const updated = [...added, next];
-    setAdded(updated);
-    setQuery(""); setOpen(false);
-    pushChange(updated);
+    setQuery(""); setOpen(false); setActive(-1);
   };
-
-  const handleRemove = (key: string) => {
-    const updated = added.filter((d) => d.key !== key);
-    setAdded(updated);
-    pushChange(updated);
+  const select = (hit: Hit) => {
+    if (hit.type === "city") add({ key: `city:${hit.id}`, displayName: `${hit.localized_name}, ${hit.country_name}`, location: { type: "city", city: hit.name, country: hit.country_code }, value: `${hit.name}, ${hit.country_code}` });
+    else add({ key: `country:${hit.code}`, displayName: hit.localized_name, location: { type: "country", country: hit.name }, value: hit.name });
   };
+  const pickMapCity = useCallback((city: MapCity) => {
+    setAdded(previous => {
+      const nextItem: AddedDest = { key: `city:${city.id}`, displayName: `${city.localized_name}, ${city.country_name}`, location: { type: "city", city: city.name, country: city.country_code }, value: `${city.name}, ${city.country_code}` };
+      if (previous.some(d => d.key === nextItem.key)) return previous;
+      const next = [...previous, nextItem]; onDestinationChange(next.map(d => d.value), nextItem.location); return next;
+    });
+  }, [onDestinationChange]);
+  const remove = (key: string) => { const next = added.filter(d => d.key !== key); setAdded(next); publish(next); };
+  const results: Hit[] = [...countries, ...cities];
 
-  const pushChange = (list: AddedDest[]) => {
-    const strings = list.map((d) =>
-      d.type === "city" ? `${d.location.city}, ${d.location.country}` : d.location.country || "",
-    );
-    onDestinationChange(strings, list.length > 0 ? list[list.length - 1].location : undefined);
-  };
-
-  const showResults = open && (loading || cities.length > 0 || countries.length > 0);
-
-  return (
-    <div className="space-y-3">
-      <div ref={wrapperRef} className="relative">
+  return <div className="space-y-5">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div ref={wrapperRef} className="relative min-w-0 flex-1">
+        <label htmlFor="planner-destination-search" className="mb-2 block text-sm font-semibold text-foreground">{label("Найти направление", "Buscar destino", "Find a destination")}</label>
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-          <Input
-            placeholder={placeholder}
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
-            onFocus={() => setOpen(true)}
-            className="pl-9 pr-9 h-12 text-base"
-          />
-          {loading && (
-            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
-          )}
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
+          <Input id="planner-destination-search" ref={input} role="combobox" aria-expanded={open} aria-controls="planner-destination-results" aria-autocomplete="list" autoComplete="off"
+            placeholder={label("Город или страна — например, Барселона", "Ciudad o país — p. ej. Barcelona", "City or country — e.g. Barcelona")}
+            value={query} onChange={e => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
+            onKeyDown={e => {
+              if (e.key === "Escape") setOpen(false);
+              if (e.key === "ArrowDown" && results.length) { e.preventDefault(); setOpen(true); setActive(i => Math.min(i + 1, results.length - 1)); }
+              if (e.key === "ArrowUp" && results.length) { e.preventDefault(); setActive(i => Math.max(i - 1, 0)); }
+              if (e.key === "Enter" && open && active >= 0 && results[active]) { e.preventDefault(); select(results[active]); }
+            }}
+            className="h-14 pl-12 pr-10 bg-background text-base border-border focus-visible:ring-primary" />
+          {loading && <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
-
-        {showResults && (
-          <div className="absolute z-50 mt-2 w-full bg-popover border border-border rounded-lg shadow-xl overflow-hidden max-h-96 overflow-y-auto">
-            {query.trim().length === 0 && cities.length > 0 && (
-              <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
-                {isRu ? "Популярные направления" : language === "es" ? "Destinos populares" : "Popular destinations"}
-              </div>
-            )}
-
-            {countries.length > 0 && (
-              <>
-                <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
-                  {isRu ? "Страны" : language === "es" ? "Países" : "Countries"}
-                </div>
-                {countries.map((c) => (
-                  <button
-                    key={`country-${c.code}`}
-                    type="button"
-                    onClick={() => handleSelect(c)}
-                    className="w-full text-left px-3 py-2.5 hover:bg-accent flex items-center gap-3 text-sm transition-colors"
-                  >
-                    <Flag className="h-4 w-4 text-primary shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-medium truncate">{c.localized_name}</div>
-                      {c.localized_name !== c.name && (
-                        <div className="text-xs text-muted-foreground truncate">{c.name}</div>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </>
-            )}
-
-            {cities.length > 0 && (
-              <>
-                {countries.length > 0 && (
-                  <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground border-t border-border mt-1">
-                    {isRu ? "Города" : language === "es" ? "Ciudades" : "Cities"}
-                  </div>
-                )}
-                {cities.map((c) => (
-                  <button
-                    key={`city-${c.id}`}
-                    type="button"
-                    onClick={() => handleSelect(c)}
-                    className="w-full text-left px-3 py-2.5 hover:bg-accent flex items-center gap-3 text-sm transition-colors"
-                  >
-                    <MapPin className="h-4 w-4 text-primary shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-medium truncate">{c.localized_name}</div>
-                      <div className="text-xs text-muted-foreground truncate">{c.country_name}</div>
-                    </div>
-                  </button>
-                ))}
-              </>
-            )}
-
-            {!loading && cities.length === 0 && countries.length === 0 && query.trim().length > 0 && (
-              <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-                {isRu ? "Ничего не найдено" : language === "es" ? "No se encontró nada" : "No results"}
-              </div>
-            )}
-          </div>
-        )}
+        {open && <div id="planner-destination-results" role="listbox" className="absolute z-50 mt-2 max-h-72 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-lg">
+          {failed ? <div className="p-4 text-sm text-destructive">{label("Не удалось загрузить. Попробуйте ещё раз.", "No se pudo cargar. Inténtalo de nuevo.", "Could not load results. Try again.")}</div>
+            : results.length ? <>
+              {!query.trim() && <p className="px-4 pt-3 text-xs font-semibold text-muted-foreground">{label("Популярные направления", "Destinos populares", "Popular destinations")}</p>}
+              {results.map((hit, i) => <button type="button" role="option" aria-selected={active === i} key={hit.type === "city" ? `city-${hit.id}` : `country-${hit.code}`} onMouseEnter={() => setActive(i)} onClick={() => select(hit)}
+                className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-accent ${active === i ? "bg-accent" : ""}`}>
+                {hit.type === "city" ? <MapPin className="h-4 w-4 shrink-0 text-primary" /> : <Flag className="h-4 w-4 shrink-0 text-primary" />}
+                <span className="min-w-0"><span className="block truncate font-medium">{hit.localized_name}</span><span className="block truncate text-xs text-muted-foreground">{hit.type === "city" ? hit.country_name : hit.name !== hit.localized_name ? hit.name : label("Страна", "País", "Country")}</span></span>
+                {added.some(d => d.key === (hit.type === "city" ? `city:${hit.id}` : `country:${hit.code}`)) && <span className="ml-auto text-xs text-muted-foreground">✓</span>}
+              </button>)}
+            </> : !loading && <div className="p-4 text-sm text-muted-foreground">{query.trim() ? label("Ничего не найдено", "Sin resultados", "No results") : label("Нет популярных направлений", "Sin destinos populares", "No popular destinations")}</div>}
+        </div>}
       </div>
-
-      {added.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {added.map((d) => (
-            <Badge key={d.key} variant="secondary" className="flex items-center gap-1.5 pl-3 pr-2 py-1.5 text-sm">
-              {d.type === "city" ? <MapPin className="h-3 w-3" /> : <Flag className="h-3 w-3" />}
-              {d.displayName}
-              <button
-                type="button"
-                onClick={() => handleRemove(d.key)}
-                className="ml-1 rounded-full hover:bg-destructive/20 p-0.5"
-                aria-label="Remove"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </Badge>
-          ))}
-        </div>
-      )}
+      <Button type="button" variant={showMap ? "default" : "outline"} onClick={() => { setShowMap(v => !v); setOpen(false); }} aria-expanded={showMap} className="h-14 gap-2 px-6 shrink-0">
+        <MapIcon className="h-5 w-5" />{showMap ? label("Скрыть карту", "Ocultar mapa", "Hide map") : label("Выбрать на карте", "Elegir en el mapa", "Choose on map")}
+      </Button>
     </div>
-  );
+    {added.length > 0 && <div className="flex flex-wrap gap-2" aria-live="polite">{added.map(d => <Badge key={d.key} variant="secondary" className="flex max-w-full items-center gap-1.5 px-3 py-2 text-sm font-medium"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{d.displayName}</span><Button type="button" size="icon" variant="ghost" className="ml-1 h-6 w-6 shrink-0" onClick={() => remove(d.key)} aria-label={label(`Удалить ${d.displayName}`, `Quitar ${d.displayName}`, `Remove ${d.displayName}`)}><X className="h-3.5 w-3.5" /></Button></Badge>)}</div>}
+    {showMap && <div className="overflow-hidden rounded-md border border-border"><PlannerDestinationMap onPick={pickMapCity} selectedIds={added.filter(d => d.key.startsWith("city:")).map(d => Number(d.key.split(":")[1]))} /></div>}
+  </div>;
 };

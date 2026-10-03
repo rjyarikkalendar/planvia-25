@@ -255,8 +255,7 @@ const AiPlanner = () => {
           playsInline
           onEnded={() => setVideoIndex((current) => (current + 1) % plannerVideos.length)}
           onError={() => setVideoFailed(true)}
-          style={{ display: videoFailed ? "none" : undefined }}
-          className="absolute inset-0 w-full h-full object-cover"
+          className={`absolute inset-0 w-full h-full object-cover ${videoFailed ? "hidden" : ""}`}
         />
         <div className="planner-video-shade absolute inset-0" />
         <div className="container mx-auto relative z-10 px-5 pt-12 sm:pt-16 lg:pt-20">

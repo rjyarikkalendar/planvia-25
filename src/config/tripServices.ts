@@ -4,6 +4,13 @@ export type ServiceLocale = 'en' | 'es' | 'ru';
 
 export const hotelPartnerUrl = 'https://klook.tpx.lt/QepI11Fd';
 
+/** Omio public widget; affiliate attribution needs an approved partner ID. */
+export function europeanRailWidgetAssets(language: string) {
+  const locale = getServiceLocale(language);
+  const base = `https://www.omio.com/gcs-proxy/b2b-nemo-prod/bundle/${locale}`;
+  return { stylesheet: `${base}/bundle.css`, script: `${base}/bundle.js` };
+}
+
 export const getServiceLocale = (language: string): ServiceLocale => language === 'es' ? 'es' : language === 'ru' ? 'ru' : 'en';
 export const getServiceCurrency = (language: string): string => language === 'ru' ? 'rub' : language === 'es' ? 'eur' : 'usd';
 

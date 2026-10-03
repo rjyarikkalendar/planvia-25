@@ -5,6 +5,7 @@ import MainNav from "@/components/MainNav";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useLanguage } from "@/i18n";
 import TravelpayoutsWidget from "@/components/booking/TravelpayoutsWidget";
+import EuropeanRailWidget from "@/components/booking/EuropeanRailWidget";
 import {
   buildFlightsWidgetSrc,
   buildHotelsWidgetSrc,
@@ -85,6 +86,11 @@ const Booking = () => {
             </TabsContent>
 
             <TabsContent value="trains" className="mt-0">
+              <h2 className="mb-2 text-xl font-semibold text-foreground">{t('services.europeTrains')}</h2>
+              <p className="mb-5 text-sm text-muted-foreground">{t('services.europeTrainsHint')}</p>
+              <EuropeanRailWidget key={language} language={language} />
+              <h2 className="mt-12 mb-2 text-xl font-semibold text-foreground">{t('services.cisTrains')}</h2>
+              <p className="mb-5 text-sm text-muted-foreground">{t('booking.trainsHint')}</p>
               <TravelpayoutsWidget
                 key="trains"
                 src={trainsSrc}
@@ -92,7 +98,6 @@ const Booking = () => {
                 containerId={TUTU_CONTAINER_ID}
                 minHeight={420}
               />
-              <p className="mt-3 text-xs text-muted-foreground">{t("booking.trainsHint")}</p>
             </TabsContent>
 
             <TabsContent value="hotels" className="mt-0">

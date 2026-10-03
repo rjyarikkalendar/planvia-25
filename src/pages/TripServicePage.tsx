@@ -6,6 +6,7 @@ import PageHead from '@/components/PageHead';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import TravelpayoutsWidget from '@/components/booking/TravelpayoutsWidget';
+import EuropeanRailWidget from '@/components/booking/EuropeanRailWidget';
 import { buildTrainsWidgetSrc, TUTU_CONTAINER_ID } from '@/config/travelpayouts';
 import { carWidgetUrl, flightWidgetUrl, hotelPartnerUrl, type TripService } from '@/config/tripServices';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -42,7 +43,7 @@ export default function TripServicePage() {
       <main className="container mx-auto max-w-5xl px-4 py-8 sm:py-12">
         <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8"><ArrowLeft size={16} />{t('services.back')}</Link>
         <h1 className="text-3xl sm:text-4xl font-bold text-foreground">{title}</h1>
-        <p className="text-muted-foreground mt-2 mb-8">{service === 'trains' ? t('booking.trainsHint') : service === 'esim' ? t('services.esimIntro') : t('services.subtitle')}</p>
+        <p className="text-muted-foreground mt-2 mb-8">{service === 'esim' ? t('services.esimIntro') : t('services.subtitle')}</p>
         {service === 'esim' ? (
           <div className="max-w-md space-y-4">
             <label className="block text-sm font-medium" htmlFor="esim-country">{t('services.country')}</label>
@@ -55,7 +56,18 @@ export default function TripServicePage() {
             {country && <p role="status" className="text-sm text-muted-foreground">{t('services.esimPending')}</p>}
           </div>
         ) : service === 'trains' ? (
-          <TravelpayoutsWidget src={buildTrainsWidgetSrc()} scriptId="widScrParams" containerId={TUTU_CONTAINER_ID} minHeight={420} />
+          <div className="space-y-12">
+            <section>
+              <h2 className="mb-2 text-xl font-semibold text-foreground">{t('services.europeTrains')}</h2>
+              <p className="mb-5 text-sm text-muted-foreground">{t('services.europeTrainsHint')}</p>
+              <EuropeanRailWidget key={language} language={language} />
+            </section>
+            <section>
+              <h2 className="mb-2 text-xl font-semibold text-foreground">{t('services.cisTrains')}</h2>
+              <p className="mb-5 text-sm text-muted-foreground">{t('booking.trainsHint')}</p>
+              <TravelpayoutsWidget src={buildTrainsWidgetSrc()} scriptId="widScrParams" containerId={TUTU_CONTAINER_ID} minHeight={420} />
+            </section>
+          </div>
         ) : (
           <TravelpayoutsWidget key={src} src={src} minHeight={500} />
         )}

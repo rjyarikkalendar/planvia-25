@@ -4,5 +4,7 @@
 - [x] Prepare admin-controlled paginated European city sync without executing the bulk job.
 - [x] Prepare admin-only job-status database policies and guard edge status reads.
 - [x] Prefill the "To" field of the plan-page flight widget with the plan's city (IATA via partner autocomplete). Live once the draft is accepted — the plan API change ships with acceptance.
+- [x] Let flight date calendars extend past the widget on service, booking, and plan pages.
+- [x] Add Omio European rail search alongside the existing Russia/CIS rail form; no affiliate attribution until approved by Omio/Travelpayouts.
 - [ ] Connect eSIM offer widget — blocked on partner script or URL for country-specific offers.
 - [ ] Send release note to Telegram — blocked on explicit user click (send-release flow).

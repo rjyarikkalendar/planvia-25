@@ -91,6 +91,14 @@ const AiPlanner = () => {
   const currentStep = STEPS[stepIndex];
 
   useEffect(() => {
+    const fontLink = document.createElement("link");
+    fontLink.rel = "stylesheet";
+    fontLink.href = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap";
+    document.head.appendChild(fontLink);
+    return () => fontLink.remove();
+  }, []);
+
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     video.playbackRate = 2 / 3;
@@ -361,7 +369,7 @@ const AiPlanner = () => {
                     selectedDestinations={selectedFilters.destinations || []}
                     onDestinationChange={(destinations, location) => {
                       setSelectedFilters((p) => ({ ...p, destinations }));
-                      if (location) setSelectedLocation(location);
+                       setSelectedLocation(location);
                     }}
                   />
                 )}

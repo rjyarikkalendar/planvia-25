@@ -8,4 +8,4 @@
 - [x] Add Omio European rail search alongside the existing Russia/CIS rail form; no affiliate attribution until approved by Omio/Travelpayouts.
 - [ ] Connect eSIM offer widget — blocked on partner script or URL for country-specific offers.
 - [ ] Send release note to Telegram — blocked on explicit user click (send-release flow).
-- [ ] Redesign planner destination step with map, better suggestions and multi-place selection; alternate two slowed videos in a larger overlapping header.
+- [x] Redesign planner destination step with map, better suggestions and multi-place selection; alternate two slowed videos in a larger overlapping header.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import firstJourneyVideo from "@/assets/planner-journey-first.mp4.asset.json";
-import secondJourneyVideo from "@/assets/planner-journey-second.mp4.asset.json";
+import firstJourneyVideo from "@/assets/planner-first.webm.asset.json";
+import secondJourneyVideo from "@/assets/planner-second.webm.asset.json";
 import { DestinationCombobox, DestinationLocation } from "@/components/DestinationCombobox";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -64,8 +64,7 @@ const slideVariants = {
   exit:  (dir: number) => ({ x: dir > 0 ? -60 : 60, opacity: 0 }),
 };
 
-// Public media host supports byte-range requests needed by browser video playback.
-const plannerVideos = [firstJourneyVideo.url, secondJourneyVideo.url].map(url => `https://yourplanvia.com${url}`);
+const plannerVideos = [firstJourneyVideo.url, secondJourneyVideo.url];
 
 const AiPlanner = () => {
   const { t, language } = useLanguage();
@@ -84,6 +83,7 @@ const AiPlanner = () => {
   const [aiResponse, setAiResponse] = useState<any>(null);
   const [selectedLocation, setSelectedLocation] = useState<DestinationLocation | undefined>();
   const [videoIndex, setVideoIndex] = useState(0);
+  const [videoFailed, setVideoFailed] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [limitModal, setLimitModal] = useState<{ open: boolean; tier: string; reason?: string }>({ open: false, tier: "anon" });
 
@@ -254,7 +254,8 @@ const AiPlanner = () => {
           muted
           playsInline
           onEnded={() => setVideoIndex((current) => (current + 1) % plannerVideos.length)}
-          onError={() => setVideoIndex((current) => (current + 1) % plannerVideos.length)}
+          onError={() => setVideoFailed(true)}
+          style={{ display: videoFailed ? "none" : undefined }}
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="planner-video-shade absolute inset-0" />

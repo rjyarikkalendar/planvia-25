@@ -101,15 +101,24 @@ export const SyncGeodataButton = () => {
   };
 
 
-  const startEuropeSync = async () => {
+  const REGION_PRESETS: Record<string, { label: string; countries?: string[] }> = {
+    europe: { label: 'Европа (все страны)' },
+    mena: { label: 'Ближний Восток и Африка', countries: ['AE','QA','EG','JO','MA','TN','ZA','KE','MU','NA'] },
+    latam: { label: 'Латинская Америка', countries: ['BR','AR','CL','CO','CU','PE','CR','PA','UY','DO','EC','BO'] },
+    asia: { label: 'Азия', countries: ['CN','VN','IN','PH','KH','LA','MM','LK','NP','MN'] },
+  };
+  const [bulkRegion, setBulkRegion] = useState<string>('europe');
+
+  const startBulkSync = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke('bulk-sync-cities', {
-        body: { action: 'start', scope: 'europe', language: 'all' },
-      });
+      const preset = REGION_PRESETS[bulkRegion];
+      const body: Record<string, unknown> = { action: 'start', language: 'all' };
+      if (preset?.countries) body.countries = preset.countries;
+      const { data, error } = await supabase.functions.invoke('bulk-sync-cities', { body });
       if (error) throw error;
       if (!data?.jobId) throw new Error(data?.error || 'Нет доступных стран');
       setBulkJobId(data.jobId);
-      setBulkStatus({ jobId: data.jobId, done: false, total: data.queued || data.total || 0, completed: data.completed || 0, countries: (data.countries || []).map((code: string) => ({ code, status: 'queued' as const })) });
+      setBulkStatus({ jobId: data.jobId, done: false, total: data.queued || data.total || 0, completed: data.completed || 0, countries: (data.countries || []).map((c: any) => typeof c === 'string' ? { code: c, status: 'queued' as const } : c) });
       toast.success(data.alreadyRunning ? 'Продолжается текущая загрузка' : `Загрузка запущена: ${data.queued} стран`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Не удалось начать загрузку');

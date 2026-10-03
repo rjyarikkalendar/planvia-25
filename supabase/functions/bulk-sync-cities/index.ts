@@ -208,13 +208,27 @@ Deno.serve(async (req) => {
       );
     }
 
-     // Europe only — the loader never touches countries outside continent EU.
-     const europe = true;
-     const { data: europeanCountries, error: countriesError } = await supabase
-       .from('geo_countries').select('code').eq('continent_code', 'EU');
-     if (countriesError) throw countriesError;
-     const requested: string[] = (europeanCountries || []).map((c: { code: string }) => c.code);
-     if (requested.length === 0) return new Response(JSON.stringify({ error: 'No countries found' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    // Default: Europe only. Callers may pass body.countries (explicit ISO codes)
+    // or body.continents (e.g. ["AF","SA"]) to sync other regions.
+    const explicitCountries: string[] = Array.isArray(body?.countries)
+      ? body.countries.map((c: any) => String(c).toUpperCase()).filter(Boolean)
+      : [];
+    const continents: string[] = Array.isArray(body?.continents)
+      ? body.continents.map((c: any) => String(c).toUpperCase()).filter(Boolean)
+      : [];
+    const isDefaultEurope = explicitCountries.length === 0 && continents.length === 0;
+
+    let requested: string[];
+    if (explicitCountries.length > 0) {
+      requested = explicitCountries;
+    } else {
+      const codes = isDefaultEurope ? ["EU"] : continents;
+      const { data: rows, error: countriesError } = await supabase
+        .from('geo_countries').select('code').in('continent_code', codes);
+      if (countriesError) throw countriesError;
+      requested = (rows || []).map((c: { code: string }) => c.code);
+    }
+    if (requested.length === 0) return new Response(JSON.stringify({ error: 'No countries found' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     const { data: existing } = await supabase
       .from("geo_cities")
@@ -222,8 +236,8 @@ Deno.serve(async (req) => {
       .in("country_code", requested);
     const haveCities = new Set<string>((existing || []).map((r: any) => r.country_code));
     const force = body?.force === true;
-     const todo = europe || force ? requested : requested.filter((c) => !haveCities.has(c));
-     const maxCities = europe ? 0 : Number(body?.maxCities) > 0 ? Number(body.maxCities) : DEFAULT_MAX_CITIES_PER_COUNTRY;
+    const todo = force ? requested : requested.filter((c) => !haveCities.has(c));
+    const maxCities = isDefaultEurope ? 0 : Number(body?.maxCities) > 0 ? Number(body.maxCities) : DEFAULT_MAX_CITIES_PER_COUNTRY;
 
     const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const countries: CountryProgress[] = todo.map((code) => ({ code, status: "queued" as JobStatus }));

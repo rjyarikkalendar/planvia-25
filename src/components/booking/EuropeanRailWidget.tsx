@@ -17,9 +17,11 @@ export default function EuropeanRailWidget({ language }: { language: string }) {
     const script = document.createElement('script');
     script.src = scriptUrl;
     script.async = true;
-    document.body.appendChild(script);
+    // Defer insertion so React StrictMode's effect cleanup cannot load two copies.
+    const mountTimer = window.setTimeout(() => document.body.appendChild(script), 0);
 
     return () => {
+      window.clearTimeout(mountTimer);
       script.remove();
       stylesheet.remove();
       container.replaceChildren();

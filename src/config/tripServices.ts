@@ -45,3 +45,22 @@ export function carWidgetUrl(language: string, _mobile: boolean): string {
   }
   return `https://tpemd.com/content?${params}`;
 }
+
+export type RailRegion = 'europe' | 'asia' | 'americas' | 'cis';
+/** Public partner search pages; add affiliate IDs here once each program approves the account. */
+export const railPartnerLinks: Record<Exclude<RailRegion, 'cis'> | 'cis', { name: string; url: string }[]> = {
+  europe: [
+    { name: 'Trainline', url: 'https://www.thetrainline.com/' },
+    { name: 'Rail Europe', url: 'https://www.raileurope.com/' },
+  ],
+  asia: [
+    { name: '12Go', url: 'https://12go.asia/en/travel' },
+    { name: 'Klook Rail', url: 'https://www.klook.com/rails/' },
+  ],
+  americas: [
+    { name: 'Wanderu', url: 'https://www.wanderu.com/' },
+    { name: 'Amtrak', url: 'https://www.amtrak.com/' },
+    { name: 'VIA Rail', url: 'https://www.viarail.ca/' },
+  ],
+  cis: [],
+};

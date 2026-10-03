@@ -57,7 +57,7 @@ const TravelpayoutsWidget = ({ src, scriptId, containerId, minHeight = 480 }: Tr
   }, [src, scriptId]);
 
   return (
-    <div className="relative w-full overflow-hidden">
+    <div className="relative w-full overflow-visible">
       {loading && (
         <div className="absolute inset-0 space-y-3 p-4 z-10">
           <Skeleton className="h-12 w-full rounded-xl" />

@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_promo_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          language: string | null
+          page_path: string | null
+          platform: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          language?: string | null
+          page_path?: string | null
+          platform?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          language?: string | null
+          page_path?: string | null
+          platform?: string | null
+        }
+        Relationships: []
+      }
       backup_places: {
         Row: {
           address: string | null

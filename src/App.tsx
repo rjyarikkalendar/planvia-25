@@ -22,6 +22,7 @@ import { GenerationProgressProvider } from './contexts/GenerationProgressContext
 import { PlaceDetailProvider } from './contexts/PlaceDetailContext';
 import PlaceDetailPanel from './components/PlaceDetailPanel';
 import AdminGuard from './components/AdminGuard';
+import AppStorePromo from "./components/AppStorePromo";
 import About from './pages/About';
 import Legal from './pages/Legal';
 import Subscription from './pages/Subscription';
@@ -79,6 +80,7 @@ function App() {
           </Routes>
           <PlaceDetailPanel />
           <CookieBanner />
+          <AppStorePromo />
         </Router>
         <Toaster position="top-center" closeButton richColors />
         </PlaceDetailProvider>

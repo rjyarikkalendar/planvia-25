@@ -210,8 +210,7 @@ const Home = () => {
       <motion.section
         className="bg-secondary/40 py-10"
         initial={{ opacity: 0, y: 60, scale: 0.97 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
-        viewport={{ once: true, amount: 0.3 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
       >
         <div className="container mx-auto px-4">
@@ -222,9 +221,10 @@ const Home = () => {
 
           <div ref={serviceGridRef} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4" aria-label={t('home.featuresTitle')}>
             {features.map(({ icon: Icon, titleKey, descKey, to, tone, external, clip, color }, i) => {
-              const playing = !reduceMotion && (isMobile ? visibleTiles.has(to) : activeTile === to);
+              const eager = i < Math.ceil(features.length / 2);
+              const playing = !reduceMotion && (eager || (isMobile ? visibleTiles.has(to) : activeTile === to));
               const content = <>
-                {playing && <video key={clip} src={`https://yourplanvia.com${clip}`} autoPlay muted loop playsInline preload="auto" onLoadedMetadata={event => { event.currentTarget.playbackRate = isMobile ? 0.8 : 1; }} aria-hidden="true" className="service-tile-video absolute inset-0 h-full w-full object-cover pointer-events-none" />}
+                {playing && <video key={clip} src={`https://yourplanvia.com${clip}`} autoPlay muted loop playsInline preload="auto" onLoadedMetadata={event => { event.currentTarget.playbackRate = isMobile && !eager ? 0.8 : 1; }} aria-hidden="true" className="service-tile-video absolute inset-0 h-full w-full object-cover pointer-events-none" />}
                 <span className="service-tile-tint absolute inset-0 pointer-events-none" aria-hidden="true" />
                 <div className="relative z-10 w-12 h-12 rounded-md bg-card/80 flex items-center justify-center shrink-0"><Icon className="h-6 w-6" /></div>
                 <div className="relative z-10 mt-auto w-full pr-5"><h3 className="service-tile-title font-semibold text-base text-foreground leading-tight break-words">{t(titleKey)}</h3><p className="service-tile-description mt-1 text-xs opacity-80 leading-snug break-words">{t(descKey)}</p></div>
@@ -238,8 +238,9 @@ const Home = () => {
                   key={to}
                   data-service-tile={to}
                   initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
+                  {...(eager
+                    ? { animate: { opacity: 1, y: 0 } }
+                    : { whileInView: { opacity: 1, y: 0 }, viewport: { once: true } })}
                   transition={{ duration: 0.45, delay: i * 0.07, ease: "easeOut" }}
                 >
                   {inner}

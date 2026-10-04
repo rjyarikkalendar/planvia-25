@@ -160,14 +160,14 @@ const Home = () => {
       {/* HERO SECTION */}
       <section ref={heroRef} className="relative h-[520px] flex items-center justify-center overflow-hidden">
         <img
-          src={heroPoster.url}
+          src={`https://yourplanvia.com${heroPoster.url}`}
           alt="Жёлтый автомобиль едет по дороге среди скал"
           className="absolute inset-0 w-full h-full object-cover"
         />
         {heroVisible && !reduceMotion && (
           <video
-            src={heroClip.url}
-            poster={heroPoster.url}
+            src={`https://yourplanvia.com${heroClip.url}`}
+            poster={`https://yourplanvia.com${heroPoster.url}`}
             autoPlay
             muted
             loop

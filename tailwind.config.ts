@@ -19,7 +19,7 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ['Merriweather', 'Georgia', 'serif'],
+				sans: ['Roboto', 'system-ui', 'sans-serif'],
 				display: ['Raleway', 'ui-sans-serif', 'system-ui', 'sans-serif'],
 				mono: ['ui-monospace', 'monospace'],
 			},

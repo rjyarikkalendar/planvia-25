@@ -189,7 +189,7 @@ const Home = () => {
             {t('home.heroTitle1')} {t('home.heroTitle2')}
           </h1>
 
-          <p className="text-primary text-base sm:text-lg md:text-xl font-medium mb-8 max-w-3xl mx-auto whitespace-nowrap max-md:whitespace-normal">
+          <p className="text-[hsl(var(--hero-subtitle))] text-base sm:text-lg md:text-xl font-medium mb-8 max-w-3xl mx-auto whitespace-nowrap max-md:whitespace-normal">
             {t('home.heroSubtitle')}
           </p>
 

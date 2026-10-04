@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n";
 import { cn } from "@/lib/utils";
 import LanguageSelector from "@/components/LanguageSelector";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const MainNav = () => {
   const location = useLocation();
@@ -44,7 +45,7 @@ const MainNav = () => {
   };
 
   return (
-    <header className="sticky top-0 z-[200] bg-white border-b border-border shadow-sm">
+    <header className="sticky top-0 z-[200] bg-card border-b border-border shadow-sm">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 flex-shrink-0">
@@ -78,6 +79,7 @@ const MainNav = () => {
         {/* Right Actions */}
         <div className="flex items-center gap-2">
           <LanguageSelector />
+          <ThemeToggle />
           {/* Desktop Auth Buttons */}
           <div className="hidden md:flex items-center gap-2">
             {user ? (
@@ -116,7 +118,7 @@ const MainNav = () => {
 
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="md:hidden bg-white border-t border-border px-4 pb-4 space-y-1">
+        <div className="md:hidden bg-card border-t border-border px-4 pb-4 space-y-1">
           {navLinks.map(({ to, label, icon: Icon, exact }) => (
             <Link
               key={to}

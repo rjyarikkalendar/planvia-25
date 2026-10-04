@@ -10,12 +10,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 // Define the available languages
-export type Language = "en" | "es" | "ru";
+export type Language = "en" | "es" | "ru" | "de";
 
 const languageNames = {
   en: "English",
   es: "Español",
   ru: "Русский",
+  de: "Deutsch",
 };
 
 const LanguageSelector = () => {
@@ -24,7 +25,7 @@ const LanguageSelector = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="text-black">
+        <Button variant="ghost" size="icon" className="text-foreground" aria-label="Language">
           <Globe className="h-5 w-5" />
         </Button>
       </DropdownMenuTrigger>

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import BannerCarousel from "@/components/BannerCarousel";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
@@ -56,15 +56,40 @@ const Home = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [activeTile, setActiveTile] = useState<string | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [visibleTiles, setVisibleTiles] = useState<Set<string>>(() => new Set());
+  const serviceGridRef = useRef<HTMLDivElement>(null);
   const ITEMS_PER_PAGE = 8;
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReduceMotion(preference.matches);
+    const mobile = window.matchMedia('(max-width: 767px)');
+    const update = () => { setReduceMotion(preference.matches); setIsMobile(mobile.matches); };
     update();
     preference.addEventListener('change', update);
-    return () => preference.removeEventListener('change', update);
+    mobile.addEventListener('change', update);
+    return () => { preference.removeEventListener('change', update); mobile.removeEventListener('change', update); };
   }, []);
+
+  useEffect(() => {
+    if (!isMobile || reduceMotion || !serviceGridRef.current) return;
+    const tiles = serviceGridRef.current.querySelectorAll<HTMLElement>('[data-service-tile]');
+    const observer = new IntersectionObserver(entries => {
+      setVisibleTiles(current => {
+        const next = new Set(current);
+        entries.forEach(entry => {
+          const tile = (entry.target as HTMLElement).dataset.serviceTile;
+          if (tile) {
+            if (entry.isIntersecting) next.add(tile);
+            else next.delete(tile);
+          }
+        });
+        return next.size === current.size && [...next].every(tile => current.has(tile)) ? current : next;
+      });
+    }, { threshold: 0.15 });
+    tiles.forEach(tile => observer.observe(tile));
+    return () => observer.disconnect();
+  }, [isMobile, reduceMotion]);
 
   useEffect(() => {
     const fetchPopularDestinations = async () => {
@@ -180,22 +205,23 @@ const Home = () => {
             <p className="text-muted-foreground mt-1.5 text-sm">{t('home.featuresSubtitle')}</p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4" aria-label={t('home.featuresTitle')}>
+          <div ref={serviceGridRef} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4" aria-label={t('home.featuresTitle')}>
             {features.map(({ icon: Icon, titleKey, descKey, to, tone, external, clip, color }, i) => {
-              const playing = activeTile === to && !reduceMotion;
+              const playing = !reduceMotion && (isMobile ? visibleTiles.has(to) : activeTile === to);
               const content = <>
-                {playing && <video key={clip} src={`https://yourplanvia.com${clip}`} autoPlay muted loop playsInline preload="none" aria-hidden="true" className="service-tile-video absolute inset-0 h-full w-full object-cover pointer-events-none" />}
+                {playing && <video key={clip} src={`https://yourplanvia.com${clip}`} autoPlay muted loop playsInline preload="auto" onLoadedMetadata={event => { event.currentTarget.playbackRate = isMobile ? 0.8 : 1; }} aria-hidden="true" className="service-tile-video absolute inset-0 h-full w-full object-cover pointer-events-none" />}
                 <span className="service-tile-tint absolute inset-0 pointer-events-none" aria-hidden="true" />
                 <div className="relative z-10 w-12 h-12 rounded-md bg-card/80 flex items-center justify-center shrink-0"><Icon className="h-6 w-6" /></div>
                 <div className="relative z-10 mt-auto w-full pr-5"><h3 className="service-tile-title font-semibold text-base text-foreground leading-tight break-words">{t(titleKey)}</h3><p className="service-tile-description mt-1 text-xs opacity-80 leading-snug break-words">{t(descKey)}</p></div>
                 <span className="absolute z-10 bottom-3 right-3 grid place-items-center h-6 w-6 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={13} /> : <ChevronRight size={14} />}</span>
               </>;
-              const className = `service-tile service-tile-${color} relative flex flex-col aspect-square overflow-hidden rounded-lg p-4 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
+              const className = `service-tile service-tile-${color} ${playing && isMobile ? 'is-playing' : ''} relative flex flex-col aspect-square overflow-hidden rounded-lg p-4 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
               const interactions = { onMouseEnter: () => setActiveTile(to), onMouseLeave: () => setActiveTile(current => current === to ? null : current), onFocus: () => setActiveTile(to), onBlur: () => setActiveTile(current => current === to ? null : current) };
               const inner = external ? <a href={to} target="_blank" rel="noopener noreferrer" className={className} {...interactions}>{content}</a> : <Link to={to} className={className} {...interactions}>{content}</Link>;
               return (
                 <motion.div
                   key={to}
+                  data-service-tile={to}
                   initial={{ opacity: 0, y: 30 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}

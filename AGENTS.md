@@ -5,3 +5,4 @@
 - Keep dated release notes in `docs/releases/` with the prior-release link; the admin sender reads the latest note and sends it only on an explicit click.
 - Keep destination text search and map selection in one planner picker backed by geo_cities; one selection model prevents map and search from diverging.
 - Keep home service WebM motion lazy: interaction-triggered on desktop and visibility-triggered at 0.8× speed on mobile, with reduced-motion fallback; offscreen clips should not load on initial page view.
+- Keep the home hero video visibility-triggered with its original image as poster and reduced-motion fallback; this avoids loading motion when the scene is offscreen.

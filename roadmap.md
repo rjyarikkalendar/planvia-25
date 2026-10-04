@@ -12,3 +12,4 @@
 - [x] Animate the six home service tiles with generated motion on hover/focus and a matching color reveal.
 - [x] Replace nearly static train and hotel tile clips with visibly moving videos.
 - [x] Autoplay visible mobile service tiles at 0.8× speed while keeping desktop hover playback.
+- [x] Add persistent system-aware dark theme with a radial transition, German interface with English content fallbacks, and English admin management screens.

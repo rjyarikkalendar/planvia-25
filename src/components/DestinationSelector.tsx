@@ -61,7 +61,7 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           continentId: selectedContinent,
           countryId: selectedCountry,
           cityId: selectedCity,
-          displayName: `${city.name[language]}, ${country.name[language]}`,
+          displayName: `${city.name[language] || city.name.en}, ${country.name[language] || country.name.en}`,
           location: {
             type: 'city',
             city: city.name.en,
@@ -79,7 +79,7 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           type: 'country',
           continentId: selectedContinent,
           countryId: selectedCountry,
-          displayName: country.name[language],
+          displayName: country.name[language] || country.name.en,
           location: {
             type: 'country',
             country: country.name.en,
@@ -94,7 +94,7 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
         newDestination = {
           type: 'continent',
           continentId: selectedContinent,
-          displayName: continent.name[language],
+          displayName: continent.name[language] || continent.name.en,
           location: {
             type: 'continent',
             continent: continent.name.en,
@@ -169,13 +169,13 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           <SelectTrigger>
             <SelectValue placeholder={
               language === 'ru' ? "Континент" :
-              language === 'es' ? "Continente" : "Continent"
+              language === 'es' ? "Continente" : language === 'de' ? 'Kontinent' : "Continent"
             } />
           </SelectTrigger>
           <SelectContent>
             {destinations.map((continent) => (
               <SelectItem key={continent.id} value={continent.id}>
-                {continent.name[language]}
+                {continent.name[language] || continent.name.en}
               </SelectItem>
             ))}
           </SelectContent>
@@ -189,13 +189,13 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           <SelectTrigger>
             <SelectValue placeholder={
               language === 'ru' ? "Страна" :
-              language === 'es' ? "País" : "Country"
+              language === 'es' ? "País" : language === 'de' ? 'Land' : "Country"
             } />
           </SelectTrigger>
           <SelectContent>
             {getCurrentContinent()?.countries.map((country) => (
               <SelectItem key={country.id} value={country.id}>
-                {country.name[language]}
+                {country.name[language] || country.name.en}
               </SelectItem>
             ))}
           </SelectContent>
@@ -209,13 +209,13 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           <SelectTrigger>
             <SelectValue placeholder={
               language === 'ru' ? "Город" :
-              language === 'es' ? "Ciudad" : "City"
+              language === 'es' ? "Ciudad" : language === 'de' ? 'Stadt' : "City"
             } />
           </SelectTrigger>
           <SelectContent>
             {getCurrentCountry()?.cities.map((city) => (
               <SelectItem key={city.id} value={city.id}>
-                {city.name[language]}
+                {city.name[language] || city.name.en}
               </SelectItem>
             ))}
           </SelectContent>
@@ -227,7 +227,7 @@ export const DestinationSelector = ({ selectedDestinations, onDestinationChange 
           className="bg-[#FF7F51] hover:bg-[#FF7F51]/90"
         >
           {language === 'ru' ? "Добавить" :
-           language === 'es' ? "Añadir" : "Add"}
+           language === 'es' ? "Añadir" : language === 'de' ? 'Hinzufügen' : "Add"}
         </Button>
       </div>
 

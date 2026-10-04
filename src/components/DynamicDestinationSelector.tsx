@@ -49,7 +49,7 @@ interface Props {
 }
 
 const localized = (row: { name: string; multilingual: Record<string, string> | null }, lang: string): string => {
-  return row.multilingual?.[lang] || row.name;
+  return row.multilingual?.[lang] || row.multilingual?.en || row.name;
 };
 
 export const DynamicDestinationSelector = ({ selectedDestinations: _sd, onDestinationChange }: Props) => {
@@ -234,7 +234,7 @@ export const DynamicDestinationSelector = ({ selectedDestinations: _sd, onDestin
         <div className="md:col-span-3">
           <Select value={continentCode} onValueChange={setContinentCode} disabled={loadingContinents}>
             <SelectTrigger>
-              <SelectValue placeholder={isRu ? "Континент" : language === 'es' ? "Continente" : "Continent"} />
+              <SelectValue placeholder={isRu ? "Континент" : language === 'es' ? "Continente" : language === 'de' ? 'Kontinent' : "Continent"} />
             </SelectTrigger>
             <SelectContent>
               {continents.map((c) => (
@@ -250,8 +250,8 @@ export const DynamicDestinationSelector = ({ selectedDestinations: _sd, onDestin
             <SelectTrigger>
               <SelectValue placeholder={
                 loadingCountries
-                  ? (isRu ? "Загрузка..." : "Loading...")
-                  : (isRu ? "Страна" : language === 'es' ? "País" : "Country")
+                  ? (isRu ? "Загрузка..." : language === 'de' ? 'Wird geladen …' : "Loading...")
+                  : (isRu ? "Страна" : language === 'es' ? "País" : language === 'de' ? 'Land' : "Country")
               } />
             </SelectTrigger>
             <SelectContent className="max-h-72">
@@ -268,8 +268,8 @@ export const DynamicDestinationSelector = ({ selectedDestinations: _sd, onDestin
             <Input
               placeholder={
                 !countryCode
-                  ? (isRu ? "Сначала страна" : "Pick country first")
-                  : (isRu ? "Поиск города..." : language === 'es' ? "Buscar ciudad..." : "Search city...")
+                  ? (isRu ? "Сначала страна" : language === 'de' ? 'Zuerst Land wählen' : "Pick country first")
+                  : (isRu ? "Поиск города..." : language === 'es' ? "Buscar ciudad..." : language === 'de' ? 'Stadt suchen …' : "Search city...")
               }
               value={cityQuery}
               onChange={(e) => {
@@ -309,7 +309,7 @@ export const DynamicDestinationSelector = ({ selectedDestinations: _sd, onDestin
         {/* Add button */}
         <div className="md:col-span-2">
           <Button onClick={handleAdd} disabled={!continentCode} className="w-full">
-            {isRu ? "Добавить" : language === 'es' ? "Añadir" : "Add"}
+            {isRu ? "Добавить" : language === 'es' ? "Añadir" : language === 'de' ? 'Hinzufügen' : "Add"}
           </Button>
         </div>
       </div>

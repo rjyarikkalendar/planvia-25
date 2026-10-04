@@ -47,13 +47,13 @@ export const UpdatePlacesButton = () => {
 
       if (searchError) {
         console.error('Error searching places:', searchError);
-        toast.error('Ошибка при обновлении мест');
+        toast.error('Failed to update places');
         return;
       }
 
       if (!searchResult?.places?.length) {
         console.warn('No places found');
-        toast.warning('Места не найдены');
+        toast.warning('No places found');
         return;
       }
 
@@ -62,11 +62,11 @@ export const UpdatePlacesButton = () => {
       // Инвалидируем кеш, чтобы получить свежие данные
       await queryClient.invalidateQueries({ queryKey: ['tripPlan'] });
       
-      toast.success('Места успешно обновлены');
+      toast.success('Places updated successfully');
       
     } catch (error) {
       console.error('Error updating places:', error);
-      toast.error('Ошибка при обновлении мест');
+      toast.error('Failed to update places');
     }
   };
 

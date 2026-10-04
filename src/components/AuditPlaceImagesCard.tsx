@@ -41,7 +41,7 @@ export const AuditPlaceImagesCard = () => {
       if (error) throw error;
       setResponse(data as AuditResponse);
       const d = data as AuditResponse;
-      toast.success(`Проверено ${d.checked_urls ?? 0} URL, битых: ${d.broken_urls ?? 0}`);
+      toast.success(`Checked ${d.checked_urls ?? 0} URLs, broken: ${d.broken_urls ?? 0}`);
     } catch (err: any) {
       toast.error("Audit error: " + (err?.message || String(err)));
     } finally {
@@ -57,8 +57,8 @@ export const AuditPlaceImagesCard = () => {
           Audit place images (TEMP)
         </CardTitle>
         <CardDescription>
-          HEAD-проверка каждого URL в <code>places.photos</code>. Ищет 404/ошибки в bucket.
-          Опция <code>markBroken</code> удалит битые URL из массива (или обнулит), чтобы backfill их подхватил.
+          HEAD-check each URL in <code>places.photos</code>. Finds 404 errors and bucket failures.
+          Опция <code>markBroken</code> removes broken URLs from the array (or clears it) so backfill can pick them up.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -84,11 +84,11 @@ export const AuditPlaceImagesCard = () => {
           </div>
           <Button onClick={run} disabled={running}>
             {running ? <RefreshCw className="h-4 w-4 mr-1 animate-spin" /> : <Play className="h-4 w-4 mr-1" />}
-            Запустить audit
+            Start audit
           </Button>
           {response?.scanned_range && (
             <Button variant="outline" onClick={() => setOffset(offset + limit)} disabled={running}>
-              Следующая порция →
+              Next batch →
             </Button>
           )}
         </div>
@@ -96,17 +96,17 @@ export const AuditPlaceImagesCard = () => {
         {response && (
           <div className="space-y-3 text-sm">
             <div className="flex gap-2 flex-wrap">
-              <Badge variant="outline">мест: {response.checked_places}</Badge>
+              <Badge variant="outline">places: {response.checked_places}</Badge>
               <Badge variant="outline">URL: {response.checked_urls}</Badge>
               <Badge variant={response.broken_urls ? "destructive" : "outline"}>
-                битых URL: {response.broken_urls}
+                broken URLs: {response.broken_urls}
               </Badge>
-              <Badge variant="outline">мест с битыми: {response.places_with_any_broken}</Badge>
-              <Badge variant="outline">целиком битых: {response.places_all_broken}</Badge>
-              {response.marked_updated ? <Badge>обновлено: {response.marked_updated}</Badge> : null}
+              <Badge variant="outline">places with broken URLs: {response.places_with_any_broken}</Badge>
+              <Badge variant="outline">all URLs broken: {response.places_all_broken}</Badge>
+              {response.marked_updated ? <Badge>updated: {response.marked_updated}</Badge> : null}
               {response.scanned_range?.total_with_photos != null && (
                 <Badge variant="secondary">
-                  всего с фото в БД: {response.scanned_range.total_with_photos}
+                  total with photos in database: {response.scanned_range.total_with_photos}
                 </Badge>
               )}
             </div>

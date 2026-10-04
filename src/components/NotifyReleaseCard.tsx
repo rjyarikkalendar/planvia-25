@@ -33,7 +33,7 @@ export const NotifyReleaseCard = () => {
 
   const send = async () => {
     if (!latest) {
-      toast.error("Нет релиз-ноутов в docs/releases");
+      toast.error("No release notes in docs/releases");
       return;
     }
     setLoading(true);
@@ -46,9 +46,9 @@ export const NotifyReleaseCard = () => {
       if (error) throw error;
       if ((data as any)?.error) throw new Error((data as any).error);
       setLastSummary((data as any)?.summary ?? null);
-      toast.success("Отправлено в Telegram");
+      toast.success("Sent to Telegram");
     } catch (e: any) {
-      toast.error(`Ошибка: ${e.message || e}`);
+      toast.error(`Error: ${e.message || e}`);
     } finally {
       setLoading(false);
     }
@@ -70,9 +70,9 @@ export const NotifyReleaseCard = () => {
       if ((data as any)?.error) throw new Error((data as any).error);
       const md = (data as any)?.markdown as string;
       setDraft(md);
-      toast.success("Черновик релиз-ноута готов");
+      toast.success("Release note draft ready");
     } catch (e: any) {
-      toast.error(`Ошибка генерации: ${e.message || e}`);
+      toast.error(`Generation error: ${e.message || e}`);
     } finally {
       setGenLoading(false);
     }
@@ -92,7 +92,7 @@ export const NotifyReleaseCard = () => {
   const copy = async () => {
     if (!draft) return;
     await navigator.clipboard.writeText(draft);
-    toast.success("Скопировано");
+    toast.success("Copied");
   };
 
   return (
@@ -103,12 +103,12 @@ export const NotifyReleaseCard = () => {
       <CardContent className="space-y-6">
         {/* Send section */}
         <div className="space-y-3">
-          <div className="text-sm font-medium">1. Отправить последний релиз в Telegram</div>
+          <div className="text-sm font-medium">1. Send the latest release to Telegram</div>
           {latest ? (
             <div className="text-sm text-muted-foreground">
-              Последний файл: <span className="font-medium text-foreground">{latest.date}</span>
+              Latest file: <span className="font-medium text-foreground">{latest.date}</span>
               <div className="mt-1">
-                Ссылка:{" "}
+                Link:{" "}
                 <a
                   className="text-primary hover:underline"
                   href={`https://yourplanvia.com/releases/${latest.date}`}
@@ -118,17 +118,17 @@ export const NotifyReleaseCard = () => {
                   yourplanvia.com/releases/{latest.date}
                 </a>
               </div>
-              <div className="mt-1">Саммари сгенерируется AI из содержимого релиз-ноута.</div>
+              <div className="mt-1">An AI summary will be generated from the release note.</div>
             </div>
           ) : (
-            <div className="text-sm text-destructive">Нет файлов в docs/releases</div>
+            <div className="text-sm text-destructive">No files in docs/releases</div>
           )}
           <Button onClick={send} disabled={loading || !latest}>
-            {loading ? "Генерация и отправка..." : "Отправить в Telegram"}
+            {loading ? "Generating and sending..." : "Send to Telegram"}
           </Button>
           {lastSummary && (
             <div className="rounded-md border p-3 text-sm whitespace-pre-wrap">
-              <div className="text-xs text-muted-foreground mb-1">Отправленное саммари:</div>
+              <div className="text-xs text-muted-foreground mb-1">Sent summary:</div>
               {lastSummary}
             </div>
           )}
@@ -138,14 +138,14 @@ export const NotifyReleaseCard = () => {
 
         {/* Generate section */}
         <div className="space-y-3">
-          <div className="text-sm font-medium">2. Сгенерировать черновик нового релиз-ноута</div>
+          <div className="text-sm font-medium">2. Generate a new release note draft</div>
           <div className="text-xs text-muted-foreground">
-            AI использует последний файл ({latest?.date ?? "—"}) как эталон стиля. Опишите ниже
-            что изменилось с прошлого релиза — можно кратко, тегами, ссылками на PR/задачи. Если
-            оставить пусто, AI сгенерирует шаблон с плейсхолдерами.
+            AI uses the latest file ({latest?.date ?? "—"}) as a style reference. Describe below
+            what has changed since the last release — short notes, tags, or PR/task links. If
+            left blank, AI will generate a template with placeholders.
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-xs text-muted-foreground w-24">Дата релиза</label>
+            <label className="text-xs text-muted-foreground w-24">Release date</label>
             <Input
               type="date"
               value={targetDate}
@@ -154,22 +154,25 @@ export const NotifyReleaseCard = () => {
             />
           </div>
           <Textarea
-            placeholder="Например:&#10;- добавили генератор релиз-ноутов через AI&#10;- footer со ссылками на /about, /support на Home и Auth&#10;- фикс роутинга /releases/:date"
+            placeholder="For example:
+- added AI release note generator
+- linked /about and /support in the footer
+- fixed /releases/:date routing"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={8}
           />
           <div className="flex gap-2">
             <Button onClick={generate} disabled={genLoading}>
-              {genLoading ? "Генерация..." : "Сгенерировать черновик"}
+              {genLoading ? "Generating..." : "Generate draft"}
             </Button>
             {draft && (
               <>
                 <Button variant="outline" onClick={copy}>
-                  Скопировать
+                  Copy
                 </Button>
                 <Button variant="outline" onClick={download}>
-                  Скачать .md
+                  Download .md
                 </Button>
               </>
             )}
@@ -181,8 +184,8 @@ export const NotifyReleaseCard = () => {
           )}
           {draft && (
             <div className="text-xs text-muted-foreground">
-              Готово — скачайте `.md` или скопируйте текст, затем попросите меня сохранить файл в
-              `docs/releases/{targetDate}.md` и запушьте паблиш.
+              Done — download the `.md` or copy the text, then ask me to save it in
+              `docs/releases/{targetDate}.md` and publish the site.
             </div>
           )}
         </div>

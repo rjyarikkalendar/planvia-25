@@ -55,16 +55,16 @@ const CityCountsCard = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Города по странам</CardTitle>
+        <CardTitle>Cities by country</CardTitle>
         <CardDescription>
           {isLoading
-            ? "Загрузка статистики…"
-            : `${(data || []).length} стран · ${totalCities.toLocaleString("ru-RU")} городов в базе`}
+            ? "Loading statistics…"
+            : `${(data || []).length} countries · ${totalCities.toLocaleString("en-US")} cities in database`}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <Input
-          placeholder="Поиск страны…"
+          placeholder="Search country…"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -75,7 +75,7 @@ const CityCountsCard = () => {
             ))}
           </div>
         ) : error ? (
-          <p className="text-sm text-destructive">Не удалось загрузить статистику</p>
+          <p className="text-sm text-destructive">Could not load statistics</p>
         ) : (
           <ScrollArea className="h-[360px] pr-3">
             <ul className="space-y-1.5">
@@ -92,12 +92,12 @@ const CityCountsCard = () => {
                     />
                   </span>
                   <span className="w-14 shrink-0 text-right tabular-nums">
-                    {r.cities.toLocaleString("ru-RU")}
+                    {r.cities.toLocaleString("en-US")}
                   </span>
                 </li>
               ))}
               {filtered.length === 0 && (
-                <li className="text-sm text-muted-foreground">Ничего не найдено</li>
+                <li className="text-sm text-muted-foreground">No results</li>
               )}
             </ul>
           </ScrollArea>

@@ -103,16 +103,16 @@ export const LiveGenerationStatus = () => {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Activity className="h-5 w-5 text-primary" />
-          Текущая активность генерации
+          Current generation activity
           {active.length > 0 && (
             <Badge variant="secondary" className="ml-1">
-              {active.length} активных
+              {active.length} active
             </Badge>
           )}
         </CardTitle>
         <CardDescription>
           Планы, генерируемые прямо сейчас, и последние завершённые за{" "}
-          {RECENT_WINDOW_MIN} мин. Обновляется каждые 5 сек.
+          {RECENT_WINDOW_MIN} min. Refreshes every 5 sec.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -120,13 +120,13 @@ export const LiveGenerationStatus = () => {
         <section className="space-y-2">
           <h4 className="text-sm font-semibold flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-            Сейчас генерируется
+            Generating now
           </h4>
           {loading ? (
-            <p className="text-xs text-muted-foreground">Загрузка...</p>
+            <p className="text-xs text-muted-foreground">Loading...</p>
           ) : active.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              Нет активных задач генерации
+              No active generation jobs
             </p>
           ) : (
             <div className="space-y-2">
@@ -155,7 +155,7 @@ export const LiveGenerationStatus = () => {
                           )}
                           <span className="flex items-center gap-1">
                             <Clock className="h-3 w-3" />
-                            {fmtAgo(plan.created_at)} назад
+                            {fmtAgo(plan.created_at)} ago
                           </span>
                           <code className="text-[10px] opacity-70">
                             {plan.id.slice(0, 8)}
@@ -177,7 +177,7 @@ export const LiveGenerationStatus = () => {
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                           <span>
-                            День {gen} из {total}
+                            Day {gen} of {total}
                           </span>
                           <span>{pct}%</span>
                         </div>
@@ -194,11 +194,11 @@ export const LiveGenerationStatus = () => {
         {/* Recent completions */}
         <section className="space-y-2">
           <h4 className="text-sm font-semibold">
-            Последние за {RECENT_WINDOW_MIN} мин
+            Recent (last {RECENT_WINDOW_MIN} min)
           </h4>
           {recent.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              Нет недавно завершённых планов
+              No recently completed plans
             </p>
           ) : (
             <div className="grid sm:grid-cols-2 gap-1.5">

@@ -82,7 +82,7 @@ const AdminPlans = () => {
         throw new Error(data?.error || "Unknown error");
       }
     } catch (err: any) {
-      toast.error("Ошибка загрузки планов: " + err.message);
+      toast.error("Error loading plans: " + err.message);
     }
     setLoading(false);
   };
@@ -150,7 +150,7 @@ const AdminPlans = () => {
       });
       setPlanPlaces(prev => ({ ...prev, [planId]: mapped }));
     } catch (err: any) {
-      toast.error("Ошибка загрузки мест: " + err.message);
+      toast.error("Error loading places: " + err.message);
     }
     setLoadingPlaces(null);
   };
@@ -158,7 +158,7 @@ const AdminPlans = () => {
   const enrichAllPlaces = async (planId: string) => {
     const places = planPlaces[planId];
     if (!places || places.length === 0) {
-      toast.error("Сначала загрузите места плана");
+      toast.error("Load the plan’s places first");
       return;
     }
 
@@ -179,12 +179,12 @@ const AdminPlans = () => {
       const failed = results.filter((r: any) => ["not_found", "details_failed", "update_failed", "error"].includes(r.status)).length;
 
       const parts: string[] = [];
-      if (enriched) parts.push(`✅ ${enriched} обогащено`);
-      if (skipped) parts.push(`⏭ ${skipped} пропущено`);
-      if (merged) parts.push(`🔗 ${merged} объединено`);
-      if (failed) parts.push(`❌ ${failed} ошибок`);
+      if (enriched) parts.push(`✅ ${enriched} enriched`);
+      if (skipped) parts.push(`⏭ ${skipped} skipped`);
+      if (merged) parts.push(`🔗 ${merged} merged`);
+      if (failed) parts.push(`❌ ${failed} errors`);
 
-      toast.success(parts.join(" • ") || "Обработка завершена");
+      toast.success(parts.join(" • ") || "Processing complete");
 
       // Refresh places
       setPlanPlaces(prev => {
@@ -194,7 +194,7 @@ const AdminPlans = () => {
       });
       await fetchPlanPlaces(planId);
     } catch (err: any) {
-      toast.error("Ошибка обогащения: " + err.message);
+      toast.error("Enrichment error: " + err.message);
     } finally {
       setEnrichingPlan(null);
     }
@@ -211,13 +211,13 @@ const AdminPlans = () => {
 
       const result = data?.results?.[0];
       const statusText = {
-        enriched: "✅ Обогащено",
-        skipped: "⏭ Пропущено (уже полные данные)",
-        merged: "🔗 Объединено с дубликатом",
-        not_found: "❌ Не найдено в Google Maps",
-        details_failed: "❌ Ошибка получения данных",
-        update_failed: "❌ Ошибка обновления",
-        error: "❌ Ошибка",
+        enriched: "✅ Enriched",
+        skipped: "⏭ Skipped (already complete)",
+        merged: "🔗 Merged with duplicate",
+        not_found: "❌ Not found on Google Maps",
+        details_failed: "❌ Details failed",
+        update_failed: "❌ Update failed",
+        error: "❌ Error",
       }[result?.status] || result?.status || "done";
 
       if (result?.status === "enriched" || result?.status === "skipped" || result?.status === "merged") {
@@ -234,7 +234,7 @@ const AdminPlans = () => {
       });
       await fetchPlanPlaces(planId);
     } catch (err: any) {
-      toast.error("Ошибка: " + err.message);
+      toast.error("Error: " + err.message);
     } finally {
       setEnrichingPlace(null);
     }
@@ -259,18 +259,18 @@ const AdminPlans = () => {
 
   const setCoverFromPlace = async (planId: string, placePhotos: string[]) => {
     if (!placePhotos || placePhotos.length === 0) {
-      toast.error("У этого места нет фото");
+      toast.error("This place has no photos");
       return;
     }
     setSettingCover(planId);
     try {
       await adminAction({ action: "set_cover", planId, photos: placePhotos });
-      toast.success("Обложка плана обновлена");
+      toast.success("Plan cover updated");
       setPlans(prev => prev.map(p =>
         p.id === planId ? { ...p, photos: placePhotos } : p
       ));
     } catch (err: any) {
-      toast.error("Ошибка: " + err.message);
+      toast.error("Error: " + err.message);
     } finally {
       setSettingCover(null);
     }
@@ -280,11 +280,11 @@ const AdminPlans = () => {
     setDeletingPlan(planId);
     try {
       await adminAction({ action: "delete", planId });
-      toast.success("План удалён");
+      toast.success("Plan deleted");
       setPlans(prev => prev.filter(p => p.id !== planId));
       if (expandedPlan === planId) setExpandedPlan(null);
     } catch (err: any) {
-      toast.error("Ошибка удаления: " + err.message);
+      toast.error("Deletion error: " + err.message);
     } finally {
       setDeletingPlan(null);
     }
@@ -298,12 +298,12 @@ const AdminPlans = () => {
         ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
         : null;
       await adminAction({ action: "toggle_access", planId, access: newAccess, expires_at });
-      toast.success(`Доступ изменён на ${newAccess}`);
+      toast.success(`Access changed to ${newAccess}`);
       setPlans(prev => prev.map(p =>
         p.id === planId ? { ...p, access: newAccess } : p
       ));
     } catch (err: any) {
-      toast.error("Ошибка: " + err.message);
+      toast.error("Error: " + err.message);
     } finally {
       setTogglingAccess(null);
     }
@@ -314,11 +314,11 @@ const AdminPlans = () => {
     try {
       const res = await adminAction({ action: "fix_all_images", limit: 20 });
       const { totalWithExternalPhotos, fixed, processed } = res;
-      toast.success(`Исправлено ${fixed}/${processed} мест. Всего с внешними фото: ${totalWithExternalPhotos}`);
+      toast.success(`Fixed ${fixed}/${processed} places. Total with external photos: ${totalWithExternalPhotos}`);
       await fetchPlans();
       setPlanPlaces({});
     } catch (err: any) {
-      toast.error("Ошибка: " + err.message);
+      toast.error("Error: " + err.message);
     } finally {
       setFixingImages(false);
     }
@@ -342,14 +342,14 @@ const AdminPlans = () => {
       if (data.error) throw new Error(data.error);
       const result = data.results?.[0];
       if (result?.status === "translated") {
-        toast.success(`✅ Переведён на: ${result.langs.join(", ")}`);
+        toast.success(`✅ Translated into: ${result.langs.join(", ")}`);
       } else if (result?.status === "skipped") {
-        toast.info("Все переводы уже есть");
+        toast.info("All translations already exist");
       } else {
-        toast.error(`Ошибка: ${result?.error || "unknown"}`);
+        toast.error(`Error: ${result?.error || "unknown"}`);
       }
     } catch (err: any) {
-      toast.error("Ошибка перевода: " + err.message);
+      toast.error("Translation error: " + err.message);
     } finally {
       setTranslatingPlan(null);
     }
@@ -373,9 +373,9 @@ const AdminPlans = () => {
       });
       const data = await res.json();
       if (data.error) throw new Error(data.error);
-      toast.success(`Переведено: ${data.translated}, пропущено: ${data.skipped} из ${data.total}`);
+      toast.success(`Translated: ${data.translated}, skipped: ${data.skipped} of ${data.total}`);
     } catch (err: any) {
-      toast.error("Ошибка: " + err.message);
+      toast.error("Error: " + err.message);
     } finally {
       setTranslatingAll(false);
     }
@@ -407,21 +407,21 @@ const AdminPlans = () => {
 
   const getStatusDetails = (place: PlaceRow) => {
     const details: string[] = [];
-    if (!place.google_place_id) details.push("нет Google ID");
+    if (!place.google_place_id) details.push("no Google ID");
 
     if (!place.photos || place.photos.length === 0) {
-      details.push("нет фото");
+      details.push("no photos");
     } else {
       const externalCount = place.photos.filter(u => !isStorageUrl(u)).length;
       if (externalCount > 0) {
-        details.push(`⚠️ ${externalCount} внешн. фото`);
+        details.push(`⚠️ ${externalCount} external photos`);
       } else {
-        details.push(`${place.photos.length} фото`);
+        details.push(`${place.photos.length} photos`);
       }
     }
 
     const langs = place.multilingual ? Object.keys(place.multilingual) : [];
-    if (langs.length === 0) details.push("нет переводов");
+    if (langs.length === 0) details.push("no translations");
     else details.push(`🌐 ${langs.join(", ")}`);
 
     return details.join(" • ");
@@ -429,10 +429,10 @@ const AdminPlans = () => {
 
   const statusBadge = (status: string) => {
     switch (status) {
-      case "complete": return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">✓ Полный</Badge>;
-      case "broken_images": return <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400"><AlertTriangle className="h-3 w-3 mr-1" />Внешние фото</Badge>;
-      case "partial": return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">⚠ Частичный</Badge>;
-      default: return <Badge className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400">✗ Не обогащён</Badge>;
+      case "complete": return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">✓ Complete</Badge>;
+      case "broken_images": return <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400"><AlertTriangle className="h-3 w-3 mr-1" />External photos</Badge>;
+      case "partial": return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">⚠ Partial</Badge>;
+      default: return <Badge className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400">✗ Not enriched</Badge>;
     }
   };
 
@@ -451,10 +451,10 @@ const AdminPlans = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Globe className="h-5 w-5" />
-              Управление планами и местами
+              Manage plans and places
             </CardTitle>
             <CardDescription>
-              Просмотр планов, запуск обогащения данных из Google Maps, управление обложками
+              Browse plans, enrich place data, and manage cover photos
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -464,7 +464,7 @@ const AdminPlans = () => {
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Поиск по названию или ID..."
+                  placeholder="Search by name or ID..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   className="pl-9"
@@ -477,27 +477,27 @@ const AdminPlans = () => {
                 variant="outline"
                 onClick={fixAllBrokenImages}
                 disabled={fixingImages}
-                title="Пакетно исправить внешние ссылки на фото (по 20 мест)"
+                title="Batch-fix external photo links (20 places at a time)"
               >
                 {fixingImages ? (
                   <RefreshCw className="h-4 w-4 mr-1 animate-spin" />
                 ) : (
                   <ImageOff className="h-4 w-4 mr-1" />
                 )}
-                Fix фото
+                Fix photos
               </Button>
               <Button
                 variant="outline"
                 onClick={translateAllPlans}
                 disabled={translatingAll}
-                title="Перевести все планы на en/es/ru"
+                title="Translate all plans into en/es/ru"
               >
                 {translatingAll ? (
                   <RefreshCw className="h-4 w-4 mr-1 animate-spin" />
                 ) : (
                   <Languages className="h-4 w-4 mr-1" />
                 )}
-                Перевести все
+                Translate all
               </Button>
             </div>
 
@@ -527,7 +527,7 @@ const AdminPlans = () => {
                               </Badge>
                             ) : (
                               <Badge variant="destructive" className="text-xs shrink-0">
-                                нет обложки
+                                no cover
                               </Badge>
                             )}
                           </div>
@@ -547,7 +547,7 @@ const AdminPlans = () => {
                           size="sm"
                           variant="ghost"
                           className="h-8 px-2"
-                          title="Перевести план"
+                          title="Translate plan"
                           disabled={translatingPlan === plan.id}
                           onClick={(e) => { e.stopPropagation(); translatePlan(plan.id); }}
                         >
@@ -561,7 +561,7 @@ const AdminPlans = () => {
                           size="sm"
                           variant="ghost"
                           className="h-8 px-2"
-                          title={plan.access === "TEMPORARY" ? "Сделать ALL" : "Сделать TEMPORARY"}
+                          title={plan.access === "TEMPORARY" ? "Set to ALL" : "Set to TEMPORARY"}
                           disabled={togglingAccess === plan.id}
                           onClick={(e) => { e.stopPropagation(); toggleAccess(plan.id, plan.access); }}
                         >
@@ -578,7 +578,7 @@ const AdminPlans = () => {
                               size="sm"
                               variant="ghost"
                               className="h-8 px-2 text-destructive hover:text-destructive"
-                              title="Удалить план"
+                              title="Delete plan"
                               disabled={deletingPlan === plan.id}
                             >
                               {deletingPlan === plan.id ? (
@@ -590,15 +590,15 @@ const AdminPlans = () => {
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Удалить план?</AlertDialogTitle>
+                              <AlertDialogTitle>Delete plan?</AlertDialogTitle>
                               <AlertDialogDescription>
-                                План «{plan.name}» и все связи с местами будут удалены. Сами места останутся в базе.
+                                Plan “{plan.name}” and its place links will be deleted. The places remain in the database.
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>Отмена</AlertDialogCancel>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
                               <AlertDialogAction onClick={() => deletePlan(plan.id)}>
-                                Удалить
+                                Delete
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
@@ -639,7 +639,7 @@ const AdminPlans = () => {
                                 ) : (
                                   <Play className="h-4 w-4 mr-1" />
                                 )}
-                                Обогатить все места
+                                Enrich all places
                               </Button>
                             </div>
 
@@ -654,7 +654,7 @@ const AdminPlans = () => {
                                     className="flex items-center gap-2 p-2 rounded bg-background text-sm"
                                   >
                                     <span className="text-muted-foreground w-12 shrink-0">
-                                      Д{pp.day_number}.{pp.order_number}
+                                      D{pp.day_number}.{pp.order_number}
                                     </span>
 
                                     {/* Place photo thumbnail */}
@@ -683,7 +683,7 @@ const AdminPlans = () => {
                                         size="sm"
                                         variant="ghost"
                                         className="h-7 px-2"
-                                        title="Установить фото как обложку плана"
+                                        title="Set photo as plan cover"
                                         disabled={settingCover === plan.id}
                                         onClick={() => setCoverFromPlace(plan.id, pp.place.photos!)}
                                       >
@@ -695,7 +695,7 @@ const AdminPlans = () => {
                                       size="sm"
                                       variant="ghost"
                                       className="h-7 px-2"
-                                      title="Обогатить место"
+                                      title="Enrich place"
                                       disabled={enrichingPlace === pp.place.id}
                                       onClick={() => enrichSinglePlace(pp.place.id, plan.id)}
                                     >
@@ -709,7 +709,7 @@ const AdminPlans = () => {
                                 );
                               })}
                               {(!planPlaces[plan.id] || planPlaces[plan.id].length === 0) && (
-                                <p className="text-sm text-muted-foreground py-2">Нет мест в плане</p>
+                                <p className="text-sm text-muted-foreground py-2">No places in plan</p>
                               )}
                             </div>
                           </>
@@ -719,7 +719,7 @@ const AdminPlans = () => {
                   </div>
                 ))}
                 {filteredPlans.length === 0 && (
-                  <p className="text-center text-muted-foreground py-8">Планы не найдены</p>
+                  <p className="text-center text-muted-foreground py-8">No plans found</p>
                 )}
               </div>
             )}

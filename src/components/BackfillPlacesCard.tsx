@@ -57,7 +57,7 @@ export const BackfillPlacesCard = () => {
       if (!runAll || dryRun) {
         const data = await runOnce();
         setResponse(data);
-        toast.success(dryRun ? `Найдено кандидатов: ${data?.candidates ?? 0}` : `Обработано: ${data?.processed ?? 0}`);
+        toast.success(dryRun ? `Candidates found: ${data?.candidates ?? 0}` : `Processed: ${data?.processed ?? 0}`);
         return;
       }
       // Loop until backend returns 0 processed or nothing new to do.
@@ -83,7 +83,7 @@ export const BackfillPlacesCard = () => {
         if (useful === 0) break;
       }
       setResponse(lastData);
-      toast.success(`Готово. Батчей: ${batches}`);
+      toast.success(`Done. Batches: ${batches}`);
     } catch (err: any) {
       toast.error("Backfill error: " + (err?.message || String(err)));
     } finally {
@@ -93,7 +93,7 @@ export const BackfillPlacesCard = () => {
 
   const copyIds = (ids: string[]) => {
     navigator.clipboard.writeText(ids.join("\n"));
-    toast.success(`Скопировано ${ids.length} placeId в буфер`);
+    toast.success(`Copied ${ids.length} place IDs to clipboard`);
   };
 
   const ids = response?.results?.map(r => r.placeId) || response?.ids || [];
@@ -106,14 +106,14 @@ export const BackfillPlacesCard = () => {
           Backfill places (TEMP)
         </CardTitle>
         <CardDescription>
-          Обогатить места без google_place_id или фото (с 2026-05-08).
-          Фото качаются в bucket <code>images</code>, в БД пишутся только Storage URL.
+          Enrich places missing a google_place_id or photos (since 2026-05-08).
+          Photos are downloaded to bucket <code>images</code>, only Storage URLs are written to the database.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex gap-3 flex-wrap items-end">
           <div>
-            <Label className="text-xs">limit (батч)</Label>
+            <Label className="text-xs">limit (batch)</Label>
             <Input
               type="number"
               value={limit}
@@ -144,16 +144,16 @@ export const BackfillPlacesCard = () => {
           </div>
           <Button onClick={run} disabled={running}>
             {running ? <RefreshCw className="h-4 w-4 mr-1 animate-spin" /> : <Play className="h-4 w-4 mr-1" />}
-            Запустить backfill
+            Start backfill
           </Button>
           {running && runAll && (
-            <Button variant="outline" onClick={() => setStopFlag(true)}>Стоп</Button>
+            <Button variant="outline" onClick={() => setStopFlag(true)}>Stop</Button>
           )}
         </div>
 
         {progress && (
           <div className="flex gap-2 flex-wrap text-sm">
-            <Badge>батчей: {progress.batches}</Badge>
+            <Badge>batches: {progress.batches}</Badge>
             {Object.entries(progress.totals).map(([k, v]) => (
               <Badge key={k} variant="secondary">{k}: {v}</Badge>
             ))}
@@ -183,7 +183,7 @@ export const BackfillPlacesCard = () => {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs text-muted-foreground">
-                    Затронутые placeId ({ids.length}):
+                    Affected place IDs ({ids.length}):
                   </span>
                   <Button size="sm" variant="ghost" onClick={() => copyIds(ids)}>
                     <Copy className="h-3 w-3 mr-1" /> Copy IDs

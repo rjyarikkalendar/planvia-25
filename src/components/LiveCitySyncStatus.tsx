@@ -113,31 +113,31 @@ export const LiveCitySyncStatus = () => {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Globe2 className="h-5 w-5 text-primary" />
-          Догрузка городов (bulk-sync)
+          City sync (bulk-sync)
           {job && !job.done && (
             <Badge variant="default" className="ml-1 gap-1">
               <Loader2 className="h-3 w-3 animate-spin" />
-              активна
+              active
             </Badge>
           )}
           {job && job.done && (
             <Badge variant="secondary" className="ml-1">
-              завершена
+              finished
             </Badge>
           )}
         </CardTitle>
         <CardDescription>
-          Текущий статус фонового job по загрузке городов из Oxilor. Обновляется
-          каждые 5 сек.
+          Current status of the Oxilor city sync job. Refreshes
+          every 5 sec.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {loading ? (
-          <p className="text-xs text-muted-foreground">Загрузка...</p>
+          <p className="text-xs text-muted-foreground">Loading...</p>
         ) : !hasAny || !job ? (
           <p className="text-xs text-muted-foreground">
-            Нет запущенных задач догрузки. Worker мог быть пересоздан — запустите
-            новую через «Догрузить топ-50».
+            No city sync job found. The worker may have restarted — start
+            a new sync via “Load top 50”.
           </p>
         ) : (
           <>
@@ -145,7 +145,7 @@ export const LiveCitySyncStatus = () => {
             {running ? (
               <div className="border rounded-md p-3 bg-primary/5 border-primary/30">
                 <div className="text-xs text-muted-foreground mb-1">
-                  Сейчас грузится
+                  Loading now
                 </div>
                 <div className="flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin text-primary" />
@@ -154,24 +154,24 @@ export const LiveCitySyncStatus = () => {
                   </span>
                   {running.startedAt && (
                     <span className="text-[11px] text-muted-foreground">
-                      идёт {fmtAgo(running.startedAt)}
+                      running for {fmtAgo(running.startedAt)}
                     </span>
                   )}
                 </div>
                 {queued.length > 0 && (
                   <div className="text-[11px] text-muted-foreground mt-1.5">
-                    В очереди: {queued.slice(0, 8).map((c) => c.code).join(", ")}
+                    Queued: {queued.slice(0, 8).map((c) => c.code).join(", ")}
                     {queued.length > 8 ? ` …+${queued.length - 8}` : ""}
                   </div>
                 )}
               </div>
             ) : job.done ? (
               <div className="text-xs text-muted-foreground">
-                Все страны обработаны.
+                All countries processed.
               </div>
             ) : (
               <div className="text-xs text-muted-foreground">
-                Ожидание следующей страны...
+                Waiting for the next country...
               </div>
             )}
 
@@ -179,7 +179,7 @@ export const LiveCitySyncStatus = () => {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium">
-                  {job.completed} / {job.total} стран
+                  {job.completed} / {job.total} countries
                 </span>
                 <span className="text-muted-foreground">{pct}%</span>
               </div>
@@ -193,7 +193,7 @@ export const LiveCitySyncStatus = () => {
                   key={c.code}
                   title={
                     c.error ||
-                    (c.cityCount != null ? `${c.cityCount} городов` : c.status)
+                    (c.cityCount != null ? `${c.cityCount} cities` : c.status)
                   }
                   className={`text-center text-[11px] font-mono px-1.5 py-1 rounded border ${
                     c.status === "done"

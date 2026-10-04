@@ -158,7 +158,7 @@ const Home = () => {
       <MainNav />
 
       {/* HERO SECTION */}
-      <section ref={heroRef} className="relative h-[520px] flex items-center justify-center overflow-hidden">
+      <section ref={heroRef} className="relative h-[520px] flex items-stretch justify-center overflow-hidden">
         <img
           src={`https://yourplanvia.com${heroPoster.url}`}
           alt="Жёлтый автомобиль едет по дороге среди скал"
@@ -183,20 +183,20 @@ const Home = () => {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7 }}
-          className="relative z-10 text-center px-4 max-w-4xl mx-auto mt-28 max-md:mt-20"
+          className="relative z-10 flex h-full flex-col items-center text-center px-4 max-w-4xl mx-auto pt-10 max-md:pt-14"
         >
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold text-white mb-4 leading-tight">
             {t('home.heroTitle1')} {t('home.heroTitle2')}
           </h1>
 
-          <p className="text-[hsl(var(--hero-subtitle))] text-base sm:text-lg md:text-xl font-medium mb-6 max-w-3xl mx-auto whitespace-nowrap max-md:whitespace-normal">
+          <p className="text-[hsl(var(--hero-subtitle))] text-base sm:text-lg md:text-xl font-medium max-w-3xl mx-auto whitespace-nowrap max-md:whitespace-normal mt-2 sm:mt-6">
             {t('home.heroSubtitle')}
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <div className="flex flex-col sm:flex-row gap-3 justify-center mt-auto pb-6 max-md:pb-4 w-full">
             <Button
               onClick={() => navigate("/ai-planner")}
-              className="rounded-full bg-[hsl(var(--hero-cta))] text-primary-foreground hover:bg-[hsl(var(--hero-cta))]/90 px-12 py-7 h-auto text-lg gap-2.5 mt-2"
+              className="rounded-full bg-[hsl(var(--hero-cta))] text-primary-foreground hover:bg-[hsl(var(--hero-cta))]/90 ring-2 ring-white px-12 py-7 h-auto text-lg gap-2.5"
             >
               <Sparkles className="h-6 w-6" />
               {t('createPlanWithAI')}

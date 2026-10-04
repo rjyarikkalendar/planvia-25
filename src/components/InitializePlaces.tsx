@@ -74,7 +74,7 @@ export const UpdatePlacesButton = () => {
     <Button 
       variant="ghost" 
       size="icon" 
-      className="text-black"
+      className="text-foreground"
       onClick={updatePlaces}
     >
       <RefreshCw className="h-5 w-5" />

@@ -32,6 +32,7 @@
     --ring: 14 100% 60%;
     --hero-subtitle: 14 100% 81%;
     --hero-cta: 221 51% 16%;
+    --hero-cta-ring: 0 0% 100%;
     --radius: 0.75rem;
   }
 }
@@ -152,6 +153,7 @@
 .trip-planner .planner-glass { background: hsl(var(--card) / .92); box-shadow: 0 12px 38px hsl(var(--foreground) / .12); }
 .trip-planner .planner-map-marker { width: 20px; height: 20px; border-radius: 50%; background: hsl(var(--primary)); border: 3px solid hsl(var(--card)); box-shadow: 0 2px 7px hsl(var(--foreground) / .35); cursor: pointer; }
 .trip-planner .planner-map-marker.is-selected { width: 26px; height: 26px; background: hsl(var(--foreground)); border-color: hsl(var(--primary)); }
+.hero-cta-glow { box-shadow: 0 0 18px 2px hsl(var(--hero-cta-ring) / 0.3), 0 0 40px 10px hsl(var(--hero-cta-ring) / 0.12); }
 @media (prefers-reduced-motion: reduce) {
   .trip-planner *, .trip-planner *::before, .trip-planner *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

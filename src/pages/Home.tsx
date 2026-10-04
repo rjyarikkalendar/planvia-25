@@ -11,6 +11,8 @@ import trainClip from "@/assets/service-train-moving.webm.asset.json";
 import hotelClip from "@/assets/service-hotel-moving.webm.asset.json";
 import carClip from "@/assets/service-car.webm.asset.json";
 import esimClip from "@/assets/service-esim.webm.asset.json";
+import heroClip from "@/assets/home-journey.webm.asset.json";
+import heroPoster from "@/assets/home-journey-poster.jpg.asset.json";
 import { Button } from "@/components/ui/button";
 import MainNav from "@/components/MainNav";
 import { useLanguage } from "@/i18n";
@@ -27,8 +29,6 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-
-const HERO_IMAGE = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=2000&auto=format&fit=crop";
 
 const DESTINATION_IMAGES: Record<string, string> = {
   tokyo: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?q=80&w=1000&auto=format&fit=crop",
@@ -59,6 +59,8 @@ const Home = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [visibleTiles, setVisibleTiles] = useState<Set<string>>(() => new Set());
   const serviceGridRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const [heroVisible, setHeroVisible] = useState(false);
   const ITEMS_PER_PAGE = 8;
 
   useEffect(() => {
@@ -69,6 +71,14 @@ const Home = () => {
     preference.addEventListener('change', update);
     mobile.addEventListener('change', update);
     return () => { preference.removeEventListener('change', update); mobile.removeEventListener('change', update); };
+  }, []);
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero) return;
+    const observer = new IntersectionObserver(([entry]) => setHeroVisible(entry.isIntersecting), { threshold: 0.15 });
+    observer.observe(hero);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -148,12 +158,25 @@ const Home = () => {
       <MainNav />
 
       {/* HERO SECTION */}
-      <section className="relative h-[520px] flex items-center justify-center overflow-hidden">
+      <section ref={heroRef} className="relative h-[520px] flex items-center justify-center overflow-hidden">
         <img
-          src={HERO_IMAGE}
-          alt="Travel hero"
+          src={heroPoster.url}
+          alt="Жёлтый автомобиль едет по дороге среди скал"
           className="absolute inset-0 w-full h-full object-cover"
         />
+        {heroVisible && !reduceMotion && (
+          <video
+            src={heroClip.url}
+            poster={heroPoster.url}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/55 to-black/75" />
 
         <motion.div

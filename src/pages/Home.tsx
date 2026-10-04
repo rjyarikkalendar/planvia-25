@@ -183,31 +183,22 @@ const Home = () => {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7 }}
-          className="relative z-10 text-center px-4 max-w-3xl mx-auto"
+          className="relative z-10 text-center px-4 max-w-4xl mx-auto"
         >
-          <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md text-white text-sm font-medium px-4 py-1.5 rounded-full mb-5 border border-white/40 shadow-lg">
-            <Sparkles className="h-4 w-4" />
-            {t('home.aiBadge')}
-          </div>
-
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-3 leading-tight">
-            {t('home.heroTitle1')}
-          </h1>
-          <h1 className="text-4xl md:text-6xl font-bold text-primary mb-6 leading-tight">
-            {t('home.heroTitle2')}
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold text-white mb-4 leading-tight">
+            {t('home.heroTitle1')} {t('home.heroTitle2')}
           </h1>
 
-          <p className="text-white/80 text-lg mb-8 max-w-xl mx-auto">
+          <p className="text-primary text-base sm:text-lg md:text-xl font-medium mb-8 max-w-3xl mx-auto whitespace-nowrap max-md:whitespace-normal">
             {t('home.heroSubtitle')}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button
-              size="lg"
               onClick={() => navigate("/ai-planner")}
-              className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 px-8 gap-2"
+              className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 px-12 py-7 h-auto text-lg gap-2.5"
             >
-              <Sparkles className="h-5 w-5" />
+              <Sparkles className="h-6 w-6" />
               {t('createPlanWithAI')}
             </Button>
           </div>

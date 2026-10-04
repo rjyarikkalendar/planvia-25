@@ -96,7 +96,7 @@
   @apply absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full;
 }
 
-/* Service tiles keep their icon and label readable while their motion only runs on interaction. */
+/* Service tiles keep their icon and label readable over interaction- or visibility-triggered motion. */
 .service-tile-planner { --service-tint: var(--accent-foreground); }
 .service-tile-info { --service-tint: var(--info); }
 .service-tile-success { --service-tint: var(--success); }
@@ -109,9 +109,11 @@
   opacity: 0;
   transition: clip-path .55s ease-out, opacity .35s ease-out;
 }
-.service-tile:is(:hover, :focus-visible) .service-tile-tint { clip-path: circle(75% at 50% 50%); opacity: 1; }
+.service-tile:is(:hover, :focus-visible, .is-playing) .service-tile-tint { clip-path: circle(75% at 50% 50%); opacity: 1; }
 .service-tile:is(:hover, :focus-visible) .service-tile-title,
-.service-tile:is(:hover, :focus-visible) .service-tile-description { color: hsl(var(--primary-foreground)); opacity: 1; }
+.service-tile:is(:hover, :focus-visible) .service-tile-description,
+.service-tile.is-playing .service-tile-title,
+.service-tile.is-playing .service-tile-description { color: hsl(var(--primary-foreground)); opacity: 1; }
 .service-tile-title, .service-tile-description { transition: color .3s ease, opacity .3s ease; }
 @keyframes service-appear { from { opacity: 0; transform: scale(1.07); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {

@@ -195,6 +195,7 @@
 }
 .trip-planner h1, .trip-planner h2, .trip-planner h3, .trip-planner h4 { font-family: 'Space Grotesk', sans-serif; letter-spacing: 0; }
 .trip-planner .planner-video-shade { background: hsl(var(--foreground) / .64); }
+.dark .trip-planner .planner-video-shade { background: hsl(var(--foreground) / .45); }
 .trip-planner .planner-heading-wash { background: linear-gradient(to right, hsl(var(--foreground) / .82), hsl(var(--foreground) / .53) 62%, transparent); }
 .trip-planner .planner-glass { background: hsl(var(--card) / .92); box-shadow: 0 12px 38px hsl(var(--foreground) / .12); }
 .trip-planner .planner-map-marker { width: 20px; height: 20px; border-radius: 50%; background: hsl(var(--primary)); border: 3px solid hsl(var(--card)); box-shadow: 0 2px 7px hsl(var(--foreground) / .35); cursor: pointer; }

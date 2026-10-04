@@ -34,29 +34,29 @@ import {
 
 // Step definitions
 const STEPS = [
-  { id: "destinations", icon: MapPin, labelRu: "Направление",  labelEn: "Destination", labelEs: "Destino" },
-  { id: "activities",   icon: Compass, labelRu: "Активности",  labelEn: "Activities",  labelEs: "Actividades" },
-  { id: "duration",     icon: Clock,   labelRu: "Длительность", labelEn: "Duration",    labelEs: "Duración" },
-  { id: "budget",       icon: Wallet,  labelRu: "Бюджет",       labelEn: "Budget",      labelEs: "Presupuesto" },
+  { id: "destinations", icon: MapPin, labelRu: "Направление",  labelEn: "Destination", labelEs: "Destino", labelDe: "Reiseziel" },
+  { id: "activities",   icon: Compass, labelRu: "Активности",  labelEn: "Activities",  labelEs: "Actividades", labelDe: "Aktivitäten" },
+  { id: "duration",     icon: Clock,   labelRu: "Длительность", labelEn: "Duration",    labelEs: "Duración", labelDe: "Dauer" },
+  { id: "budget",       icon: Wallet,  labelRu: "Бюджет",       labelEn: "Budget",      labelEs: "Presupuesto", labelDe: "Budget" },
 ];
 
 const activityOptions = [
-  { id: "beach",         icon: Waves,           labelRu: "Пляж",                  labelEn: "Beach",         labelEs: "Playa" },
-  { id: "culture",       icon: Landmark,        labelRu: "Культура",              labelEn: "Culture",       labelEs: "Cultura" },
-  { id: "nature",        icon: Mountain,        labelRu: "Природа",               labelEn: "Nature",        labelEs: "Naturaleza" },
-  { id: "food",          icon: UtensilsCrossed, labelRu: "Кухня",                 labelEn: "Food & Drink",  labelEs: "Gastronomía" },
-  { id: "adventure",     icon: Zap,             labelRu: "Приключения",           labelEn: "Adventure",     labelEs: "Aventura" },
-  { id: "entertainment", icon: Music,           labelRu: "Индустрия развлечений", labelEn: "Entertainment", labelEs: "Entretenimiento" },
+  { id: "beach",         icon: Waves,           labelRu: "Пляж",                  labelEn: "Beach",         labelEs: "Playa", labelDe: "Strand" },
+  { id: "culture",       icon: Landmark,        labelRu: "Культура",              labelEn: "Culture",       labelEs: "Cultura", labelDe: "Kultur" },
+  { id: "nature",        icon: Mountain,        labelRu: "Природа",               labelEn: "Nature",        labelEs: "Naturaleza", labelDe: "Natur" },
+  { id: "food",          icon: UtensilsCrossed, labelRu: "Кухня",                 labelEn: "Food & Drink",  labelEs: "Gastronomía", labelDe: "Essen & Trinken" },
+  { id: "adventure",     icon: Zap,             labelRu: "Приключения",           labelEn: "Adventure",     labelEs: "Aventura", labelDe: "Abenteuer" },
+  { id: "entertainment", icon: Music,           labelRu: "Индустрия развлечений", labelEn: "Entertainment", labelEs: "Entretenimiento", labelDe: "Unterhaltung" },
 ];
 
 const budgetOptions = [
-  { id: "budget",    labelRu: "Бюджетно",    labelEn: "Budget",    labelEs: "Económico", desc: "< $50/day",   color: "text-emerald-600" },
-  { id: "midrange",  labelRu: "Средний",     labelEn: "Mid-range", labelEs: "Medio",     desc: "$50–150/day", color: "text-blue-600" },
-  { id: "luxury",    labelRu: "Люкс",        labelEn: "Luxury",    labelEs: "Lujo",      desc: "$150+/day",   color: "text-amber-600" },
+  { id: "budget",    labelRu: "Бюджетно",    labelEn: "Budget",    labelEs: "Económico", labelDe: "Günstig", desc: "< $50/day",   color: "text-emerald-600" },
+  { id: "midrange",  labelRu: "Средний",     labelEn: "Mid-range", labelEs: "Medio", labelDe: "Mittelklasse", desc: "$50–150/day", color: "text-blue-600" },
+  { id: "luxury",    labelRu: "Люкс",        labelEn: "Luxury",    labelEs: "Lujo", labelDe: "Luxus", desc: "$150+/day", color: "text-amber-600" },
 ];
 
-const pickLabel = (lang: string, item: { labelRu: string; labelEn: string; labelEs?: string }) =>
-  lang === "ru" ? item.labelRu : lang === "es" ? (item.labelEs || item.labelEn) : item.labelEn;
+const pickLabel = (lang: string, item: { labelRu: string; labelEn: string; labelEs?: string; labelDe?: string }) =>
+  lang === "ru" ? item.labelRu : lang === "es" ? (item.labelEs || item.labelEn) : lang === 'de' ? (item.labelDe || item.labelEn) : item.labelEn;
 
 const slideVariants = {
   enter: (dir: number) => ({ x: dir > 0 ? 60 : -60, opacity: 0 }),
@@ -90,6 +90,19 @@ const AiPlanner = () => {
 
   const isRu = language === "ru";
   const isEs = language === "es";
+  const de: Record<string, string> = {
+    'AI-Powered Planner': 'KI-Reiseplaner', 'Create your perfect ': 'Plane deine perfekte ', trip: 'Reise',
+    '4 quick steps — AI crafts your itinerary in seconds': '4 kurze Schritte – die KI plant deine Route in Sekunden',
+    'Where to?': 'Wohin geht’s?', 'What interests you?': 'Was interessiert dich?', 'How long?': 'Wie lange?', "What's your budget?": 'Wie hoch ist dein Budget?',
+    'Choose one or more cities or countries — search or use the map': 'Wähle eine oder mehrere Städte oder Länder – per Suche oder Karte',
+    'Pick one or more activities': 'Wähle eine oder mehrere Aktivitäten', 'Choose your trip duration': 'Wähle deine Reisedauer',
+    'Select your spending level': 'Wähle dein Budget', Back: 'Zurück', Next: 'Weiter', Generating: 'Wird erstellt …',
+    'Generate Plan': 'Plan erstellen', 'Your Trip Plan': 'Dein Reiseplan', 'Plan limit reached': 'Planlimit erreicht',
+    'Without an account you can create 1 plan. Sign in to create up to 5 for free.': 'Ohne Konto kannst du einen Plan erstellen. Melde dich an, um bis zu fünf Pläne kostenlos zu erstellen.',
+    "You've reached the 5 free plans limit. Subscribe to Planvia Plus — 10€ for 2 months — for unlimited plans.": 'Du hast das Limit von fünf kostenlosen Plänen erreicht. Mit Planvia Plus für 10 € pro zwei Monate kannst du unbegrenzt planen.',
+    Close: 'Schließen', 'Sign in': 'Anmelden', Subscribe: 'Abonnieren',
+  };
+  const tr = (english: string) => language === 'de' ? (de[english] || english) : english;
   const currentStep = STEPS[stepIndex];
 
   useEffect(() => {
@@ -283,16 +296,16 @@ const AiPlanner = () => {
           >
             <div className="inline-flex items-center gap-2 bg-primary text-primary-foreground text-xs font-medium px-3 py-1 rounded-md mb-3">
               <Sparkles className="h-3.5 w-3.5" />
-              {isRu ? "AI-планировщик" : "AI-Powered Planner"}
+              {isRu ? "AI-планировщик" : tr("AI-Powered Planner")}
             </div>
             <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold text-primary-foreground leading-tight max-w-xl">
-              {isRu ? "Создай идеальное " : "Create your perfect "}
-              <span className="text-primary">{isRu ? "путешествие" : "trip"}</span>
+              {isRu ? "Создай идеальное " : tr("Create your perfect ")}
+              <span className="text-primary">{isRu ? "путешествие" : tr("trip")}</span>
             </h1>
             <p className="text-primary-foreground/90 text-sm md:text-lg mt-4">
               {isRu
                 ? "4 простых шага — и AI соберёт маршрут за секунды"
-                : "4 quick steps — AI crafts your itinerary in seconds"}
+                : tr("4 quick steps — AI crafts your itinerary in seconds")}
             </p>
           </motion.div>
         </div>
@@ -365,19 +378,19 @@ const AiPlanner = () => {
                 {/* Step header */}
                   <div className="mb-6">
                   <p className="text-xs font-medium text-primary uppercase tracking-widest mb-1">
-                    {isRu ? `Шаг ${stepIndex + 1} из ${STEPS.length}` : isEs ? `Paso ${stepIndex + 1} de ${STEPS.length}` : `Step ${stepIndex + 1} of ${STEPS.length}`}
+                    {isRu ? `Шаг ${stepIndex + 1} из ${STEPS.length}` : isEs ? `Paso ${stepIndex + 1} de ${STEPS.length}` : language === 'de' ? `Schritt ${stepIndex + 1} von ${STEPS.length}` : `Step ${stepIndex + 1} of ${STEPS.length}`}
                   </p>
                   <h2 className="text-xl md:text-2xl font-bold text-foreground">
-                    {stepIndex === 0 && (isRu ? "Куда едем?" : isEs ? "¿A dónde vamos?" : "Where to?")}
-                    {stepIndex === 1 && (isRu ? "Что вас интересует?" : isEs ? "¿Qué te interesa?" : "What interests you?")}
-                    {stepIndex === 2 && (isRu ? "Как долго?" : isEs ? "¿Cuánto tiempo?" : "How long?")}
-                    {stepIndex === 3 && (isRu ? "Какой бюджет?" : isEs ? "¿Cuál es tu presupuesto?" : "What's your budget?")}
+                    {stepIndex === 0 && (isRu ? "Куда едем?" : isEs ? "¿A dónde vamos?" : tr("Where to?"))}
+                    {stepIndex === 1 && (isRu ? "Что вас интересует?" : isEs ? "¿Qué te interesa?" : tr("What interests you?"))}
+                    {stepIndex === 2 && (isRu ? "Как долго?" : isEs ? "¿Cuánto tiempo?" : tr("How long?"))}
+                    {stepIndex === 3 && (isRu ? "Какой бюджет?" : isEs ? "¿Cuál es tu presupuesto?" : tr("What's your budget?"))}
                   </h2>
                     <p className="text-muted-foreground text-sm mt-1">
-                     {stepIndex === 0 && (isRu ? "Выберите один или несколько городов или стран — в поиске или на карте" : isEs ? "Elige una o varias ciudades o países — busca o usa el mapa" : "Choose one or more cities or countries — search or use the map")}
-                    {stepIndex === 1 && (isRu ? "Выберите один или несколько интересов" : isEs ? "Elige una o más actividades" : "Pick one or more activities")}
-                    {stepIndex === 2 && (isRu ? "Выберите продолжительность поездки" : isEs ? "Elige la duración del viaje" : "Choose your trip duration")}
-                    {stepIndex === 3 && (isRu ? "Выберите уровень расходов" : isEs ? "Selecciona tu nivel de gasto" : "Select your spending level")}
+                     {stepIndex === 0 && (isRu ? "Выберите один или несколько городов или стран — в поиске или на карте" : isEs ? "Elige una o varias ciudades o países — busca o usa el mapa" : tr("Choose one or more cities or countries — search or use the map"))}
+                    {stepIndex === 1 && (isRu ? "Выберите один или несколько интересов" : isEs ? "Elige una o más actividades" : tr("Pick one or more activities"))}
+                    {stepIndex === 2 && (isRu ? "Выберите продолжительность поездки" : isEs ? "Elige la duración del viaje" : tr("Choose your trip duration"))}
+                    {stepIndex === 3 && (isRu ? "Выберите уровень расходов" : isEs ? "Selecciona tu nivel de gasto" : tr("Select your spending level"))}
                   </p>
                 </div>
 
@@ -468,7 +481,7 @@ const AiPlanner = () => {
               className="rounded-xl text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft className="h-4 w-4 mr-1" />
-              {isRu ? "Назад" : isEs ? "Atrás" : "Back"}
+              {isRu ? "Назад" : isEs ? "Atrás" : tr("Back")}
             </Button>
           ) : (
             <span />
@@ -481,7 +494,7 @@ const AiPlanner = () => {
               size="lg"
               className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 px-6 sm:px-8 shadow-md"
             >
-              {isRu ? "Далее" : isEs ? "Siguiente" : "Next"}
+              {isRu ? "Далее" : isEs ? "Siguiente" : tr("Next")}
               <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           ) : (
@@ -494,12 +507,12 @@ const AiPlanner = () => {
               {isGenerating ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  {isRu ? "Создаём план..." : isEs ? "Creando plan..." : "Generating..."}
+                  {isRu ? "Создаём план..." : isEs ? "Creando plan..." : tr("Generating")}
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  {isRu ? "Создать план" : isEs ? "Crear plan" : "Generate Plan"}
+                  {isRu ? "Создать план" : isEs ? "Crear plan" : tr("Generate Plan")}
                 </>
               )}
             </Button>
@@ -524,7 +537,7 @@ const AiPlanner = () => {
                     <Sparkles className="h-4 w-4 text-primary" />
                   </div>
                   <h3 className="font-bold text-lg text-foreground">
-                    {isRu ? "Ваш план путешествия" : isEs ? "Tu plan de viaje" : "Your Trip Plan"}
+                    {isRu ? "Ваш план путешествия" : isEs ? "Tu plan de viaje" : tr("Your Trip Plan")}
                   </h3>
                 </div>
               </div>
@@ -539,28 +552,28 @@ const AiPlanner = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setLimitModal({ ...limitModal, open: false })}>
           <div className="bg-card rounded-2xl border border-border shadow-xl max-w-md w-full p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-xl font-bold text-foreground">
-              {isRu ? "Лимит планов исчерпан" : isEs ? "Límite de planes alcanzado" : "Plan limit reached"}
+              {isRu ? "Лимит планов исчерпан" : isEs ? "Límite de planes alcanzado" : tr("Plan limit reached")}
             </h3>
             <p className="text-sm text-muted-foreground">
               {limitModal.tier === "anon"
                 ? (isRu ? "Без аккаунта можно создать только 1 план. Войдите, чтобы создать ещё до 5 бесплатно."
                   : isEs ? "Sin cuenta puedes crear 1 plan. Inicia sesión para crear hasta 5 gratis."
-                  : "Without an account you can create 1 plan. Sign in to create up to 5 for free.")
+                  : tr("Without an account you can create 1 plan. Sign in to create up to 5 for free."))
                 : (isRu ? "Вы достигли лимита 5 бесплатных планов. Оформите подписку Planvia Plus — 10€ за 2 месяца — для безлимитного создания."
                   : isEs ? "Has alcanzado el límite de 5 planes gratis. Suscríbete a Planvia Plus — 10€ por 2 meses — para crear sin límite."
-                  : "You've reached the 5 free plans limit. Subscribe to Planvia Plus — 10€ for 2 months — for unlimited plans.")}
+                  : tr("You've reached the 5 free plans limit. Subscribe to Planvia Plus — 10€ for 2 months — for unlimited plans."))}
             </p>
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setLimitModal({ ...limitModal, open: false })}>
-                {isRu ? "Закрыть" : isEs ? "Cerrar" : "Close"}
+                {isRu ? "Закрыть" : isEs ? "Cerrar" : tr("Close")}
               </Button>
               {limitModal.tier === "anon" ? (
                 <Button className="flex-1" onClick={() => navigate("/auth")}>
-                  {isRu ? "Войти" : isEs ? "Iniciar sesión" : "Sign in"}
+                  {isRu ? "Войти" : isEs ? "Iniciar sesión" : tr("Sign in")}
                 </Button>
               ) : (
                 <Button className="flex-1" onClick={() => navigate("/subscription")}>
-                  {isRu ? "Оформить подписку" : isEs ? "Suscribirse" : "Subscribe"}
+                  {isRu ? "Оформить подписку" : isEs ? "Suscribirse" : tr("Subscribe")}
                 </Button>
               )}
             </div>

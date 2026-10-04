@@ -111,7 +111,7 @@ export const LiveGenerationStatus = () => {
           )}
         </CardTitle>
         <CardDescription>
-          Планы, генерируемые прямо сейчас, и последние завершённые за{" "}
+          Plans being generated now and those completed in the last{" "}
           {RECENT_WINDOW_MIN} min. Refreshes every 5 sec.
         </CardDescription>
       </CardHeader>

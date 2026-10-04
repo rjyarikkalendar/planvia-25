@@ -520,7 +520,7 @@ const Index = () => {
   } : undefined;
 
   return (
-    <div className="min-h-screen bg-[#D3E4FD1A]">
+    <div className="min-h-screen bg-background">
       {tripPlan && (
         <PageHead
           title={`${seoName} — planvia`}
@@ -683,7 +683,7 @@ const Index = () => {
               className="w-full"
               onClick={handleAddDay}
             >
-              <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-[#FF7F51] transition-colors bg-white shadow-sm">
+              <Card className="p-4 flex items-center justify-center gap-2 text-muted-foreground hover:text-primary transition-colors bg-card shadow-sm">
                 <Plus className="h-5 w-5" />
                 <span className="font-medium">{t('addDay')}</span>
               </Card>
@@ -696,7 +696,7 @@ const Index = () => {
               onClick={handleAddAttractions}
               disabled={addingAttractions}
             >
-              <Card className="p-4 flex items-center justify-center gap-2 text-[#8B8B8B] hover:text-primary transition-colors bg-white shadow-sm">
+              <Card className="p-4 flex items-center justify-center gap-2 text-muted-foreground hover:text-primary transition-colors bg-card shadow-sm">
                 {addingAttractions ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
                 ) : (

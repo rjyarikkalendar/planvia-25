@@ -44,8 +44,8 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
         const country = names.get(c.country_code);
         const localized = c.multilingual as Record<string, string> | null;
         const countryLocalized = country?.multilingual as Record<string, string> | null;
-        return { id: c.id, name: c.name, localized_name: localized?.[language] || c.name,
-          country_code: c.country_code, country_name: countryLocalized?.[language] || country?.name || c.country_code,
+        return { id: c.id, name: c.name, localized_name: localized?.[language] || localized?.en || c.name,
+          country_code: c.country_code, country_name: countryLocalized?.[language] || countryLocalized?.en || country?.name || c.country_code,
           latitude: c.latitude as number, longitude: c.longitude as number };
       }));
     })();

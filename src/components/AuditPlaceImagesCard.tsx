@@ -58,7 +58,7 @@ export const AuditPlaceImagesCard = () => {
         </CardTitle>
         <CardDescription>
           HEAD-check each URL in <code>places.photos</code>. Finds 404 errors and bucket failures.
-          Опция <code>markBroken</code> removes broken URLs from the array (or clears it) so backfill can pick them up.
+          The <code>markBroken</code> option removes broken URLs from the array (or clears it) so backfill can pick them up.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

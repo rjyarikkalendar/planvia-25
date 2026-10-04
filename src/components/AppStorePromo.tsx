@@ -76,9 +76,11 @@ const AppStorePromo = () => {
   return (
     <div className="fixed bottom-4 left-4 right-4 sm:right-auto z-30 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center gap-3 rounded-2xl border border-border bg-card/95 backdrop-blur px-3 py-2.5 shadow-lg sm:max-w-xs">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-foreground text-background">
-          <Apple className="h-5 w-5" />
-        </div>
+        <img
+          src={appIcon.url}
+          alt="PlanVia app icon"
+          className="h-9 w-9 shrink-0 rounded-xl object-cover"
+        />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm font-semibold text-foreground">{t.title}</p>
           <p className="truncate text-xs text-muted-foreground">{t.sub}</p>

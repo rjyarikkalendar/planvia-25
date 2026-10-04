@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import firstJourneyVideo from "@/assets/planner-upload-browser.webm.asset.json";
-import secondJourneyVideo from "@/assets/planner-original-browser.webm.asset.json";
+import firstJourneyVideo from "@/assets/planner-video-1.mp4.asset.json";
+import secondJourneyVideo from "@/assets/planner-video-2.mp4.asset.json";
 import { DestinationCombobox, DestinationLocation } from "@/components/DestinationCombobox";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";

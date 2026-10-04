@@ -896,6 +896,13 @@ export type Database = {
         Args: { _fingerprint: string; _ip_hash: string; _user_id: string }
         Returns: Json
       }
+      city_counts_by_country: {
+        Args: never
+        Returns: {
+          cities: number
+          country_code: string
+        }[]
+      }
       delete_user_account_data: {
         Args: { p_user_id: string }
         Returns: undefined

@@ -20,6 +20,7 @@ const AdminSync = () => {
           <SyncGeodataButton />
         </CardContent>
       </Card>
+      <CityCountsCard />
     </div>
   );
 };

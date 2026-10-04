@@ -35,6 +35,7 @@
     --hero-cta-foreground: 0 0% 100%;
     --hero-cta-ring: 0 0% 100%;
     --hero-cta-edge: 9 95% 50%;
+    --hero-bottom-shade: 22 55% 22%;
     --radius: 0.75rem;
   }
 }

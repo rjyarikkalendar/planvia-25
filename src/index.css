@@ -172,7 +172,7 @@
   --ring: 11 86% 63%;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Merriweather', Georgia, serif;
 }
 .dark .trip-planner {
   --background: 185 22% 9%;
@@ -193,7 +193,7 @@
   --input: 186 13% 28%;
   --ring: 11 86% 68%;
 }
-.trip-planner h1, .trip-planner h2, .trip-planner h3, .trip-planner h4 { font-family: 'Space Grotesk', sans-serif; letter-spacing: 0; }
+.trip-planner h1, .trip-planner h2, .trip-planner h3, .trip-planner h4 { font-family: 'Raleway', sans-serif; letter-spacing: 0; }
 .trip-planner .planner-video-shade { background: hsl(215 15% 35% / .20); }
 .dark .trip-planner .planner-video-shade { background: hsl(215 15% 35% / .20); }
 .trip-planner .planner-heading-wash { background: linear-gradient(to right, hsl(var(--foreground) / .82), hsl(var(--foreground) / .53) 62%, transparent); }

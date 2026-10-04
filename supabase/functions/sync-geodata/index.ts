@@ -591,8 +591,19 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
       // Лимит на страну: берём самые населённые города
       if (maxCities) {
         const pop = (c: RegionData) => Number(c.population) || 0;
-        bufferNew = allNodes.sort((a, b) => pop(b) - pop(a)).slice(0, maxCities)
-          .filter((c) => !existingIds.has(String(c.id)));
+        for (const c of allNodes.sort((a, b) => pop(b) - pop(a)).slice(0, maxCities)) {
+          const key = String(c.id);
+          if (!existingIds.has(key)) {
+            bufferNew.push(c);
+            continue;
+          }
+          const existingCity = existingMap.get(key);
+          const currentMulti = (existingCity?.multilingual || {}) as Record<string, any>;
+          const names = Array.from(new Set([...(existingCity?.aliases || []), c.name].filter(Boolean)));
+          if (currentMulti[language] !== c.name || names.length !== (existingCity?.aliases || []).length) {
+            bufferUpdate.push({ id: c.id, multilingual: { ...currentMulti, [language]: c.name }, aliases: names });
+          }
+        }
         console.log(`Top ${maxCities} by population for ${country.code}: ${bufferNew.length} new`);
       }
 

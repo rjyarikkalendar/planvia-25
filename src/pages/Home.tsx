@@ -197,7 +197,7 @@ const Home = () => {
           <div className="flex flex-col sm:flex-row gap-3 justify-center mt-auto pb-6 max-md:pb-4 w-full">
             <Button
               onClick={() => navigate("/ai-planner")}
-              className="rounded-full bg-[hsl(var(--hero-cta))] text-primary-foreground hover:bg-[hsl(var(--hero-cta))]/90 hero-cta-glow px-12 sm:px-16 py-7 h-auto text-lg gap-2.5 font-display tracking-wide"
+              className="rounded-full bg-[hsl(var(--hero-cta))] text-primary-foreground hover:bg-[hsl(var(--hero-cta))]/90 hero-cta-glow px-12 sm:px-16 py-7 h-auto text-lg gap-2.5 font-mono font-semibold tracking-wide"
             >
               <Sparkles className="h-6 w-6" />
               {t('createPlanWithAI')}

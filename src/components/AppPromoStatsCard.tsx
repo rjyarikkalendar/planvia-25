@@ -1,84 +1,138 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { RefreshCw } from "lucide-react";
 
 type Row = { event_type: string; platform: string | null; page_path: string | null; created_at: string };
-const RANGES = [7, 30, 90] as const;
+const RANGES: { label: string; days: number | null }[] = [
+  { label: "7д", days: 7 },
+  { label: "30д", days: 30 },
+  { label: "90д", days: 90 },
+  { label: "Всё", days: null },
+];
+const PLATFORMS = [
+  { id: "all", label: "Все" },
+  { id: "ios", label: "iPhone/iPad" },
+  { id: "desktop", label: "Компьютер" },
+];
+
+const normPath = (p: string | null) =>
+  (p || "/").replace(/\/[0-9a-f-]{36}(?=\/|$)/gi, "/:id").replace(/\/releases\/[\d-]+/, "/releases/:date");
 
 export const AppPromoStatsCard = () => {
-  const [days, setDays] = useState<number>(30);
+  const [days, setDays] = useState<number | null>(30);
+  const [platformFilter, setPlatformFilter] = useState("all");
+  const [pageFilter, setPageFilter] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
 
   const load = async () => {
     setLoading(true);
-    const since = new Date(Date.now() - days * 864e5).toISOString();
-    const { data } = await (supabase.from as any)("app_promo_events")
+    let q = (supabase.from as any)("app_promo_events")
       .select("event_type, platform, page_path, created_at")
-      .gte("created_at", since)
       .order("created_at", { ascending: false })
-      .limit(5000);
+      .limit(20000);
+    if (days) q = q.gte("created_at", new Date(Date.now() - days * 864e5).toISOString());
+    const { data } = await q;
     setRows((data as Row[]) || []);
     setLoading(false);
   };
 
   useEffect(() => { load(); }, [days]);
 
-  const count = (type: string, list = rows) => list.filter((r) => r.event_type === type).length;
-  const impressions = count("impression");
-  const clicks = count("click");
-  const ctr = impressions ? ((clicks / impressions) * 100).toFixed(1) : "0";
+  const filtered = useMemo(
+    () => rows.filter((r) => platformFilter === "all" || r.platform === platformFilter),
+    [rows, platformFilter],
+  );
 
-  const byPlatform = ["ios", "desktop"].map((p) => {
-    const list = rows.filter((r) => r.platform === p);
-    return { p, imp: count("impression", list), clk: count("click", list) };
-  });
+  const totals = useMemo(() => {
+    const t = { impression: 0, click: 0, dismiss: 0 };
+    filtered.forEach((r) => { if (r.event_type in t) t[r.event_type as keyof typeof t]++; });
+    return t;
+  }, [filtered]);
+  const ctr = totals.impression ? ((totals.click / totals.impression) * 100).toFixed(1) : "0";
 
-  const pages = Object.entries(
-    rows.filter((r) => r.event_type === "click").reduce<Record<string, number>>((acc, r) => {
-      const key = (r.page_path || "/").replace(/\/[0-9a-f-]{36}$/i, "/:id");
-      acc[key] = (acc[key] || 0) + 1;
-      return acc;
-    }, {}),
-  ).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const pages = useMemo(() => {
+    const map: Record<string, { imp: number; clk: number; dis: number }> = {};
+    filtered.forEach((r) => {
+      const k = normPath(r.page_path);
+      map[k] ||= { imp: 0, clk: 0, dis: 0 };
+      if (r.event_type === "impression") map[k].imp++;
+      else if (r.event_type === "click") map[k].clk++;
+      else if (r.event_type === "dismiss") map[k].dis++;
+    });
+    const q = pageFilter.trim().toLowerCase();
+    return Object.entries(map)
+      .filter(([p]) => !q || p.toLowerCase().includes(q))
+      .sort((a, b) => b[1].imp + b[1].clk - (a[1].imp + a[1].clk));
+  }, [filtered, pageFilter]);
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-2">
-        <div>
-          <CardTitle>iOS app banner</CardTitle>
-          <CardDescription>Показы и клики по кнопке «Скачать iOS app»</CardDescription>
+      <CardHeader className="space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <CardTitle>iOS app banner</CardTitle>
+            <CardDescription>Показы, клики и закрытия плашки «Скачать iOS app» по страницам</CardDescription>
+          </div>
+          <Button size="sm" variant="ghost" onClick={load} disabled={loading} aria-label="Обновить">
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          </Button>
         </div>
-        <div className="flex gap-1">
-          {RANGES.map((d) => (
-            <Button key={d} size="sm" variant={d === days ? "default" : "outline"} onClick={() => setDays(d)}>{d}д</Button>
-          ))}
-          <Button size="sm" variant="ghost" onClick={load} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-md border border-border p-0.5">
+            {RANGES.map((r) => (
+              <Button key={r.label} size="sm" variant={r.days === days ? "default" : "ghost"} className="h-7 px-2.5" onClick={() => setDays(r.days)}>
+                {r.label}
+              </Button>
+            ))}
+          </div>
+          <div className="flex rounded-md border border-border p-0.5">
+            {PLATFORMS.map((p) => (
+              <Button key={p.id} size="sm" variant={p.id === platformFilter ? "default" : "ghost"} className="h-7 px-2.5" onClick={() => setPlatformFilter(p.id)}>
+                {p.label}
+              </Button>
+            ))}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[["Показы", impressions], ["Клики", clicks], ["CTR", `${ctr}%`], ["Закрыли", count("dismiss")]].map(([l, v]) => (
-            <div key={l as string} className="rounded-lg border border-border p-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {([["Показы", totals.impression], ["Клики", totals.click], ["CTR", `${ctr}%`], ["Закрыли", totals.dismiss]] as const).map(([l, v]) => (
+            <div key={l} className="rounded-lg border border-border bg-muted/40 p-3">
               <p className="text-xs text-muted-foreground">{l}</p>
-              <p className="text-2xl font-semibold">{v}</p>
+              <p className="text-2xl font-semibold tabular-nums">{v}</p>
             </div>
           ))}
         </div>
-        <div className="grid sm:grid-cols-2 gap-4 text-sm">
-          <div>
-            <p className="font-medium mb-1">По устройствам</p>
-            {byPlatform.map(({ p, imp, clk }) => (
-              <p key={p} className="text-muted-foreground">{p === "ios" ? "iPhone/iPad" : "Компьютер"}: {imp} показов · {clk} кликов</p>
-            ))}
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-medium">По страницам</p>
+            <Input value={pageFilter} onChange={(e) => setPageFilter(e.target.value)} placeholder="Фильтр по странице…" className="h-8 max-w-[220px]" />
           </div>
-          <div>
-            <p className="font-medium mb-1">Топ страниц по кликам</p>
-            {pages.length === 0 ? <p className="text-muted-foreground">Пока нет кликов</p> :
-              pages.map(([path, n]) => <p key={path} className="text-muted-foreground truncate">{path} — {n}</p>)}
+          <div className="rounded-lg border border-border">
+            <div className="grid grid-cols-[1fr_64px_64px_64px_64px] gap-2 border-b border-border bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
+              <span>Страница</span><span className="text-right">Показы</span><span className="text-right">Клики</span><span className="text-right">CTR</span><span className="text-right">Закрыли</span>
+            </div>
+            <ScrollArea className="h-[260px]">
+              {pages.length === 0 ? (
+                <p className="px-3 py-4 text-sm text-muted-foreground">Нет данных за период</p>
+              ) : pages.map(([path, s]) => (
+                <div key={path} className="grid grid-cols-[1fr_64px_64px_64px_64px] gap-2 border-b border-border/60 px-3 py-1.5 text-sm last:border-0">
+                  <span className="truncate font-mono text-xs leading-5" title={path}>{path}</span>
+                  <span className="text-right tabular-nums">{s.imp}</span>
+                  <span className="text-right tabular-nums">{s.clk}</span>
+                  <span className="text-right tabular-nums text-muted-foreground">{s.imp ? `${((s.clk / s.imp) * 100).toFixed(0)}%` : "—"}</span>
+                  <span className="text-right tabular-nums text-muted-foreground">{s.dis}</span>
+                </div>
+              ))}
+            </ScrollArea>
           </div>
+          <p className="text-xs text-muted-foreground">Показ засчитывается один раз за визит — на той странице, где плашка появилась впервые.</p>
         </div>
       </CardContent>
     </Card>

@@ -491,6 +491,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
       let bufferNew: RegionData[] = [];
        let bufferUpdate: Array<{ id: number; multilingual: Record<string, any>; aliases: string[] }> = [];
 
+      const allNodes: RegionData[] = [];
       while (hasNextPage) {
         const queryParams: Record<string, string> = {
           type: 'city',
@@ -515,6 +516,7 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
         page++;
         console.log(`Page ${page}: received ${nodes.length} cities for ${country.code}`);
 
+        if (maxCities) { allNodes.push(...nodes); hasNextPage = data.pageInfo.hasNextPage; after = data.pageInfo.endCursor; continue; }
         for (const n of nodes) {
           if (existingIds.has(String(n.id))) {
             // Город существует, проверяем нужно ли добавить перевод
@@ -584,12 +586,14 @@ async function syncCities(supabase: any, countryCode?: string, language: string 
           throw new Error(`Too many pages for ${country.code}; sync incomplete`);
         }
 
-        // Лимит городов на страну (для bulk-sync)
-        if (maxCities && totalCities >= maxCities) {
-          console.log(`Reached maxCities=${maxCities} for ${country.code}, stopping early`);
-          hasNextPage = false;
-          break;
-        }
+      }
+
+      // Лимит на страну: берём самые населённые города
+      if (maxCities) {
+        const pop = (c: RegionData) => Number(c.population) || 0;
+        bufferNew = allNodes.sort((a, b) => pop(b) - pop(a)).slice(0, maxCities)
+          .filter((c) => !existingIds.has(String(c.id)));
+        console.log(`Top ${maxCities} by population for ${country.code}: ${bufferNew.length} new`);
       }
 
       // Финальный сброс для новых городов

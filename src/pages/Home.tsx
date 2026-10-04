@@ -7,8 +7,8 @@ import { Sparkles, ArrowRight, Plane, Train, Hotel, ChevronRight, CarFront, Smar
 import { hotelPartnerUrl } from "@/config/tripServices";
 import plannerClip from "@/assets/service-planner.webm.asset.json";
 import flightClip from "@/assets/service-flight.webm.asset.json";
-import trainClip from "@/assets/service-train.webm.asset.json";
-import hotelClip from "@/assets/service-hotel.webm.asset.json";
+import trainClip from "@/assets/service-train-moving.webm.asset.json";
+import hotelClip from "@/assets/service-hotel-moving.webm.asset.json";
 import carClip from "@/assets/service-car.webm.asset.json";
 import esimClip from "@/assets/service-esim.webm.asset.json";
 import { Button } from "@/components/ui/button";

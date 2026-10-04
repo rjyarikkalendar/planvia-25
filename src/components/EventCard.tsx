@@ -37,7 +37,7 @@ const EventCard = ({ event, isDragging, onDelete }: EventProps) => {
   };
 
   return (
-    <Card className={`overflow-hidden bg-white shadow-sm transition-shadow ${isDragging ? "shadow-xl ring-2 ring-primary/30" : ""}`}>
+    <Card className={`overflow-hidden bg-card shadow-sm transition-shadow ${isDragging ? "shadow-xl ring-2 ring-primary/30" : ""}`}>
       <div className="flex gap-3 p-4 items-center">
         <div className="flex-shrink-0 text-muted-foreground/40 cursor-grab active:cursor-grabbing">
           <GripVertical className="h-5 w-5" />
@@ -56,13 +56,13 @@ const EventCard = ({ event, isDragging, onDelete }: EventProps) => {
             />
           </div>
           <div className="flex flex-col justify-center flex-1 min-w-0">
-            <h3 className="font-medium text-base truncate text-black hover:text-primary transition-colors">
+            <h3 className="font-medium text-base truncate text-foreground hover:text-primary transition-colors">
               {localizedEvent?.name || event.title}
             </h3>
-            <p className="text-sm text-[#8B8B8B] line-clamp-2">
+            <p className="text-sm text-muted-foreground line-clamp-2">
               {localizedEvent?.description || event.description}
             </p>
-            <p className="text-sm text-[#8B8B8B] truncate mt-1">
+            <p className="text-sm text-muted-foreground truncate mt-1">
               {localizedEvent?.address || event.address}
             </p>
           </div>
@@ -75,7 +75,7 @@ const EventCard = ({ event, isDragging, onDelete }: EventProps) => {
               e.stopPropagation();
               onDelete();
             }}
-            className="flex-shrink-0 p-2 rounded-full hover:bg-red-50 text-muted-foreground/40 hover:text-red-500 transition-colors"
+            className="flex-shrink-0 p-2 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
             title={t("deletePlace")}
           >
             <Trash2 className="h-4 w-4" />

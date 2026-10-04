@@ -8,24 +8,27 @@ const Subscription = () => {
   const { language } = useLanguage();
   const isRu = language === "ru";
   const isEs = language === "es";
+  const isDe = language === "de";
 
   const t = {
     title: isRu ? "Planvia Plus" : isEs ? "Planvia Plus" : "Planvia Plus",
     subtitle: isRu
       ? "Безлимитное планирование путешествий"
-      : isEs ? "Planificación de viajes ilimitada" : "Unlimited trip planning",
+      : isEs ? "Planificación de viajes ilimitada" : isDe ? "Unbegrenzt Reisen planen" : "Unlimited trip planning",
     price: "10€",
-    period: isRu ? "за 2 месяца" : isEs ? "por 2 meses" : "for 2 months",
+    period: isRu ? "за 2 месяца" : isEs ? "por 2 meses" : isDe ? "für 2 Monate" : "for 2 months",
     features: isRu
       ? ["Безлимит планов", "Приоритетная генерация", "Поддержка 24/7"]
       : isEs
       ? ["Planes ilimitados", "Generación prioritaria", "Soporte 24/7"]
+      : isDe ? ["Unbegrenzt Reisepläne", "Bevorzugte Erstellung", "Support rund um die Uhr"]
       : ["Unlimited plans", "Priority generation", "24/7 support"],
-    cta: isRu ? "Скоро" : isEs ? "Próximamente" : "Coming soon",
+    cta: isRu ? "Скоро" : isEs ? "Próximamente" : isDe ? "Demnächst" : "Coming soon",
     note: isRu
       ? "Подписки будут доступны после подключения Stripe. Мы свяжемся с вами по email."
       : isEs
       ? "Las suscripciones estarán disponibles después de conectar Stripe."
+      : isDe ? "Abonnements sind verfügbar, sobald Stripe verbunden ist."
       : "Subscriptions will be available once Stripe is connected.",
   };
 

@@ -82,18 +82,18 @@ export const SyncGeodataButton = () => {
 
       if (result.success) {
         if (action === 'sync-all' && result.results) {
-          toast.success('Все данные синхронизированы', {
-            description: `Континенты: ${result.results.continents.count}, Страны: ${result.results.countries.count}, Регионы: ${result.results.regions.count}, Города: ${result.results.cities.count}`,
+          toast.success('All data synced', {
+            description: `Continents: ${result.results.continents.count}, Countries: ${result.results.countries.count}, Regions: ${result.results.regions.count}, Cities: ${result.results.cities.count}`,
           });
         } else {
-          toast.success(`Синхронизация завершена: ${result.count} записей`);
+          toast.success(`Sync complete: ${result.count} records`);
         }
       } else {
-        toast.error('Ошибка при синхронизации');
+        toast.error('Sync failed');
       }
     } catch (error) {
       console.error('Sync error:', error);
-      toast.error('Произошла ошибка при синхронизации');
+      toast.error('Sync failed');
     } finally {
       setIsLoading(false);
       setCurrentAction("");
@@ -102,10 +102,10 @@ export const SyncGeodataButton = () => {
 
 
   const REGION_PRESETS: Record<string, { label: string; countries?: string[] }> = {
-    europe: { label: 'Европа (все страны)' },
-    mena: { label: 'Ближний Восток и Африка', countries: ['AE','QA','EG','JO','MA','TN','ZA','KE','MU','NA'] },
-    latam: { label: 'Латинская Америка', countries: ['BR','AR','CL','CO','CU','PE','CR','PA','UY','DO','EC','BO'] },
-    asia: { label: 'Азия', countries: ['CN','VN','IN','PH','KH','LA','MM','LK','NP','MN'] },
+    europe: { label: 'Europe (all countries)' },
+    mena: { label: 'Middle East & Africa', countries: ['AE','QA','EG','JO','MA','TN','ZA','KE','MU','NA'] },
+    latam: { label: 'Latin America', countries: ['BR','AR','CL','CO','CU','PE','CR','PA','UY','DO','EC','BO'] },
+    asia: { label: 'Asia', countries: ['CN','VN','IN','PH','KH','LA','MM','LK','NP','MN'] },
   };
   const [bulkRegion, setBulkRegion] = useState<string>('europe');
 
@@ -116,12 +116,12 @@ export const SyncGeodataButton = () => {
       if (preset?.countries) body.countries = preset.countries;
       const { data, error } = await supabase.functions.invoke('bulk-sync-cities', { body });
       if (error) throw error;
-      if (!data?.jobId) throw new Error(data?.error || 'Нет доступных стран');
+      if (!data?.jobId) throw new Error(data?.error || 'No available countries');
       setBulkJobId(data.jobId);
       setBulkStatus({ jobId: data.jobId, done: false, total: data.queued || data.total || 0, completed: data.completed || 0, countries: (data.countries || []).map((c: any) => typeof c === 'string' ? { code: c, status: 'queued' as const } : c) });
-      toast.success(data.alreadyRunning ? 'Продолжается текущая загрузка' : `Загрузка запущена: ${data.queued} стран`);
+      toast.success(data.alreadyRunning ? 'Existing sync is still running' : `Sync started: ${data.queued} countries`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Не удалось начать загрузку');
+      toast.error(error instanceof Error ? error.message : 'Could not start sync');
     }
   };
 
@@ -144,7 +144,7 @@ export const SyncGeodataButton = () => {
           if (pollRef.current) window.clearInterval(pollRef.current);
           const ok = (data.countries as BulkJobCountry[]).filter((c) => c.status === 'done').length;
           const fail = (data.countries as BulkJobCountry[]).filter((c) => c.status === 'error').length;
-          toast.success(`Догрузка завершена: ${ok} успешно, ${fail} с ошибкой`);
+          toast.success(`Sync finished: ${ok} succeeded, ${fail} failed`);
         }
       } catch (e) {
         console.warn('poll failed', e);
@@ -159,11 +159,11 @@ export const SyncGeodataButton = () => {
 
   const getActionLabel = (action: SyncAction) => {
     switch (action) {
-      case 'sync-continents': return 'Континенты';
-      case 'sync-countries': return 'Страны';
-      case 'sync-regions': return 'Регионы';
-      case 'sync-cities': return 'Города';
-      case 'sync-all': return 'Всё';
+      case 'sync-continents': return 'Continents';
+      case 'sync-countries': return 'Countries';
+      case 'sync-regions': return 'Regions';
+      case 'sync-cities': return 'Cities';
+      case 'sync-all': return 'All';
       default: return '';
     }
   };
@@ -182,17 +182,17 @@ export const SyncGeodataButton = () => {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Подтверждение синхронизации</AlertDialogTitle>
+          <AlertDialogTitle>Confirm sync</AlertDialogTitle>
           <AlertDialogDescription>
-            Вы уверены, что хотите выполнить: {getActionLabel(action)}?
+            Are you sure you want to sync: {getActionLabel(action)}?
             {action === 'sync-all' && (
-              <span className="block mt-2 font-semibold">Это может занять несколько минут.</span>
+              <span className="block mt-2 font-semibold">This may take several minutes.</span>
             )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Отмена</AlertDialogCancel>
-          <AlertDialogAction onClick={() => syncGeodata(action)}>Продолжить</AlertDialogAction>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={() => syncGeodata(action)}>Continue</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -207,15 +207,15 @@ export const SyncGeodataButton = () => {
     <div className="flex flex-col gap-6">
       {/* --- Manual sync card --- */}
       <div className="flex flex-col gap-4 p-6 border rounded-lg bg-card">
-        <h2 className="text-2xl font-bold">Синхронизация</h2>
+        <h2 className="text-2xl font-bold">Sync</h2>
         <p className="text-sm text-muted-foreground">
-          Заполните справочники континентов, стран, регионов и городов из API Oxilor
+          Populate continent, country, region, and city catalogues from Oxilor API
         </p>
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="language">Язык</Label>
+              <Label htmlFor="language">Language</Label>
               <Select value={language} onValueChange={setLanguage} disabled={isLoading}>
                 <SelectTrigger id="language">
                   <SelectValue />
@@ -229,7 +229,7 @@ export const SyncGeodataButton = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="countryCode">Код страны</Label>
+              <Label htmlFor="countryCode">Country code</Label>
               <Input
                 id="countryCode"
                 placeholder="RU, US, CN..."
@@ -242,7 +242,7 @@ export const SyncGeodataButton = () => {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Код страны для регионов и городов. Пустое поле = все страны (долго!)
+            Country code for regions and cities. Empty means all countries (slow).
           </p>
 
           <div className="grid grid-cols-2 gap-3">
@@ -260,10 +260,10 @@ export const SyncGeodataButton = () => {
 
       {/* --- Bulk city loader --- */}
       <div className="flex flex-col gap-4 p-6 border rounded-lg bg-card">
-        <h2 className="text-2xl font-bold">Дозагрузка городов</h2>
-        <p className="text-sm text-muted-foreground">Загружает города выбранного региона на английском, русском и испанском. Страны, где города уже есть, пропускаются. Расходует запросы Oxilor; запускать после проверки лимита.</p>
+        <h2 className="text-2xl font-bold">Load cities</h2>
+        <p className="text-sm text-muted-foreground">Loads cities for the selected region in English, Russian, and Spanish. Skips countries with existing cities. Uses Oxilor requests; check your quota first.</p>
         <div className="space-y-2 max-w-xs">
-          <Label htmlFor="bulkRegion">Регион</Label>
+          <Label htmlFor="bulkRegion">Region</Label>
           <Select value={bulkRegion} onValueChange={setBulkRegion} disabled={!!bulkRunning}>
             <SelectTrigger id="bulkRegion">
               <SelectValue />
@@ -279,12 +279,12 @@ export const SyncGeodataButton = () => {
           <AlertDialogTrigger asChild>
             <Button disabled={!!bulkRunning} className="self-start gap-2">
               {bulkRunning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Globe2 size={16} />}
-              {bulkRunning ? 'Идёт загрузка...' : 'Загрузить регион'}
+              {bulkRunning ? 'Syncing...' : 'Load region'}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
-            <AlertDialogHeader><AlertDialogTitle>Загрузить города региона?</AlertDialogTitle><AlertDialogDescription>Регион: {REGION_PRESETS[bulkRegion]?.label}. Каждая страна будет запрошена постранично на трёх языках. Это может занять много времени и израсходовать лимит Oxilor.</AlertDialogDescription></AlertDialogHeader>
-            <AlertDialogFooter><AlertDialogCancel>Отмена</AlertDialogCancel><AlertDialogAction onClick={startBulkSync}>Запустить</AlertDialogAction></AlertDialogFooter>
+            <AlertDialogHeader><AlertDialogTitle>Load cities in this region?</AlertDialogTitle><AlertDialogDescription>Region: {REGION_PRESETS[bulkRegion]?.label}. Each country will be fetched page by page in three languages. This may take a long time and use your Oxilor quota.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={startBulkSync}>Start</AlertDialogAction></AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
 
@@ -294,7 +294,7 @@ export const SyncGeodataButton = () => {
           <div className="space-y-3">
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium">
-                {bulkStatus.completed} / {bulkStatus.total} стран
+                {bulkStatus.completed} / {bulkStatus.total} countries
               </span>
               <span className="text-muted-foreground">{bulkProgress}%</span>
             </div>
@@ -303,7 +303,7 @@ export const SyncGeodataButton = () => {
               {bulkStatus.countries.map((c) => (
                 <div
                   key={c.code}
-                  title={c.error || (c.cityCount != null ? `${c.cityCount} городов` : c.status)}
+                  title={c.error || (c.cityCount != null ? `${c.cityCount} cities` : c.status)}
                   className={`text-center text-xs font-mono px-1.5 py-1 rounded border ${
                     c.status === 'done'
                       ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'

@@ -8,15 +8,15 @@ import { RefreshCw } from "lucide-react";
 
 type Row = { event_type: string; platform: string | null; page_path: string | null; created_at: string };
 const RANGES: { label: string; days: number | null }[] = [
-  { label: "7д", days: 7 },
-  { label: "30д", days: 30 },
-  { label: "90д", days: 90 },
-  { label: "Всё", days: null },
+  { label: "7d", days: 7 },
+  { label: "30d", days: 30 },
+  { label: "90d", days: 90 },
+  { label: "All", days: null },
 ];
 const PLATFORMS = [
-  { id: "all", label: "Все" },
+  { id: "all", label: "All" },
   { id: "ios", label: "iPhone/iPad" },
-  { id: "desktop", label: "Компьютер" },
+  { id: "desktop", label: "Desktop" },
 ];
 
 const normPath = (p: string | null) =>
@@ -76,9 +76,9 @@ export const AppPromoStatsCard = () => {
         <div className="flex items-start justify-between gap-2">
           <div>
             <CardTitle>iOS app banner</CardTitle>
-            <CardDescription>Показы, клики и закрытия плашки «Скачать iOS app» по страницам</CardDescription>
+            <CardDescription>Impressions, clicks, and dismissals of the iOS app banner by page</CardDescription>
           </div>
-          <Button size="sm" variant="ghost" onClick={load} disabled={loading} aria-label="Обновить">
+          <Button size="sm" variant="ghost" onClick={load} disabled={loading} aria-label="Refresh">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </Button>
         </div>
@@ -101,7 +101,7 @@ export const AppPromoStatsCard = () => {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {([["Показы", totals.impression], ["Клики", totals.click], ["CTR", `${ctr}%`], ["Закрыли", totals.dismiss]] as const).map(([l, v]) => (
+          {([["Impressions", totals.impression], ["Clicks", totals.click], ["CTR", `${ctr}%`], ["Dismissals", totals.dismiss]] as const).map(([l, v]) => (
             <div key={l} className="rounded-lg border border-border bg-muted/40 p-3">
               <p className="text-xs text-muted-foreground">{l}</p>
               <p className="text-2xl font-semibold tabular-nums">{v}</p>
@@ -111,16 +111,16 @@ export const AppPromoStatsCard = () => {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium">По страницам</p>
-            <Input value={pageFilter} onChange={(e) => setPageFilter(e.target.value)} placeholder="Фильтр по странице…" className="h-8 max-w-[220px]" />
+            <p className="text-sm font-medium">By page</p>
+            <Input value={pageFilter} onChange={(e) => setPageFilter(e.target.value)} placeholder="Filter by page…" className="h-8 max-w-[220px]" />
           </div>
           <div className="rounded-lg border border-border">
             <div className="grid grid-cols-[1fr_64px_64px_64px_64px] gap-2 border-b border-border bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
-              <span>Страница</span><span className="text-right">Показы</span><span className="text-right">Клики</span><span className="text-right">CTR</span><span className="text-right">Закрыли</span>
+              <span>Page</span><span className="text-right">Impressions</span><span className="text-right">Clicks</span><span className="text-right">CTR</span><span className="text-right">Dismissals</span>
             </div>
             <ScrollArea className="h-[260px]">
               {pages.length === 0 ? (
-                <p className="px-3 py-4 text-sm text-muted-foreground">Нет данных за период</p>
+                <p className="px-3 py-4 text-sm text-muted-foreground">No data for this period</p>
               ) : pages.map(([path, s]) => (
                 <div key={path} className="grid grid-cols-[1fr_64px_64px_64px_64px] gap-2 border-b border-border/60 px-3 py-1.5 text-sm last:border-0">
                   <span className="truncate font-mono text-xs leading-5" title={path}>{path}</span>
@@ -132,7 +132,7 @@ export const AppPromoStatsCard = () => {
               ))}
             </ScrollArea>
           </div>
-          <p className="text-xs text-muted-foreground">Показ засчитывается один раз за визит — на той странице, где плашка появилась впервые.</p>
+          <p className="text-xs text-muted-foreground">One impression is counted per visit on the page where the banner first appears.</p>
         </div>
       </CardContent>
     </Card>

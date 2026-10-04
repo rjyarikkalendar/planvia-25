@@ -31,15 +31,15 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces, canEdit = true 
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-2xl font-bold text-black">{String(day.dayNumber).padStart(2, '0')}</span>
-          <span className="text-[#8B8B8B]">{t('day')}</span>
+          <span className="text-2xl font-bold text-foreground">{String(day.dayNumber).padStart(2, '0')}</span>
+          <span className="text-muted-foreground">{t('day')}</span>
         </div>
         <div className="flex gap-2">
           {canEdit && (
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              className="p-2 rounded-full hover:bg-primary/10 text-[#8B8B8B] hover:text-primary transition-colors"
+              className="p-2 rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
               onClick={() => onAddPlaces?.(day.dayNumber)}
               title={t('addPlacesToDay').replace('{day}', String(day.dayNumber))}
             >
@@ -50,7 +50,7 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces, canEdit = true 
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              className="p-2 rounded-full hover:bg-red-50 text-[#8B8B8B] hover:text-red-500 transition-colors"
+              className="p-2 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
               onClick={() => onDeleteDay(day.dayNumber)}
               title={t('deleteDay')}
             >
@@ -60,9 +60,9 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces, canEdit = true 
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            className="p-2 rounded-full hover:bg-black/5"
+            className="p-2 rounded-full hover:bg-muted"
           >
-            <Settings2 className="h-5 w-5 text-[#8B8B8B]" />
+            <Settings2 className="h-5 w-5 text-muted-foreground" />
           </motion.button>
         </div>
 
@@ -79,7 +79,7 @@ const TripDay = ({ day, onDeletePlace, onDeleteDay, onAddPlaces, canEdit = true 
           >
             {day.events.length === 0 && !snapshot.isDraggingOver && (
               <p className="text-sm text-muted-foreground py-4">
-                {t('Перетащите место сюда')}
+                {t('dropPlaceHere', { defaultValue: 'Drag a place here' })}
               </p>
             )}
             {day.events.map((event, index) => (

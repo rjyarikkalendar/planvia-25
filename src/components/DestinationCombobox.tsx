@@ -17,7 +17,14 @@ interface Props { selectedDestinations: string[]; onDestinationChange: (destinat
 
 export const DestinationCombobox = ({ onDestinationChange }: Props) => {
   const { language } = useLanguage();
-  const label = (ru: string, es: string, en: string) => language === "ru" ? ru : language === "es" ? es : en;
+  const deLabels: Record<string, string> = {
+    "Find a destination": "Reiseziel finden", "City or country — e.g. Barcelona": "Stadt oder Land – z. B. Barcelona",
+    "Could not load results. Try again.": "Ergebnisse konnten nicht geladen werden. Bitte erneut versuchen.",
+    "Popular destinations": "Beliebte Reiseziele", Country: "Land", "No results": "Keine Ergebnisse",
+    "No popular destinations": "Keine beliebten Reiseziele", "Hide map": "Karte ausblenden",
+    "Choose on map": "Auf der Karte auswählen", Remove: "Entfernen",
+  };
+  const label = (ru: string, es: string, en: string) => language === "ru" ? ru : language === "es" ? es : language === "de" ? (deLabels[en] ?? (en.startsWith('Remove ') ? `Entfernen: ${en.slice(7)}` : en)) : en;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -42,7 +49,7 @@ export const DestinationCombobox = ({ onDestinationChange }: Props) => {
     const sequence = ++request.current;
     setLoading(true); setFailed(false); setActive(-1);
     const timer = window.setTimeout(async () => {
-      const { data, error } = await supabase.functions.invoke("search-destinations", { body: { q: query.trim(), lang: language, limit: 12 } });
+      const { data, error } = await supabase.functions.invoke("search-destinations", { body: { q: query.trim(), lang: language === 'de' ? 'en' : language, limit: 12 } });
       if (request.current !== sequence) return;
       setLoading(false); setFailed(!!error);
       setCities(error ? [] : (data?.cities || []) as CityHit[]);

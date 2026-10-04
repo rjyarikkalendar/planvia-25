@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import Logo from "@/components/Logo";
 import { cn } from "@/lib/utils";
 import LanguageSelector from "@/components/LanguageSelector";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useLanguage } from "@/i18n"; 
 import { supabase } from "@/integrations/supabase/client";
 
@@ -102,6 +103,7 @@ const Header = ({
         {/* Right: actions */}
         <div className="flex items-center gap-1 justify-end">
           <LanguageSelector />
+          <ThemeToggle />
           {rightContent}
           {!user ? (
             <Button

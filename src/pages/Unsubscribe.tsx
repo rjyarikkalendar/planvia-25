@@ -46,7 +46,14 @@ const Unsubscribe = () => {
     finally { setSubmitting(false); }
   };
 
-  const t = (en: string, ru: string, es: string) => isRu ? ru : isEs ? es : en;
+  const deCopy: Record<string, string> = {
+    Unsubscribe: 'Abmelden', 'Loading...': 'Wird geladen …', 'Invalid or expired link.': 'Ungültiger oder abgelaufener Link.',
+    "You're already unsubscribed.": 'Du bist bereits abgemeldet.', 'You have been unsubscribed.': 'Du wurdest erfolgreich abgemeldet.',
+    'Something went wrong. Please try again.': 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
+    'Click the button below to confirm your unsubscribe.': 'Klicke unten, um deine Abmeldung zu bestätigen.',
+    'Confirm unsubscribe': 'Abmeldung bestätigen',
+  };
+  const t = (en: string, ru: string, es: string) => isRu ? ru : isEs ? es : language === 'de' ? deCopy[en] || en : en;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">

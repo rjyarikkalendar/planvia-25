@@ -3,6 +3,7 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n";
+import { useTheme } from 'next-themes';
 
 export interface MapCity {
   id: number;
@@ -18,6 +19,7 @@ const token = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
 
 export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: MapCity) => void; selectedIds: number[] }) {
   const { language } = useLanguage();
+  const { resolvedTheme } = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<mapboxgl.Marker[]>([]);
@@ -42,8 +44,8 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
         const country = names.get(c.country_code);
         const localized = c.multilingual as Record<string, string> | null;
         const countryLocalized = country?.multilingual as Record<string, string> | null;
-        return { id: c.id, name: c.name, localized_name: localized?.[language] || c.name,
-          country_code: c.country_code, country_name: countryLocalized?.[language] || country?.name || c.country_code,
+        return { id: c.id, name: c.name, localized_name: localized?.[language] || localized?.en || c.name,
+          country_code: c.country_code, country_name: countryLocalized?.[language] || countryLocalized?.en || country?.name || c.country_code,
           latitude: c.latitude as number, longitude: c.longitude as number };
       }));
     })();
@@ -53,12 +55,16 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
   useEffect(() => {
     if (!container.current || !token) return;
     mapboxgl.accessToken = token;
-    const map = new mapboxgl.Map({ container: container.current, style: "mapbox://styles/mapbox/streets-v12", center: [14, 25], zoom: 1.6 });
+    const map = new mapboxgl.Map({ container: container.current, style: resolvedTheme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12', center: [14, 25], zoom: 1.6 });
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
     map.on("zoomend", () => setMapZoom(map.getZoom()));
     mapRef.current = map;
     return () => { markers.current.forEach(m => m.remove()); markers.current = []; map.remove(); mapRef.current = null; };
   }, []);
+
+  useEffect(() => {
+    mapRef.current?.setStyle(resolvedTheme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12');
+  }, [resolvedTheme]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -78,6 +84,6 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
     return () => { markers.current.forEach(m => m.remove()); markers.current = []; };
   }, [cities, mapZoom, selectedIds, onPick]);
 
-  if (!token || error) return <div className="flex h-80 items-center justify-center bg-muted text-muted-foreground text-sm">{language === "ru" ? "Карта сейчас недоступна — используйте поиск" : language === "es" ? "El mapa no está disponible — usa la búsqueda" : "Map unavailable — use search instead"}</div>;
-  return <div ref={container} role="region" aria-label={language === "ru" ? "Карта направлений" : language === "es" ? "Mapa de destinos" : "Destination map"} className="h-80 sm:h-[420px] w-full" />;
+  if (!token || error) return <div className="flex h-80 items-center justify-center bg-muted text-muted-foreground text-sm">{language === "ru" ? "Карта сейчас недоступна — используйте поиск" : language === "es" ? "El mapa no está disponible — usa la búsqueda" : language === 'de' ? 'Karte nicht verfügbar – bitte die Suche verwenden' : "Map unavailable — use search instead"}</div>;
+  return <div ref={container} role="region" aria-label={language === "ru" ? "Карта направлений" : language === "es" ? "Mapa de destinos" : language === 'de' ? 'Karte der Reiseziele' : "Destination map"} className="h-80 sm:h-[420px] w-full" />;
 }

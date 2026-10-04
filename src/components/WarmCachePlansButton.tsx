@@ -101,15 +101,15 @@ export const WarmCachePlansButton = () => {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       if (data?.alreadyRunning) {
-        toast.info(`Прогрев уже идёт: ${data.completed}/${data.total}`);
+        toast.info(`Cache warming already running: ${data.completed}/${data.total}`);
       } else {
-        toast.success(`Запущен прогрев ${data.queued} городов. Опрос каждые ${POLL_MS / 1000}с.`);
+        toast.success(`Started warming ${data.queued} cities. Polling every ${POLL_MS / 1000}s.`);
       }
       // Bump status immediately so UI updates without waiting 30s.
       fetchStatus();
     } catch (e: any) {
       console.error(e);
-      toast.error(`Не удалось запустить: ${e.message}`);
+      toast.error(`Could not start: ${e.message}`);
     } finally {
       setStarting(false);
     }
@@ -122,10 +122,10 @@ export const WarmCachePlansButton = () => {
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      toast.success("Прогрев остановлен");
+      toast.success("Cache warming stopped");
       fetchStatus();
     } catch (e: any) {
-      toast.error(`Не удалось остановить: ${e.message}`);
+      toast.error(`Could not stop: ${e.message}`);
     }
   };
 
@@ -137,10 +137,10 @@ export const WarmCachePlansButton = () => {
         <div className="flex items-start gap-3">
           <Flame className="h-5 w-5 text-primary mt-0.5" />
           <div>
-            <h3 className="font-semibold">Прогрев кеша туристических городов</h3>
+            <h3 className="font-semibold">Tourist city cache warming</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Генерирует {7}-дневные планы для топ-городов. Прогресс хранится в БД,
-              опрос каждые {POLL_MS / 1000} сек — переживает обновление страницы и перезапуск воркера.
+              Generates {7}-day plans for top cities. Progress is stored in the database,
+              polling every {POLL_MS / 1000} sec — survives page refreshes and worker restarts.
             </p>
           </div>
         </div>
@@ -154,21 +154,21 @@ export const WarmCachePlansButton = () => {
                 ) : (
                   <Flame className="h-4 w-4" />
                 )}
-                Топ-1 турист × 50 стран
+                Top 1 tourist city × 50 countries
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Прогреть топ-1 туристический город?</AlertDialogTitle>
+                <AlertDialogTitle>Warm top tourist city?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Будет запущено ~50 планов (по 1 главному туристическому городу на каждую из
-                  50 стран). Время — до 50 минут.
+                  About 50 plans will be started (one top tourist city in each of
+                  50 countries). Up to 50 minutes.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Отмена</AlertDialogCancel>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={() => start("top-tourist-1")}>
-                  Запустить топ-1
+                  Start top 1
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -182,20 +182,20 @@ export const WarmCachePlansButton = () => {
                 ) : (
                   <Flame className="h-4 w-4" />
                 )}
-                {anyRunning ? "Идёт прогрев..." : "Топ-2 туристов × 50 стран"}
+                {anyRunning ? "Warming..." : "Top 2 tourist cities × 50 countries"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Прогреть топ-2 туристических городов?</AlertDialogTitle>
+                <AlertDialogTitle>Warm top 2 tourist cities?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Будет запущено ~100 планов. Полное время — до 100 минут.
+                  About 100 plans will be started. Up to 100 minutes.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Отмена</AlertDialogCancel>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={() => start("top-tourist")}>
-                  Запустить топ-2
+                  Start top 2
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -207,10 +207,10 @@ export const WarmCachePlansButton = () => {
             onClick={fetchStatus}
             disabled={loading}
             className="gap-1.5"
-            title="Обновить статус сейчас"
+            title="Refresh status now"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span className="text-xs">Обновить</span>
+            <span className="text-xs">Refresh</span>
           </Button>
         </div>
       </div>
@@ -220,7 +220,7 @@ export const WarmCachePlansButton = () => {
         <div className="space-y-3 pt-1">
           <h4 className="text-sm font-semibold flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-            Активные ({activeJobs.length})
+            Active ({activeJobs.length})
           </h4>
           {activeJobs.map((job) => {
             const total = job.total_plans;
@@ -270,10 +270,10 @@ export const WarmCachePlansButton = () => {
                 </div>
                 <div className="text-[10px] text-muted-foreground flex items-center gap-3 flex-wrap">
                   <span>id: <code>{job.id.slice(0, 8)}</code></span>
-                  <span>heartbeat: {fmtAgo(job.last_heartbeat)} назад</span>
+                  <span>heartbeat: {fmtAgo(job.last_heartbeat)} ago</span>
                   <span>ok: {job.completed_count} / fail: {job.failed_count}</span>
                   <Button size="sm" variant="destructive" className="h-7 ml-auto" onClick={() => stopJob(job.id)}>
-                    Остановить
+                    Stop
                   </Button>
                 </div>
               </div>
@@ -285,7 +285,7 @@ export const WarmCachePlansButton = () => {
       {/* Recent jobs */}
       {recentJobs.length > 0 && (
         <div className="space-y-1.5 pt-1">
-          <h4 className="text-sm font-semibold">Последние ({recentJobs.length})</h4>
+          <h4 className="text-sm font-semibold">Recent ({recentJobs.length})</h4>
           <div className="space-y-1">
             {recentJobs.map((job) => {
               const isFail = job.status === "failed";
@@ -308,10 +308,10 @@ export const WarmCachePlansButton = () => {
                   )}
                   <span className="font-medium">{job.mode}</span>
                   <span className="text-muted-foreground">
-                    {job.completed_count} ok / {job.failed_count} fail / {total} всего
+                    {job.completed_count} ok / {job.failed_count} fail / {total} total
                   </span>
                   <span className="ml-auto text-muted-foreground">
-                    {fmtAgo(job.finished_at || job.submitted_at)} назад
+                    {fmtAgo(job.finished_at || job.submitted_at)} ago
                   </span>
                 </div>
               );

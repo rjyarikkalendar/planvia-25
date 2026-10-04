@@ -9,6 +9,7 @@ const CookieBanner = () => {
   const { language } = useLanguage();
   const isRu = language === "ru";
   const isEs = language === "es";
+  const isDe = language === "de";
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -32,17 +33,17 @@ const CookieBanner = () => {
             ? "Мы используем cookies для работы сайта и аналитики. "
             : isEs
             ? "Usamos cookies para el funcionamiento y la analítica. "
-            : "We use cookies for site functionality and analytics. "}
+            : isDe ? "Wir verwenden Cookies für den Betrieb der Website und zur Analyse. " : "We use cookies for site functionality and analytics. "}
           <Link to="/legal/cookies" className="text-primary underline">
-            {isRu ? "Подробнее" : isEs ? "Más info" : "Learn more"}
+            {isRu ? "Подробнее" : isEs ? "Más info" : isDe ? "Mehr erfahren" : "Learn more"}
           </Link>
         </p>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => accept("necessary")}>
-            {isRu ? "Только необходимые" : isEs ? "Solo necesarias" : "Necessary only"}
+            {isRu ? "Только необходимые" : isEs ? "Solo necesarias" : isDe ? "Nur notwendige" : "Necessary only"}
           </Button>
           <Button size="sm" onClick={() => accept("all")}>
-            {isRu ? "Принять все" : isEs ? "Aceptar todo" : "Accept all"}
+            {isRu ? "Принять все" : isEs ? "Aceptar todo" : isDe ? "Alle akzeptieren" : "Accept all"}
           </Button>
         </div>
       </div>

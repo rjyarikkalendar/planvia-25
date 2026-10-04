@@ -102,7 +102,7 @@ const AiPlanner = () => {
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    video.playbackRate = 2 / 3;
+    video.playbackRate = 0.75;
     video.play().catch(() => { /* Autoplay may be restricted by the browser. */ });
   }, [videoIndex]);
 

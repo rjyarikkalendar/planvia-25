@@ -300,7 +300,7 @@ const AiPlanner = () => {
 
       <main className="container mx-auto relative z-20 max-w-5xl px-4 pb-14 -mt-20 sm:-mt-24">
         {/* Progress bar */}
-        <div className="planner-glass rounded-md border border-border/70 px-3 py-4 sm:px-10 sm:py-6 mb-8 backdrop-blur-xl">
+        <div ref={glassRef} className="planner-glass rounded-md border border-border/70 px-3 py-4 sm:px-10 sm:py-6 mb-8 backdrop-blur-xl">
           <div className="flex items-center justify-between gap-1 sm:gap-4 mb-3">
             {STEPS.map((step, i) => {
               const Icon = step.icon;

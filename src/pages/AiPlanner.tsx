@@ -85,6 +85,7 @@ const AiPlanner = () => {
   const [videoIndex, setVideoIndex] = useState(0);
   const [videoFailed, setVideoFailed] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const glassRef = useRef<HTMLDivElement>(null);
   const [limitModal, setLimitModal] = useState<{ open: boolean; tier: string; reason?: string }>({ open: false, tier: "anon" });
 
   const isRu = language === "ru";
@@ -97,6 +98,20 @@ const AiPlanner = () => {
     fontLink.href = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap";
     document.head.appendChild(fontLink);
     return () => fontLink.remove();
+  }, []);
+
+  // Bring the active question into view on entry, without yanking a
+  // user who has already scrolled (e.g. back-navigation restore).
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (window.scrollY > 40) return;
+      const el = glassRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 88;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: Math.max(0, top), behavior: reduced ? "auto" : "smooth" });
+    }, 450);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -285,7 +300,7 @@ const AiPlanner = () => {
 
       <main className="container mx-auto relative z-20 max-w-5xl px-4 pb-14 -mt-20 sm:-mt-24">
         {/* Progress bar */}
-        <div className="planner-glass rounded-md border border-border/70 px-3 py-4 sm:px-10 sm:py-6 mb-8 backdrop-blur-xl">
+        <div ref={glassRef} className="planner-glass rounded-md border border-border/70 px-3 py-4 sm:px-10 sm:py-6 mb-8 backdrop-blur-xl">
           <div className="flex items-center justify-between gap-1 sm:gap-4 mb-3">
             {STEPS.map((step, i) => {
               const Icon = step.icon;

@@ -5,6 +5,12 @@ import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Sparkles, ArrowRight, Plane, Train, Hotel, ChevronRight, CarFront, Smartphone, ExternalLink } from "lucide-react";
 import { hotelPartnerUrl } from "@/config/tripServices";
+import plannerClip from "@/assets/service-planner.webm.asset.json";
+import flightClip from "@/assets/service-flight.webm.asset.json";
+import trainClip from "@/assets/service-train.webm.asset.json";
+import hotelClip from "@/assets/service-hotel.webm.asset.json";
+import carClip from "@/assets/service-car.webm.asset.json";
+import esimClip from "@/assets/service-esim.webm.asset.json";
 import { Button } from "@/components/ui/button";
 import MainNav from "@/components/MainNav";
 import { useLanguage } from "@/i18n";
@@ -32,12 +38,12 @@ const DESTINATION_IMAGES: Record<string, string> = {
 };
 
 const features = [
-  { icon: Sparkles, titleKey: "aiPlanner", descKey: "aiPlannerDesc", to: "/ai-planner", tone: "bg-accent text-accent-foreground" },
-  { icon: Plane, titleKey: "services.flights", descKey: "services.flightsDesc", to: "/services/flights", tone: "bg-info/10 text-info" },
-  { icon: Train, titleKey: "services.trains", descKey: "services.trainsDesc", to: "/services/trains", tone: "bg-success/10 text-success" },
-  { icon: Hotel, titleKey: "services.hotels", descKey: "services.hotelsDesc", to: hotelPartnerUrl, tone: "bg-primary/10 text-primary", external: true },
-  { icon: CarFront, titleKey: "services.cars", descKey: "services.carsDesc", to: "/services/cars", tone: "bg-warning/10 text-warning" },
-  { icon: Smartphone, titleKey: "services.esim", descKey: "services.esimDesc", to: "/services/esim", tone: "bg-info/10 text-info" },
+  { icon: Sparkles, titleKey: "aiPlanner", descKey: "aiPlannerDesc", to: "/ai-planner", tone: "bg-accent text-accent-foreground", clip: plannerClip.url, color: "planner" },
+  { icon: Plane, titleKey: "services.flights", descKey: "services.flightsDesc", to: "/services/flights", tone: "bg-info/10 text-info", clip: flightClip.url, color: "info" },
+  { icon: Train, titleKey: "services.trains", descKey: "services.trainsDesc", to: "/services/trains", tone: "bg-success/10 text-success", clip: trainClip.url, color: "success" },
+  { icon: Hotel, titleKey: "services.hotels", descKey: "services.hotelsDesc", to: hotelPartnerUrl, tone: "bg-primary/10 text-primary", external: true, clip: hotelClip.url, color: "primary" },
+  { icon: CarFront, titleKey: "services.cars", descKey: "services.carsDesc", to: "/services/cars", tone: "bg-warning/10 text-warning", clip: carClip.url, color: "warning" },
+  { icon: Smartphone, titleKey: "services.esim", descKey: "services.esimDesc", to: "/services/esim", tone: "bg-info/10 text-info", clip: esimClip.url, color: "info" },
 ];
 
 const Home = () => {
@@ -48,7 +54,17 @@ const Home = () => {
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [activeTile, setActiveTile] = useState<string | null>(null);
+  const [reduceMotion, setReduceMotion] = useState(false);
   const ITEMS_PER_PAGE = 8;
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduceMotion(preference.matches);
+    update();
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     const fetchPopularDestinations = async () => {
@@ -165,10 +181,18 @@ const Home = () => {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4" aria-label={t('home.featuresTitle')}>
-            {features.map(({ icon: Icon, titleKey, descKey, to, tone, external }, i) => {
-              const content = <><div className="w-12 h-12 rounded-md bg-card/80 flex items-center justify-center shrink-0"><Icon className="h-6 w-6" /></div><div className="mt-auto w-full"><h3 className="font-semibold text-base text-foreground leading-tight break-words">{t(titleKey)}</h3><p className="mt-1 text-xs opacity-80 leading-snug break-words">{t(descKey)}</p></div><span className="absolute bottom-3 right-3 grid place-items-center h-6 w-6 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={13} /> : <ChevronRight size={14} />}</span></>;
-              const className = `relative flex flex-col aspect-square rounded-xl p-4 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
-              const inner = external ? <a href={to} target="_blank" rel="noopener noreferrer" className={className}>{content}</a> : <Link to={to} className={className}>{content}</Link>;
+            {features.map(({ icon: Icon, titleKey, descKey, to, tone, external, clip, color }, i) => {
+              const playing = activeTile === to && !reduceMotion;
+              const content = <>
+                {playing && <video key={clip} src={`https://yourplanvia.com${clip}`} autoPlay muted loop playsInline preload="none" aria-hidden="true" className="service-tile-video absolute inset-0 h-full w-full object-cover pointer-events-none" />}
+                <span className="service-tile-tint absolute inset-0 pointer-events-none" aria-hidden="true" />
+                <div className="relative z-10 w-12 h-12 rounded-md bg-card/80 flex items-center justify-center shrink-0"><Icon className="h-6 w-6" /></div>
+                <div className="relative z-10 mt-auto w-full pr-5"><h3 className="service-tile-title font-semibold text-base text-foreground leading-tight break-words">{t(titleKey)}</h3><p className="service-tile-description mt-1 text-xs opacity-80 leading-snug break-words">{t(descKey)}</p></div>
+                <span className="absolute z-10 bottom-3 right-3 grid place-items-center h-6 w-6 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={13} /> : <ChevronRight size={14} />}</span>
+              </>;
+              const className = `service-tile service-tile-${color} relative flex flex-col aspect-square overflow-hidden rounded-lg p-4 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
+              const interactions = { onMouseEnter: () => setActiveTile(to), onMouseLeave: () => setActiveTile(current => current === to ? null : current), onFocus: () => setActiveTile(to), onBlur: () => setActiveTile(current => current === to ? null : current) };
+              const inner = external ? <a href={to} target="_blank" rel="noopener noreferrer" className={className} {...interactions}>{content}</a> : <Link to={to} className={className} {...interactions}>{content}</Link>;
               return (
                 <motion.div
                   key={to}

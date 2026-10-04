@@ -9,3 +9,4 @@
 - [ ] Connect eSIM offer widget — blocked on partner script or URL for country-specific offers.
 - [ ] Send release note to Telegram — blocked on explicit user click (send-release flow).
 - [x] Redesign planner destination step with map, better suggestions and multi-place selection; alternate two slowed videos in a larger overlapping header.
+- [x] Animate the six home service tiles with generated motion on hover/focus and a matching color reveal.

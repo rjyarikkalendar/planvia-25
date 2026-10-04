@@ -4,3 +4,4 @@
 - Restrict job-table reads with additive restrictive RLS policies and validate admin calls in edge functions; draft database policy changes only apply when accepted.
 - Keep dated release notes in `docs/releases/` with the prior-release link; the admin sender reads the latest note and sends it only on an explicit click.
 - Keep destination text search and map selection in one planner picker backed by geo_cities; one selection model prevents map and search from diverging.
+- Keep home service motion as lazy, interaction-only WebM assets with reduced-motion fallback; six tile clips should not autoplay or load on initial page view.

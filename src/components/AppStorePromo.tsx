@@ -65,6 +65,8 @@ const AppStorePromo = () => {
     ? { title: "PlanVia для iPhone", sub: "Планы всегда под рукой", cta: "Скачать", close: "Закрыть" }
     : language === "es"
     ? { title: "PlanVia para iPhone", sub: "Tus planes siempre contigo", cta: "Descargar", close: "Cerrar" }
+    : language === "de"
+    ? { title: "PlanVia für iPhone", sub: "Deine Reisen immer dabei", cta: "App laden", close: "Schließen" }
     : { title: "PlanVia for iPhone", sub: "Your trips in your pocket", cta: "Get app", close: "Close" };
 
   const dismiss = () => {

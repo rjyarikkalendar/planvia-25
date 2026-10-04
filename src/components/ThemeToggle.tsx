@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ export default function ThemeToggle() {
   const busy = useRef(false);
   const dark = resolvedTheme === 'dark';
 
-  const toggle = async (event: React.MouseEvent<HTMLButtonElement>) => {
+  const toggle = async (event: MouseEvent<HTMLButtonElement>) => {
     if (busy.current) return;
     const next = dark ? 'light' : 'dark';
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

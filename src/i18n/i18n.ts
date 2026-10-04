@@ -1,6 +1,7 @@
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
+import { de } from './de';
 
 // Translations for different languages
 const translations = {
@@ -648,6 +649,7 @@ const i18n = i18next
       en: { translation: translations.en },
       es: { translation: translations.es },
       ru: { translation: translations.ru },
+      de: { translation: de },
     },
     fallbackLng: 'en',
     detection: {

@@ -11,9 +11,9 @@ const AdminSync = () => {
       <LiveCitySyncStatus />
       <Card>
         <CardHeader>
-          <CardTitle>Синхронизация геоданных</CardTitle>
+          <CardTitle>Geodata sync</CardTitle>
           <CardDescription>
-            Административная панель для синхронизации данных из Oxilor API
+            Admin controls for syncing data from Oxilor API
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { supabase } from "@/integrations/supabase/client";
+import { useTheme } from 'next-themes';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string;
 mapboxgl.accessToken = MAPBOX_TOKEN;
@@ -95,6 +96,7 @@ async function fetchWalkingSegments(dayLocs: Location[]): Promise<RouteSegment[]
 }
 
 const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: RouteMapProps) => {
+  const { resolvedTheme } = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
@@ -115,7 +117,7 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     if (!containerRef.current || mapRef.current) return;
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: "mapbox://styles/mapbox/streets-v12",
+      style: resolvedTheme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12',
       center: [0, 20],
       zoom: 2,
       attributionControl: true,
@@ -129,6 +131,10 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
       setMapReady(false);
     };
   }, []);
+
+  useEffect(() => {
+    mapRef.current?.setStyle(resolvedTheme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12');
+  }, [resolvedTheme]);
 
   // Fit bounds to current day's locations.
   const fitToLocations = useCallback(() => {

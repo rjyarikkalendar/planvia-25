@@ -106,8 +106,8 @@ const Verify = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#D3E4FD1A] flex flex-col items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
+      <div className="max-w-md w-full bg-card rounded-lg shadow-lg p-8">
         <div className="flex flex-col items-center">
           <div className="mb-6">
             <Logo />
@@ -115,7 +115,7 @@ const Verify = () => {
           
           <div className="flex justify-center my-6">
             {status === VerificationStatus.LOADING ? (
-              <div className="w-16 h-16 border-4 border-t-[#FF7F51] border-r-transparent border-b-[#FF7F51] border-l-transparent rounded-full animate-spin" />
+              <div className="w-16 h-16 border-4 border-t-primary border-r-transparent border-b-primary border-l-transparent rounded-full animate-spin" />
             ) : (
               content.icon
             )}
@@ -125,7 +125,7 @@ const Verify = () => {
             {content.title}
           </h1>
           
-          <p className="text-gray-600 text-center mb-6">
+          <p className="text-muted-foreground text-center mb-6">
             {content.message}
           </p>
           

@@ -547,17 +547,8 @@ serve(async (req)=>{
       }
       // if days provided → replace the whole mapping
       if (Array.isArray(body.days)) {
-        const { error: delErr } = await supabase.from("trip_plan_places").delete().eq("trip_plan_id", planId);
-        if (delErr) {
-          return withCors(JSON.stringify({
-            error: delErr.message
-          }), {
-            status: 500,
-            headers: {
-              "Content-Type": "application/json"
-            }
-          });
-        }
+        // Build new rows first; never wipe the plan before we know the
+        // replacement is valid (stale place ids → FK error → lost days).
         const rows = [];
         for(let i = 0; i < body.days.length; i++){
           const dayObj = body.days[i];
@@ -568,25 +559,49 @@ serve(async (req)=>{
             const pid = typeof p === "string" ? p : p?.place_id || p?.id;
             if (!isUUID(pid)) continue;
             const ord = typeof p === "object" && Number.isFinite(p?.order) ? Number(p.order) : order;
-            rows.push({
-              trip_plan_id: planId,
-              place_id: pid,
-              day_number: dayNum,
-              order_number: ord
-            });
+            rows.push({ trip_plan_id: planId, place_id: pid, day_number: dayNum, order_number: ord });
             order++;
           }
         }
-        if (rows.length) {
-          const { error: insErr } = await supabase.from("trip_plan_places").insert(rows);
+        const { data: oldRows } = await supabase
+          .from("trip_plan_places")
+          .select("place_id, day_number, order_number")
+          .eq("trip_plan_id", planId);
+        if (rows.length === 0 && (oldRows?.length ?? 0) > 0) {
+          return withCors(JSON.stringify({ error: "Refusing to replace plan with empty days" }), {
+            status: 400, headers: { "Content-Type": "application/json" }
+          });
+        }
+        // Drop references to places that no longer exist (e.g. replaced during generation)
+        const ids = [...new Set(rows.map((r) => r.place_id))];
+        let validRows = rows;
+        if (ids.length) {
+          const { data: existing } = await supabase.from("places").select("id").in("id", ids);
+          const ok = new Set((existing ?? []).map((x) => x.id));
+          validRows = rows.filter((r) => ok.has(r.place_id));
+          if (validRows.length === 0 && (oldRows?.length ?? 0) > 0) {
+            return withCors(JSON.stringify({ error: "Plan changed meanwhile, please reload" }), {
+              status: 409, headers: { "Content-Type": "application/json" }
+            });
+          }
+        }
+        const { error: delErr } = await supabase.from("trip_plan_places").delete().eq("trip_plan_id", planId);
+        if (delErr) {
+          return withCors(JSON.stringify({ error: delErr.message }), {
+            status: 500, headers: { "Content-Type": "application/json" }
+          });
+        }
+        if (validRows.length) {
+          const { error: insErr } = await supabase.from("trip_plan_places").insert(validRows);
           if (insErr) {
-            return withCors(JSON.stringify({
-              error: insErr.message
-            }), {
-              status: 500,
-              headers: {
-                "Content-Type": "application/json"
-              }
+            // Restore previous mapping so the user never loses their days
+            if (oldRows?.length) {
+              await supabase.from("trip_plan_places").insert(
+                oldRows.map((r) => ({ ...r, trip_plan_id: planId }))
+              );
+            }
+            return withCors(JSON.stringify({ error: insErr.message }), {
+              status: 500, headers: { "Content-Type": "application/json" }
             });
           }
         }

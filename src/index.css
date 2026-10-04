@@ -156,20 +156,18 @@
 .hero-cta-glow {
   background-image: linear-gradient(180deg, color-mix(in oklab, hsl(var(--hero-cta)), white 14%) 0%, hsl(var(--hero-cta)) 55%, color-mix(in oklab, hsl(var(--hero-cta)), black 12%) 100%);
   box-shadow:
-    inset 0 1px 0 hsl(var(--hero-cta-ring) / 0.35),
+    0 0 0 1px hsl(var(--hero-cta-ring) / 0.85),
+    inset 0 1px 0 hsl(var(--hero-cta-ring) / 0.28),
     inset 0 -3px 6px hsl(0 0% 0% / 0.22),
-    0 10px 22px -6px hsl(var(--hero-cta) / 0.55),
-    0 0 18px 2px hsl(var(--hero-cta-ring) / 0.3),
-    0 0 40px 10px hsl(var(--hero-cta-ring) / 0.12);
+    0 10px 22px -6px hsl(var(--hero-cta) / 0.55);
 }
 .hero-cta-glow:hover {
   transform: translateY(-1px);
   box-shadow:
-    inset 0 1px 0 hsl(var(--hero-cta-ring) / 0.4),
+    0 0 0 1px hsl(var(--hero-cta-ring) / 0.85),
+    inset 0 1px 0 hsl(var(--hero-cta-ring) / 0.32),
     inset 0 -3px 6px hsl(0 0% 0% / 0.22),
-    0 13px 26px -6px hsl(var(--hero-cta) / 0.6),
-    0 0 18px 2px hsl(var(--hero-cta-ring) / 0.3),
-    0 0 40px 10px hsl(var(--hero-cta-ring) / 0.12);
+    0 13px 26px -6px hsl(var(--hero-cta) / 0.6);
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-cta-glow:hover { transform: none; }

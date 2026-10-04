@@ -258,6 +258,7 @@ const AiPlanner = () => {
           className={`absolute inset-0 w-full h-full object-cover ${videoFailed ? "hidden" : ""}`}
         />
         <div className="planner-video-shade absolute inset-0" />
+        <div className="planner-heading-wash absolute inset-y-0 left-0 w-full sm:w-4/5 lg:w-3/5" />
         <div className="container mx-auto relative z-10 px-5 pt-12 sm:pt-16 lg:pt-20">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
@@ -265,7 +266,7 @@ const AiPlanner = () => {
             transition={{ duration: 0.5 }}
             className="max-w-2xl"
           >
-            <div className="inline-flex items-center gap-2 bg-primary/20 text-primary text-xs font-medium px-3 py-1 rounded-full mb-3 border border-primary/30 backdrop-blur-sm">
+            <div className="inline-flex items-center gap-2 bg-primary text-primary-foreground text-xs font-medium px-3 py-1 rounded-md mb-3">
               <Sparkles className="h-3.5 w-3.5" />
               {isRu ? "AI-планировщик" : "AI-Powered Planner"}
             </div>
@@ -333,8 +334,8 @@ const AiPlanner = () => {
           </div>
         </div>
 
-        {/* Planner inputs are unframed below the floating progress strip. */}
-        <div className="relative mx-auto max-w-4xl px-1 sm:px-6">
+        {/* One distinct surface contains the active question and its action. */}
+        <div className="relative mx-auto max-w-4xl rounded-md border border-primary/35 bg-card px-4 py-5 shadow-sm sm:px-8 sm:py-7">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={stepIndex}
@@ -345,7 +346,7 @@ const AiPlanner = () => {
               exit="exit"
               transition={{ duration: 0.3, ease: "easeInOut" }}
             >
-              <div className="py-3 sm:py-6">
+              <div className="py-1 sm:py-2">
                 {/* Step header */}
                   <div className="mb-6">
                   <p className="text-xs font-medium text-primary uppercase tracking-widest mb-1">
@@ -443,10 +444,8 @@ const AiPlanner = () => {
               </div>
             </motion.div>
           </AnimatePresence>
-        </div>
-
-        {/* Navigation buttons — bottom right */}
-        <div className="flex justify-between items-center gap-3 mt-6">
+          {/* Navigation buttons — bottom right */}
+          <div className="flex justify-between items-center gap-3 mt-6 border-t border-border pt-5">
           {stepIndex > 0 ? (
             <Button
               variant="ghost"
@@ -490,6 +489,7 @@ const AiPlanner = () => {
               )}
             </Button>
           )}
+          </div>
         </div>
 
         {/* Full-screen loading overlay (rotating phrases + day progress) */}

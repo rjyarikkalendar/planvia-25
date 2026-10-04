@@ -29,9 +29,9 @@ export default function ThemeToggle() {
     try {
       const transition = document.startViewTransition(() => {
         document.documentElement.classList.toggle('dark', next === 'dark');
-        setTheme(next);
       });
       await transition.ready;
+      setTheme(next);
       await document.documentElement.animate(
         { clipPath: [`circle(0px at ${cx}px ${cy}px)`, `circle(${radius}px at ${cx}px ${cy}px)`] },
         { duration: 650, easing: 'ease-in-out', pseudoElement: '::view-transition-new(root)' },

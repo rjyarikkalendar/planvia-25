@@ -151,7 +151,7 @@
   .service-tile-video { animation: none; }
 }
 
-/* Planner-only palette and typography; other site screens keep their existing theme. */
+/* Planner palette and typography with matching light and dark variants. */
 .trip-planner {
   --background: 165 27% 98%;
   --foreground: 186 57% 17%;

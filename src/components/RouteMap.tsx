@@ -133,7 +133,11 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
   }, []);
 
   useEffect(() => {
-    mapRef.current?.setStyle(resolvedTheme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12');
+    const map = mapRef.current;
+    if (!map) return;
+    const nextStyle = resolvedTheme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12';
+    if (map.getStyle()?.sprite?.includes(resolvedTheme === 'dark' ? 'dark-v11' : 'streets-v12')) return;
+    map.setStyle(nextStyle);
   }, [resolvedTheme]);
 
   // Fit bounds to current day's locations.
@@ -232,8 +236,10 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
       });
     };
 
+    const onStyleLoad = () => applyLayers();
+    map.on('style.load', onStyleLoad);
     if (map.isStyleLoaded()) applyLayers();
-    else map.once("styledata", applyLayers);
+    return () => { map.off('style.load', onStyleLoad); };
   }, [mapReady, selectedDay, tick]);
 
   // Render numbered markers for the selected day.

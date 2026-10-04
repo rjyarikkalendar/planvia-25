@@ -35,6 +35,7 @@
     --hero-cta-foreground: 0 0% 100%;
     --hero-cta-ring: 0 0% 100%;
     --hero-cta-edge: 9 95% 50%;
+    --hero-bottom-shade: 22 55% 22%;
     --radius: 0.75rem;
   }
 }
@@ -155,7 +156,7 @@
 .trip-planner .planner-glass { background: hsl(var(--card) / .92); box-shadow: 0 12px 38px hsl(var(--foreground) / .12); }
 .trip-planner .planner-map-marker { width: 20px; height: 20px; border-radius: 50%; background: hsl(var(--primary)); border: 3px solid hsl(var(--card)); box-shadow: 0 2px 7px hsl(var(--foreground) / .35); cursor: pointer; }
 .trip-planner .planner-map-marker.is-selected { width: 26px; height: 26px; background: hsl(var(--foreground)); border-color: hsl(var(--primary)); }
-.hero-bottom-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; pointer-events: none; background: linear-gradient(to top, hsl(var(--hero-subtitle) / 0.7), hsl(var(--hero-subtitle) / 0)); }
+.hero-bottom-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; pointer-events: none; background: linear-gradient(to top, hsl(var(--hero-bottom-shade) / 0.82), hsl(var(--hero-bottom-shade) / 0)); }
 .hero-cta-glow {
   background-image:
     radial-gradient(ellipse 115% 170% at 50% 42%, hsl(var(--hero-cta)) 0%, hsl(var(--hero-cta)) 40%, hsl(var(--hero-cta-edge) / 0.75) 72%, hsl(var(--hero-cta-edge)) 100%);

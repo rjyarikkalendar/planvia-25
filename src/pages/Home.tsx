@@ -178,6 +178,7 @@ const Home = () => {
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/55 to-black/75" />
+        <div className="hero-bottom-shade" />
 
         <motion.div
           initial={{ opacity: 0, y: 30 }}

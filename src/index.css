@@ -154,6 +154,7 @@
 .trip-planner .planner-map-marker { width: 20px; height: 20px; border-radius: 50%; background: hsl(var(--primary)); border: 3px solid hsl(var(--card)); box-shadow: 0 2px 7px hsl(var(--foreground) / .35); cursor: pointer; }
 .trip-planner .planner-map-marker.is-selected { width: 26px; height: 26px; background: hsl(var(--foreground)); border-color: hsl(var(--primary)); }
 .hero-bottom-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; pointer-events: none; background: linear-gradient(to top, hsl(var(--hero-subtitle) / 0.7), hsl(var(--hero-subtitle) / 0)); }
+.hero-cta-glow {
   background-image: linear-gradient(180deg, color-mix(in oklab, hsl(var(--hero-cta)), white 14%) 0%, hsl(var(--hero-cta)) 55%, color-mix(in oklab, hsl(var(--hero-cta)), black 12%) 100%);
   box-shadow:
     0 0 0 1px hsl(var(--hero-cta-ring) / 0.85),

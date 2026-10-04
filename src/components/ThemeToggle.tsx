@@ -2,11 +2,14 @@ import { useRef, type MouseEvent } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
+import { useLanguage } from '@/i18n';
 
 export default function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
+  const { language } = useLanguage();
   const busy = useRef(false);
   const dark = resolvedTheme === 'dark';
+  const label = language === 'de' ? (dark ? 'Helles Design' : 'Dunkles Design') : language === 'ru' ? (dark ? 'Светлая тема' : 'Тёмная тема') : language === 'es' ? (dark ? 'Tema claro' : 'Tema oscuro') : (dark ? 'Light theme' : 'Dark theme');
 
   const toggle = async (event: MouseEvent<HTMLButtonElement>) => {
     if (busy.current) return;
@@ -43,7 +46,7 @@ export default function ThemeToggle() {
   };
 
   return (
-    <Button variant="ghost" size="icon" onClick={toggle} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} title={dark ? 'Light theme' : 'Dark theme'} className="shrink-0 text-foreground">
+    <Button variant="ghost" size="icon" onClick={toggle} aria-label={label} title={label} className="shrink-0 text-foreground">
       {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
     </Button>
   );

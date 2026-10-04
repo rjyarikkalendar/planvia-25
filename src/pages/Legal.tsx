@@ -4,12 +4,12 @@ import { useLanguage } from "@/i18n";
 
 type SectionId = "terms" | "privacy" | "cookies" | "refund" | "imprint";
 
-const SECTIONS: { id: SectionId; ru: string; en: string; es: string }[] = [
-  { id: "terms",   ru: "Условия использования", en: "Terms of Service",   es: "Términos de servicio" },
-  { id: "privacy", ru: "Политика конфиденциальности", en: "Privacy Policy", es: "Política de privacidad" },
-  { id: "cookies", ru: "Политика cookies",      en: "Cookie Policy",      es: "Política de cookies" },
-  { id: "refund",  ru: "Возвраты",              en: "Refund Policy",      es: "Política de reembolso" },
-  { id: "imprint", ru: "Импринт",               en: "Imprint",            es: "Imprenta" },
+const SECTIONS: { id: SectionId; ru: string; en: string; es: string; de: string }[] = [
+  { id: "terms",   ru: "Условия использования", en: "Terms of Service",   es: "Términos de servicio", de: 'Nutzungsbedingungen' },
+  { id: "privacy", ru: "Политика конфиденциальности", en: "Privacy Policy", es: "Política de privacidad", de: 'Datenschutzerklärung' },
+  { id: "cookies", ru: "Политика cookies",      en: "Cookie Policy",      es: "Política de cookies", de: 'Cookie-Richtlinie' },
+  { id: "refund",  ru: "Возвраты",              en: "Refund Policy",      es: "Política de reembolso", de: 'Rückerstattungen' },
+  { id: "imprint", ru: "Импринт",               en: "Imprint",            es: "Imprenta", de: 'Impressum' },
 ];
 
 const text: Record<SectionId, { ru: string; en: string; es: string }> = {
@@ -190,6 +190,7 @@ const Legal = () => {
   const { section } = useParams<{ section?: string }>();
   const { language } = useLanguage();
   const lang = language === "ru" ? "ru" : language === "es" ? "es" : "en";
+  const navLang = language === 'de' ? 'de' : lang;
   const current = (SECTIONS.find((s) => s.id === section)?.id || "terms") as SectionId;
   const sec = SECTIONS.find((s) => s.id === current)!;
   return (
@@ -209,12 +210,13 @@ const Legal = () => {
                 }`
               }
             >
-              {s[lang]}
+              {s[navLang]}
             </NavLink>
           ))}
         </nav>
         <article>
-          <h1 className="text-3xl font-bold text-foreground mb-6">{sec[lang]}</h1>
+          <h1 className="text-3xl font-bold text-foreground mb-6">{sec[navLang]}</h1>
+          {language === 'de' && <p className="mb-4 text-sm text-muted-foreground">Der rechtlich maßgebliche Text ist derzeit auf Englisch verfügbar.</p>}
           <div className="whitespace-pre-line text-foreground/90 leading-relaxed">
             {text[current][lang]}
           </div>

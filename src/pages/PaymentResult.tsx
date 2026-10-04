@@ -10,9 +10,10 @@ type Variant = "success" | "failure" | "abandoned";
 
 const COPY: Record<
   Variant,
-  Record<"en" | "ru" | "es", { title: string; subtitle: string; hint: string }>
+  Record<"en" | "ru" | "es" | "de", { title: string; subtitle: string; hint: string }>
 > = {
   success: {
+    de: { title: 'Zahlung erfolgreich', subtitle: 'Deine Buchung ist bestätigt. Eine Quittung wurde per E-Mail verschickt.', hint: 'Die Buchungsdetails findest du in deinem Profil.' },
     en: {
       title: "Payment successful",
       subtitle: "Your booking is confirmed. A receipt was sent to your email.",
@@ -30,6 +31,7 @@ const COPY: Record<
     },
   },
   failure: {
+    de: { title: 'Zahlung fehlgeschlagen', subtitle: 'Deine Zahlung konnte nicht verarbeitet werden. Es wurde nichts abgebucht.', hint: 'Bitte versuche es erneut oder verwende eine andere Zahlungsmethode.' },
     en: {
       title: "Payment failed",
       subtitle: "We could not process your payment. No charge was made.",
@@ -47,6 +49,7 @@ const COPY: Record<
     },
   },
   abandoned: {
+    de: { title: 'Zahlung abgebrochen', subtitle: 'Du hast den Bezahlvorgang vor Abschluss verlassen.', hint: 'Deine Reservierung ist vorgemerkt – du kannst jederzeit fortfahren.' },
     en: {
       title: "Payment cancelled",
       subtitle: "You left the checkout before completing the payment.",
@@ -81,7 +84,7 @@ interface Props {
 const PaymentResult = ({ variant }: Props) => {
   const [params] = useSearchParams();
   const { language } = useLanguage();
-  const lang = (["en", "ru", "es"].includes(language) ? language : "en") as "en" | "ru" | "es";
+  const lang = (["en", "ru", "es", "de"].includes(language) ? language : "en") as "en" | "ru" | "es" | "de";
 
   const copy = COPY[variant][lang];
   const { icon: Icon, iconColor, ring } = CONFIG[variant];
@@ -125,20 +128,20 @@ const PaymentResult = ({ variant }: Props) => {
               {orderId && (
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground flex items-center gap-2">
-                    <Receipt className="w-4 h-4" /> Order
+                    <Receipt className="w-4 h-4" /> {lang === 'de' ? 'Bestellung' : 'Order'}
                   </span>
                   <span className="font-mono text-foreground truncate ml-3">{orderId}</span>
                 </div>
               )}
               {formattedAmount && (
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Amount</span>
+                  <span className="text-muted-foreground">{lang === 'de' ? 'Betrag' : 'Amount'}</span>
                   <span className="font-semibold text-foreground">{formattedAmount}</span>
                 </div>
               )}
               {provider && (
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Provider</span>
+                  <span className="text-muted-foreground">{lang === 'de' ? 'Anbieter' : 'Provider'}</span>
                   <span className="text-foreground capitalize">{provider}</span>
                 </div>
               )}
@@ -151,13 +154,13 @@ const PaymentResult = ({ variant }: Props) => {
             <Button asChild variant="outline" className="flex-1 rounded-xl">
               <Link to="/booking">
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                {lang === "ru" ? "К бронированию" : lang === "es" ? "A reservas" : "Back to booking"}
+                {lang === "ru" ? "К бронированию" : lang === "es" ? "A reservas" : lang === 'de' ? 'Zurück zur Buchung' : "Back to booking"}
               </Link>
             </Button>
             <Button asChild className="flex-1 rounded-xl">
               <Link to="/">
                 <Home className="w-4 h-4 mr-2" />
-                {lang === "ru" ? "На главную" : lang === "es" ? "Inicio" : "Home"}
+                {lang === "ru" ? "На главную" : lang === "es" ? "Inicio" : lang === 'de' ? 'Startseite' : "Home"}
               </Link>
             </Button>
           </div>

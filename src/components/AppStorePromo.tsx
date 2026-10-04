@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Apple, X } from "lucide-react";
+import { X } from "lucide-react";
+import appIcon from "@/assets/app-icon.jpg.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n";
 

@@ -132,11 +132,18 @@ const RouteMap = ({ locations, selectedDay, allLocations, onRouteUpdate }: Route
     };
   }, []);
 
+  const appliedStyleRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const nextStyle = resolvedTheme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12';
-    if (map.getStyle()?.sprite?.includes(resolvedTheme === 'dark' ? 'dark-v11' : 'streets-v12')) return;
+    if (appliedStyleRef.current === null) {
+      // First run: map was created with this style already.
+      appliedStyleRef.current = nextStyle;
+      return;
+    }
+    if (appliedStyleRef.current === nextStyle) return;
+    appliedStyleRef.current = nextStyle;
     map.setStyle(nextStyle);
   }, [resolvedTheme]);
 

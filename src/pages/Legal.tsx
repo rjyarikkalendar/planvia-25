@@ -12,8 +12,29 @@ const SECTIONS: { id: SectionId; ru: string; en: string; es: string; de: string 
   { id: "imprint", ru: "Импринт",               en: "Imprint",            es: "Imprenta", de: 'Impressum' },
 ];
 
-const text: Record<SectionId, { ru: string; en: string; es: string }> = {
+const text: Record<SectionId, { ru: string; en: string; es: string; de: string }> = {
   terms: {
+    de: `Letzte Aktualisierung: 1. Mai 2026.
+
+1. Allgemeines
+Mit der Nutzung von Planvia (dem „Dienst“) stimmst du diesen Bedingungen zu. Der Dienst wird von Planvia OÜ (Tallinn, Estland) für Verbraucher und Unternehmen betrieben.
+
+2. Konto
+Für die meisten Funktionen ist ein Konto erforderlich. Du verpflichtest dich, korrekte Angaben zu machen und deine Zugangsdaten sicher aufzubewahren.
+
+3. Abonnement und Zahlung
+Kostenlos: 1 Plan für Gäste, 5 Pläne für registrierte Nutzer.
+Planvia Plus: 10 € für 2 Monate, unbegrenzt viele Pläne.
+Zahlungen werden über Stripe abgewickelt. Das Abonnement verlängert sich automatisch bis zur Kündigung.
+
+4. Widerrufsrecht (14 Tage)
+Gemäß EU-Richtlinie 2011/83/EU können Verbraucher binnen 14 Tagen nach dem Kauf vom Abonnement zurücktreten, sofern der Dienst nicht genutzt wurde. Einzelheiten findest du unter „Rückerstattungen“.
+
+5. Haftung
+Der Dienst wird „wie besehen“ bereitgestellt. Wir garantieren nicht die Richtigkeit sämtlicher Ortsdaten und übernehmen keine Haftung für Entscheidungen anhand vorgeschlagener Reiserouten.
+
+6. Anwendbares Recht
+Es gilt estnisches und EU-Recht. Streitigkeiten werden vor den Gerichten am Sitz des Unternehmens verhandelt.`,
     ru: `Последнее обновление: 1 мая 2026 г.
 
 1. Общие положения
@@ -80,6 +101,28 @@ El Servicio se presta "tal cual". No garantizamos la exactitud total de los dato
 Se aplican las leyes de Estonia y la UE.`,
   },
   privacy: {
+    de: `Letzte Aktualisierung: 1. Mai 2026.
+
+Verantwortlicher: Planvia OÜ, Tallinn, Estland. E-Mail: privacy@yourplanvia.com.
+
+Erhobene Daten:
+• Konto: E-Mail, Name, optionale Telefonnummer.
+• Technik: gehashte IP-Adresse, Browser-Fingerabdruck, Sprache, Land.
+• Nutzung: erstellte Pläne, hinzugefügte Orte, Aufrufstatistiken.
+• Zahlungen: werden von Stripe verarbeitet; wir speichern nur den Abonnementstatus.
+
+Rechtsgrundlagen (Art. 6 DSGVO):
+• Vertrag – zur Bereitstellung des Dienstes.
+• Einwilligung – für Analyse und Marketing (über den Cookie-Banner verwaltbar).
+• Berechtigtes Interesse – zur Missbrauchsprävention (Anfragelimits).
+
+Aufbewahrung: Kontodaten bis zur Löschung; Protokolle zu Limits 90 Tage.
+Unterauftragsverarbeiter: Supabase (Hosting in der EU), Google Maps, OpenAI, Stripe.
+
+Deine Rechte (Art. 15–22 DSGVO): Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerspruch.
+Anfragen: privacy@yourplanvia.com. Beschwerden: bei der zuständigen nationalen Aufsichtsbehörde.
+
+Dein Konto kannst du im Profil oder per Anfrage an privacy@yourplanvia.com löschen.`,
     ru: `Последнее обновление: 1 мая 2026 г.
 
 Контролёр данных: Planvia OÜ, Tallinn, Estonia. Email: privacy@yourplanvia.com.
@@ -143,6 +186,11 @@ Derechos (RGPD art. 15-22): acceso, rectificación, supresión, oposición, port
 Solicitudes: privacy@yourplanvia.com.`,
   },
   cookies: {
+    de: `Wir verwenden nur wenige Cookies:
+• Unbedingt erforderliche – für Anmeldung und Sicherheit.
+• Analyse-Cookies – nur mit deiner Einwilligung (Cookie-Banner).
+
+Du kannst deine Auswahl jederzeit über den Link „Cookies“ in der Fußzeile ändern.`,
     ru: `Мы используем минимальный набор cookie:
 • Технические (обязательные) — авторизация, безопасность.
 • Аналитические — только с вашего согласия (cookie-баннер).
@@ -160,6 +208,8 @@ You may change your choice anytime via the "Cookies" link in the footer.`,
 Puedes cambiar tu elección en cualquier momento desde "Cookies" en el pie.`,
   },
   refund: {
+    de: `Nach EU-Verbraucherrecht kannst du innerhalb von 14 Tagen nach dem Kauf vom Abonnement zurücktreten, sofern du die Funktionen von Planvia Plus nicht genutzt hast.
+Sende eine Anfrage mit deiner Konto-E-Mail und dem Zahlungsdatum an support@yourplanvia.com. Die Rückzahlung erfolgt innerhalb von 14 Tagen auf das ursprüngliche Zahlungsmittel.`,
     ru: `В соответствии с законом ЕС о правах потребителей вы можете отказаться от подписки в течение 14 дней с момента покупки, если функции Planvia Plus не использовались.
 Запросы возврата: support@yourplanvia.com с указанием email и даты оплаты. Возврат — на исходный способ оплаты в течение 14 дней.`,
     en: `Under EU consumer law you may withdraw within 14 days of purchase, provided that Planvia Plus features have not been used.
@@ -168,6 +218,11 @@ Email support@yourplanvia.com with your account email and payment date. Refunds 
 Solicitudes: support@yourplanvia.com indicando email y fecha de pago. El reembolso se realiza al método original en 14 días.`,
   },
   imprint: {
+    de: `Planvia OÜ
+Adresse: Tallinn, Estland
+Registernummer: (wird ergänzt)
+USt-IdNr.: (wird ergänzt)
+E-Mail: hello@yourplanvia.com`,
     ru: `Planvia OÜ
 Адрес: Tallinn, Estonia
 Регистрационный №: (будет указан)
@@ -216,9 +271,8 @@ const Legal = () => {
         </nav>
         <article>
           <h1 className="text-3xl font-bold text-foreground mb-6">{sec[navLang]}</h1>
-          {language === 'de' && <p className="mb-4 text-sm text-muted-foreground">Der rechtlich maßgebliche Text ist derzeit auf Englisch verfügbar.</p>}
           <div className="whitespace-pre-line text-foreground/90 leading-relaxed">
-            {text[current][lang]}
+            {text[current][navLang]}
           </div>
         </article>
       </main>

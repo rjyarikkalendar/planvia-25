@@ -55,6 +55,7 @@ const Auth = () => {
   const { t, language } = useLanguage();
   const isRu = language === "ru";
   const isEs = language === "es";
+  const isDe = language === "de";
 
   // Check if user is already logged in and redirect
   useEffect(() => {
@@ -262,13 +263,13 @@ const Auth = () => {
                   required
                 />
                 <span>
-                  {isRu ? "Я принимаю " : isEs ? "Acepto los " : "I accept the "}
+                  {isRu ? "Я принимаю " : isEs ? "Acepto los " : isDe ? "Ich akzeptiere die " : "I accept the "}
                   <a href="/legal/terms" target="_blank" rel="noreferrer" className="text-primary underline">
-                    {isRu ? "Условия" : isEs ? "Términos" : "Terms"}
+                    {isRu ? "Условия" : isEs ? "Términos" : isDe ? "Nutzungsbedingungen" : "Terms"}
                   </a>
-                  {" "}{isRu ? "и" : isEs ? "y la" : "and"}{" "}
+                  {" "}{isRu ? "и" : isEs ? "y la" : isDe ? "und die" : "and"}{" "}
                   <a href="/legal/privacy" target="_blank" rel="noreferrer" className="text-primary underline">
-                    {isRu ? "Политику конфиденциальности" : isEs ? "Política de privacidad" : "Privacy Policy"}
+                    {isRu ? "Политику конфиденциальности" : isEs ? "Política de privacidad" : isDe ? "Datenschutzerklärung" : "Privacy Policy"}
                   </a>
                   .
                 </span>

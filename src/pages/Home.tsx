@@ -54,7 +54,6 @@ const Home = () => {
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [activeTile, setActiveTile] = useState<string | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [visibleTiles, setVisibleTiles] = useState<Set<string>>(() => new Set());
@@ -222,7 +221,7 @@ const Home = () => {
           <div ref={serviceGridRef} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4" aria-label={t('home.featuresTitle')}>
             {features.map(({ icon: Icon, titleKey, descKey, to, tone, external, clip, color }, i) => {
               const eager = i < Math.ceil(features.length / 2);
-              const playing = !reduceMotion && (eager || (isMobile ? visibleTiles.has(to) : activeTile === to));
+              const playing = !reduceMotion && (!isMobile || eager || visibleTiles.has(to));
               const content = <>
                 {playing && <video key={clip} src={`https://yourplanvia.com${clip}`} autoPlay muted loop playsInline preload="auto" onLoadedMetadata={event => { event.currentTarget.playbackRate = isMobile && !eager ? 0.8 : 1; }} aria-hidden="true" className="service-tile-video absolute inset-0 h-full w-full object-cover pointer-events-none" />}
                 <span className="service-tile-tint absolute inset-0 pointer-events-none" aria-hidden="true" />
@@ -231,8 +230,7 @@ const Home = () => {
                 <span className="absolute z-10 bottom-3 right-3 grid place-items-center h-6 w-6 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={13} /> : <ChevronRight size={14} />}</span>
               </>;
               const className = `service-tile service-tile-${color} ${playing && isMobile ? 'is-playing' : ''} relative flex flex-col aspect-square overflow-hidden rounded-lg p-4 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
-              const interactions = { onMouseEnter: () => setActiveTile(to), onMouseLeave: () => setActiveTile(current => current === to ? null : current), onFocus: () => setActiveTile(to), onBlur: () => setActiveTile(current => current === to ? null : current) };
-              const inner = external ? <a href={to} target="_blank" rel="noopener noreferrer" className={className} {...interactions}>{content}</a> : <Link to={to} className={className} {...interactions}>{content}</Link>;
+              const inner = external ? <a href={to} target="_blank" rel="noopener noreferrer" className={className}>{content}</a> : <Link to={to} className={className}>{content}</Link>;
               return (
                 <motion.div
                   key={to}

@@ -146,6 +146,28 @@
 .service-tile.is-playing .service-tile-description { color: hsl(var(--primary-foreground)); opacity: 1; }
 .service-tile-title, .service-tile-description { transition: color .3s ease, opacity .3s ease; }
 @keyframes service-appear { from { opacity: 0; transform: scale(1.07); } to { opacity: 1; transform: scale(1); } }
+@property --service-reveal {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@media (min-width: 768px) {
+  .service-tile-tint {
+    --service-reveal: 0%;
+    clip-path: none;
+    opacity: 1;
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 var(--service-reveal), #000 calc(var(--service-reveal) + 18%));
+    mask-image: radial-gradient(circle at 50% 50%, transparent 0 var(--service-reveal), #000 calc(var(--service-reveal) + 18%));
+    transition: --service-reveal .65s cubic-bezier(.22, 1, .36, 1), opacity .65s ease;
+  }
+  .service-tile:is(:hover, :focus-visible) .service-tile-tint {
+    --service-reveal: 100%;
+    clip-path: none;
+    opacity: 0;
+  }
+  .service-tile-title,
+  .service-tile-description { color: hsl(var(--primary-foreground)); opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
   .service-tile, .service-tile-tint, .service-tile-title, .service-tile-description { transition-duration: .01ms; }
   .service-tile-video { animation: none; }

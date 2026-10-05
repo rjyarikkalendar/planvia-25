@@ -11,5 +11,5 @@
 - [x] Redesign planner destination step with map, better suggestions and multi-place selection; alternate two slowed videos in a larger overlapping header.
 - [x] Animate the six home service tiles with generated motion on hover/focus and a matching color reveal.
 - [x] Replace nearly static train and hotel tile clips with visibly moving videos.
-- [x] Autoplay visible mobile service tiles at 0.8× speed while keeping desktop hover playback.
+- [x] Autoplay visible mobile service tiles at 0.8× speed; autoplay all desktop tiles and dissolve their tint on hover.
 - [x] Add persistent system-aware dark theme with a radial transition, German interface with English content fallbacks, and English admin management screens.

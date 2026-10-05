@@ -4,7 +4,7 @@
 - Restrict job-table reads with additive restrictive RLS policies and validate admin calls in edge functions; draft database policy changes only apply when accepted.
 - Keep dated release notes in `docs/releases/` with the prior-release link; the admin sender reads the latest note and sends it only on an explicit click.
 - Keep destination text search and map selection in one planner picker backed by geo_cities; one selection model prevents map and search from diverging.
-- Keep home service WebM motion mostly lazy: the first half of tiles load and play immediately on page load, the rest are interaction-triggered on desktop and visibility-triggered at 0.8× speed on mobile, with reduced-motion fallback.
+- Autoplay all home service WebM tiles on desktop and dissolve their existing tint radially on hover; on mobile, keep the first half eager and the rest visibility-triggered at 0.8× speed, with reduced-motion fallback.
 - Keep the home hero video visibility-triggered with its original image as poster and reduced-motion fallback; this avoids loading motion when the scene is offscreen.
 - Use semantic palette tokens and a system-aware persisted theme for all site surfaces; this keeps light and dark interfaces consistent and accessible.
 - Translate interface strings to German with English fallback for missing content, while keeping partner forms on supported locales and admin tools in English; this avoids translating trip data or breaking attribution.

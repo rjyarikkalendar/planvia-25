@@ -88,8 +88,9 @@ const Subscription = () => {
         navigate("/auth");
         return;
       }
+      const planKey = tier === "plus" ? selected : `pro_${tier}_${selected}`;
       const { data, error } = await supabase.functions.invoke("create-plus-checkout", {
-        body: { plan: selected, origin: window.location.origin },
+        body: { plan: planKey, origin: window.location.origin },
       });
       if (error || !data?.url) throw new Error(data?.error || error?.message || "checkout_failed");
       window.location.href = data.url;

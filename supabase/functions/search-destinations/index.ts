@@ -127,11 +127,33 @@ Deno.serve(async (req) => {
     console.error("[search-destinations] cities error", cErr);
   }
 
-  // Countries (popular only)
+  // Fill the rest from the full catalogue (all synced cities), biggest first.
+  let allCities = rawCities || [];
+  if (allCities.length < limit) {
+    const { data: more, error: mErr } = await supabase
+      .from("geo_cities")
+      .select("id, name, country_code, multilingual, aliases, popularity_rank, population")
+      .eq("is_popular", false)
+      .or(orFilter)
+      .limit(200);
+    if (mErr) console.error("[search-destinations] full catalogue error", mErr);
+    const lowered = safeQ.toLowerCase();
+    const extra = (more || [])
+      .map((c) => {
+        const names = [c.name, ...Object.values(c.multilingual || {})].map((n) => String(n).toLowerCase());
+        const starts = names.some((n) => n.startsWith(lowered)) ? 1 : 0;
+        return { c, starts, pop: Number(c.population) || 0 };
+      })
+      .sort((a, b) => b.starts - a.starts || b.pop - a.pop)
+      .slice(0, limit - allCities.length)
+      .map((x) => x.c);
+    allCities = [...allCities, ...extra];
+  }
+
+  // Countries (all synced countries, popular first)
   const { data: rawCountries, error: coErr } = await supabase
     .from("geo_countries")
     .select("code, name, continent_code, multilingual, aliases, popularity_rank")
-    .eq("is_popular", true)
     .or(orFilter)
     .order("popularity_rank", { ascending: true, nullsFirst: false })
     .limit(3);
@@ -141,7 +163,7 @@ Deno.serve(async (req) => {
   }
 
   const countryCodes = [
-    ...new Set((rawCities || []).map((c) => c.country_code)),
+    ...new Set(allCities.map((c) => c.country_code)),
   ];
   const { data: countriesForCities } = await supabase
     .from("geo_countries")
@@ -149,7 +171,7 @@ Deno.serve(async (req) => {
     .in("code", countryCodes);
   const cMap = new Map((countriesForCities || []).map((c) => [c.code, c]));
 
-  const cityHits: CityHit[] = (rawCities || []).map((c) => ({
+  const cityHits: CityHit[] = allCities.map((c) => ({
     type: "city",
     id: c.id,
     name: c.name,

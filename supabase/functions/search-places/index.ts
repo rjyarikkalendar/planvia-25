@@ -190,12 +190,8 @@ async function processPlaceById(placeId: string, supabase: any, index: number, l
     console.log(`[${index}] Step 4: Photos`);
 
     const mainPlaceDetails = multilingual[languages[0]]?.place_details || {};
-    let photoUrls: string[] = serpPhotoUrls;
-    if (photoUrls.length === 0 && Array.isArray(mainPlaceDetails.photos)) {
-      photoUrls = mainPlaceDetails.photos.slice(0, 5).map((photo: any) =>
-        `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${photo.photo_reference}&key=${GOOGLE_PLACES_API_KEY}`
-      );
-    }
+    // Never persist key-bearing Google photo URLs; Google photos are stored to Storage by enrich-places.
+    const photoUrls: string[] = serpPhotoUrls;
 
     const geometry = mainPlaceDetails.geometry || {};
     const latitude = geometry.location ? parseFloat(geometry.location.lat.toFixed(5)) : null;

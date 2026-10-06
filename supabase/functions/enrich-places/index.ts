@@ -1,3 +1,4 @@
+import "../_shared/placesNewShim.ts";
 import { serve } from "https://deno.land/std@0.192.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
 import { hasSerpApi, serpSearchPlace, serpPlaceDetails, serpPlacePhotos, type SerpPlace } from "../_shared/serpApi.ts";

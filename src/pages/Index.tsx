@@ -34,6 +34,7 @@ import { useFlightDestination } from "@/hooks/useFlightDestination";
 import { Plane } from "lucide-react";
 import PageHead from "@/components/PageHead";
 import PlanConcierge from "@/components/PlanConcierge";
+import PlanPlusTools from "@/components/PlanPlusTools";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -738,7 +739,8 @@ const Index = () => {
             />
           </section>
         )}
-        {currentTripId && tripPlan && <PlanConcierge planId={currentTripId} />}
+        {currentTripId && tripPlan && <PlanPlusTools planId={currentTripId} plan={tripPlan} />}
+        {currentTripId && tripPlan && <div id="plan-concierge" className="print:hidden"><PlanConcierge planId={currentTripId} /></div>}
       </main>
 
       {/* Delete day confirmation dialog */}

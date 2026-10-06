@@ -66,11 +66,22 @@ export const useTripPlan = (tripPlanId: string) => {
   return useQuery({
     queryKey: ['tripPlan', tripPlanId, language],
     queryFn: async (): Promise<TripPlan> => {
-      const response = await api.tripPlans.getFullTripPlan(tripPlanId, language);
-      if (!response.success) {
-        throw new Error(response.error || 'Failed to fetch trip plan');
+      const offlineKey = `planvia-offline:${tripPlanId}:${language}`;
+      try {
+        const response = await api.tripPlans.getFullTripPlan(tripPlanId, language);
+        if (!response.success) {
+          throw new Error(response.error || 'Failed to fetch trip plan');
+        }
+        // Refresh the saved offline copy (Plus feature) whenever online
+        if (localStorage.getItem(offlineKey)) {
+          try { localStorage.setItem(offlineKey, JSON.stringify(response.data)); } catch { /* quota */ }
+        }
+        return response.data;
+      } catch (e) {
+        const cached = localStorage.getItem(offlineKey);
+        if (cached) return JSON.parse(cached) as TripPlan;
+        throw e;
       }
-      return response.data;
     },
     // Always treat as fresh when polling — bypasses global staleTime.
     staleTime: 0,

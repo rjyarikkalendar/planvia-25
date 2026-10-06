@@ -47,6 +47,13 @@ export default function PlanConcierge({ planId }: { planId: string }) {
     endRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [messages]);
 
+  const sendRef = useRef<(q: string) => void>(() => {});
+  useEffect(() => {
+    const h = (e: Event) => sendRef.current((e as CustomEvent<string>).detail);
+    window.addEventListener("planvia:concierge-ask", h);
+    return () => window.removeEventListener("planvia:concierge-ask", h);
+  }, []);
+
   const send = async (text: string) => {
     const q = text.trim();
     if (!q || busy) return;

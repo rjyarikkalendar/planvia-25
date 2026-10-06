@@ -139,7 +139,7 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
       // Helper: search for a place (SerpAPI first, Google fallback)
       const searchGoogleByQuery = async (query: string): Promise<string | null> => {
         console.log(`[enrich-places] Searching for: "${query}"`);
-        if (hasSerpApi()) {
+        if (hasSerpApi() && !(globalThis as any).__serpQuotaExhausted) {
           try {
             const p = await serpSearchPlace(query);
             if (p?.place_id) {
@@ -147,12 +147,19 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
               return p.place_id;
             }
           } catch (e) {
-            console.warn(`[enrich-places] SerpAPI search failed, falling back to Google:`, String(e));
+            const msg = String(e);
+            if (msg.includes("429") || msg.includes("run out of searches")) {
+              (globalThis as any).__serpQuotaExhausted = true;
+            }
+            console.warn(`[enrich-places] SerpAPI search failed, falling back to Google:`, msg);
           }
         }
         const findPlaceUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`;
         const searchRes = await fetch(findPlaceUrl);
         const searchData = await searchRes.json();
+        if (searchData.status && searchData.status !== "OK" && searchData.status !== "ZERO_RESULTS") {
+          console.warn(`[enrich-places] Google findplace ${searchData.status}: ${searchData.error_message ?? ""}`);
+        }
         return searchData.candidates?.[0]?.place_id || null;
       };
 

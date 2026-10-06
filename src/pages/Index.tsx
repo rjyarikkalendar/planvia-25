@@ -33,6 +33,7 @@ import { flightWidgetUrl } from "@/config/tripServices";
 import { useFlightDestination } from "@/hooks/useFlightDestination";
 import { Plane } from "lucide-react";
 import PageHead from "@/components/PageHead";
+import PlanConcierge from "@/components/PlanConcierge";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -737,6 +738,7 @@ const Index = () => {
             />
           </section>
         )}
+        {currentTripId && tripPlan && <PlanConcierge planId={currentTripId} />}
       </main>
 
       {/* Delete day confirmation dialog */}

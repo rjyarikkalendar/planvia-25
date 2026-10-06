@@ -22,4 +22,5 @@
 - [ ] Умное редактирование (пересобрать день, заменить место, часы работы)
 - [ ] Совместные поездки
 - [ ] Релиз-ноты
-- [ ] PlanVia Pro: accept draft (tables), deploy functions (create-plus-checkout, track-affiliate-click, import-affiliate-conversions, apply-cashback), add TRAVELPAYOUTS_API_TOKEN, schedule daily conversion import
+- [ ] PlanVia Pro (hidden, PRO_ENABLED=false; migration parked): enable later, needs TRAVELPAYOUTS_API_TOKEN
+- [ ] Plus payments: accept draft, deploy create-plus-checkout + stripe-webhook + plan-concierge from main thread, add STRIPE_WEBHOOK_SECRET, test card 4242, publish

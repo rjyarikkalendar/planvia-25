@@ -2,10 +2,17 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 // Recurring Stripe subscriptions: interval_count in months.
+// The plan key is stored as user_subscriptions.plan_tier; Pro keys start with "pro_".
 const PLANS: Record<string, { intervalCount: number; amountCents: number; name: string }> = {
   monthly: { intervalCount: 1, amountCents: 499, name: 'PlanVia Plus — 1 month' },
   quarterly: { intervalCount: 3, amountCents: 1000, name: 'PlanVia Plus — 3 months' },
   yearly: { intervalCount: 12, amountCents: 3000, name: 'PlanVia Plus — 12 months' },
+  pro_creator_monthly: { intervalCount: 1, amountCents: 1499, name: 'PlanVia Pro Creator — 1 month' },
+  pro_creator_quarterly: { intervalCount: 3, amountCents: 3000, name: 'PlanVia Pro Creator — 3 months' },
+  pro_creator_yearly: { intervalCount: 12, amountCents: 9000, name: 'PlanVia Pro Creator — 12 months' },
+  pro_agency_monthly: { intervalCount: 1, amountCents: 2999, name: 'PlanVia Pro Agency — 1 month' },
+  pro_agency_quarterly: { intervalCount: 3, amountCents: 6000, name: 'PlanVia Pro Agency — 3 months' },
+  pro_agency_yearly: { intervalCount: 12, amountCents: 18000, name: 'PlanVia Pro Agency — 12 months' },
 }
 
 Deno.serve(async (req) => {

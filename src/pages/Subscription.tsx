@@ -8,6 +8,7 @@ import { useLanguage } from "@/i18n";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PLUS_PLANS, type PlusPlanId } from "@/config/stripe";
+import { PRO_PRICES, type ProTier } from "@/config/pro";
 
 const Subscription = () => {
   const { language } = useLanguage();
@@ -15,6 +16,24 @@ const Subscription = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState<PlusPlanId | null>(null);
   const [selected, setSelected] = useState<PlusPlanId>("quarterly");
+  const initialTier = searchParams.get("tier");
+  const [tier, setTier] = useState<"plus" | ProTier>(initialTier === "creator" || initialTier === "agency" ? initialTier : "plus");
+  const priceOf = (id: PlusPlanId) => (tier === "plus" ? PLUS_PLANS.find((p) => p.id === id)!.priceEur : PRO_PRICES[tier][id]);
+  const L = (en: string, ru: string, es: string, de: string) => (language === "ru" ? ru : language === "es" ? es : language === "de" ? de : en);
+  const proFeatures: Record<ProTier, string[]> = {
+    creator: [
+      L("Everything in Plus", "Всё из Plus", "Todo lo de Plus", "Alles aus Plus"),
+      L("Branded public plan pages with your link", "Брендированные страницы планов с вашей ссылкой", "Páginas de planes con tu marca y enlace", "Gebrandete Planseiten mit deinem Link"),
+      L("Analytics: views, clicks, purchases", "Аналитика: просмотры, клики, покупки", "Analítica: vistas, clics, compras", "Analysen: Aufrufe, Klicks, Käufe"),
+      L("50% of partner commission as cashback", "Кешбэк 50% от партнёрской комиссии", "50% de la comisión como cashback", "50% der Provision als Cashback"),
+    ],
+    agency: [
+      L("Everything in Pro Creator", "Всё из Pro Creator", "Todo lo de Pro Creator", "Alles aus Pro Creator"),
+      L("Client list and personal client links", "Список клиентов и личные ссылки", "Lista de clientes y enlaces personales", "Kundenliste und Kunden-Links"),
+      L("Plan templates for many clients", "Шаблоны планов для клиентов", "Plantillas de planes", "Planvorlagen für Kunden"),
+      L("Cashback from your clients' purchases", "Кешбэк с покупок ваших клиентов", "Cashback por compras de clientes", "Cashback aus Kundenkäufen"),
+    ],
+  };
 
   const isRu = language === "ru";
   const isEs = language === "es";

@@ -714,7 +714,7 @@ const Index = () => {
 
         {/* Flights to the plan's destination */}
         {!isLoading && !error && tripPlan && (
-          <section className="pt-4">
+          <section className="pt-4 print:hidden">
             <div className="flex items-center gap-2 mb-1">
               <Plane className="h-5 w-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">

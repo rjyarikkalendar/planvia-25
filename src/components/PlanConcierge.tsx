@@ -107,6 +107,8 @@ export default function PlanConcierge({ planId }: { planId: string }) {
     }
   };
 
+  sendRef.current = send;
+
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-6">
       <div className="flex items-center gap-3 mb-4">

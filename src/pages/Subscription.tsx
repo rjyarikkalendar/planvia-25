@@ -133,14 +133,24 @@ const Subscription = () => {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10">
             <Sparkles className="h-7 w-7 text-primary" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground">{t.title}</h1>
-          <p className="text-muted-foreground">{t.subtitle}</p>
+          <h1 className="text-3xl font-bold text-foreground">{tier === "plus" ? t.title : tier === "creator" ? "PlanVia Pro Creator" : "PlanVia Pro Agency"}</h1>
+          <p className="text-muted-foreground">{tier === "plus" ? t.subtitle : L("For travel creators and agencies", "Для блогеров и турагентств", "Para creadores y agencias de viajes", "Für Reise-Creator und Reisebüros")}</p>
+        </div>
+
+        <div className="mx-auto mb-6 grid max-w-md grid-cols-3 gap-1 rounded-full border border-border bg-muted p-1" role="tablist">
+          {(["plus", "creator", "agency"] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={tier === k} onClick={() => setTier(k)}
+              className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${tier === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+              {k === "plus" ? "Plus" : k === "creator" ? "Pro Creator" : "Pro Agency"}
+            </button>
+          ))}
         </div>
 
         <div className="grid sm:grid-cols-3 gap-4 mb-8">
           {PLUS_PLANS.map((p) => {
             const badge = badgeLabel(p.id);
             const active = selected === p.id;
+            const price = priceOf(p.id);
             return (
               <button
                 key={p.id}
@@ -157,10 +167,10 @@ const Subscription = () => {
                 )}
                 <div className="text-sm text-muted-foreground">{planLabel(p.id)}</div>
                 <div className="mt-1">
-                  <span className="text-3xl font-bold text-foreground">{p.priceEur}€</span>
+                  <span className="text-3xl font-bold text-foreground">{price}€</span>
                 </div>
                 <div className="text-xs text-muted-foreground mt-1">
-                  {(p.priceEur / p.months).toFixed(2)}€{t.perMonth}
+                  {(price / p.months).toFixed(2)}€{t.perMonth}
                 </div>
               </button>
             );
@@ -168,7 +178,7 @@ const Subscription = () => {
         </div>
 
         <ul className="space-y-2 max-w-sm mx-auto mb-8">
-          {t.features.map((f) => (
+          {(tier === "plus" ? t.features : proFeatures[tier]).map((f) => (
             <li key={f} className="flex items-center gap-2 text-foreground">
               <Check className="h-5 w-5 text-primary flex-shrink-0" />
               <span>{f}</span>
@@ -176,7 +186,7 @@ const Subscription = () => {
           ))}
         </ul>
 
-        <div className="text-center">
+        <div className="text-center space-y-3">
           <Button
             size="lg"
             className="px-10"
@@ -184,8 +194,11 @@ const Subscription = () => {
             onClick={checkout}
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            {t.cta}
+            {tier === "plus" ? t.cta : L("Get Pro", "Оформить Pro", "Obtener Pro", "Pro holen")}
           </Button>
+          {tier !== "plus" && (
+            <div><button type="button" onClick={() => navigate("/pro")} className="text-sm text-muted-foreground underline underline-offset-4">{L("Open Pro dashboard", "Открыть кабинет Pro", "Abrir panel Pro", "Pro-Dashboard öffnen")}</button></div>
+          )}
         </div>
       </main>
     </div>

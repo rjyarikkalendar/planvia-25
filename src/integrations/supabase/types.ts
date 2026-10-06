@@ -925,6 +925,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      normalize_plan_days: { Args: { p_plan_id: string }; Returns: undefined }
       recalc_total_days_planned: {
         Args: { p_plan_id: string }
         Returns: undefined

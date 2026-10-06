@@ -1,3 +1,4 @@
+import "./placesNewShim.ts";
 // Shared location validation utilities for AI-generated places.
 // Used by ai-trip-planner, add-attractions, add-places-to-day.
 //

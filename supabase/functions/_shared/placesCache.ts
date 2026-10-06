@@ -1,3 +1,4 @@
+import "./placesNewShim.ts";
 // Persistent cache wrapper around Google Place Details.
 // Reads from public.google_places_cache (90-day TTL); on miss fetches from
 // Google and writes back. All edge functions that need place details should

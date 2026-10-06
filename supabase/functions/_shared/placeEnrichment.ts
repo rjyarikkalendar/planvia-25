@@ -1,3 +1,4 @@
+import "./placesNewShim.ts";
 // Shared SerpAPI-first helpers for place enrichment.
 // Each function tries SerpAPI first, falls back to Google Places on failure.
 // Kept small & side-effect-free (no DB/storage writes) except for the search

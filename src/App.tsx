@@ -28,6 +28,7 @@ import Legal from './pages/Legal';
 import Subscription from './pages/Subscription';
 import ProDashboard from './pages/ProDashboard';
 import ProPlanPage from './pages/ProPlanPage';
+import { PRO_ENABLED } from './config/pro';
 import CookieBanner from './components/CookieBanner';
 import ReleaseNote from './pages/ReleaseNote';
 import PageHead from './components/PageHead';
@@ -62,8 +63,8 @@ function App() {
             <Route path="/verify" element={<Verify />} />
             <Route path="/plans" element={<><PageHead title="Explore travel plans — planvia" description="Browse ready-made AI trip plans for cities around the world: itineraries, places and routes." path="/plans" /><Plans /></>} />
             <Route path="/plan/:tripId" element={<Index />} />
-            <Route path="/p/:handle/:tripId" element={<ProPlanPage />} />
-            <Route path="/pro" element={<><PageHead title="PlanVia Pro — for creators & travel agencies" description="Personal plan links, analytics, branding and cashback for travel creators and agencies." path="/pro" /><ProDashboard /></>} />
+            {PRO_ENABLED && <Route path="/p/:handle/:tripId" element={<ProPlanPage />} />}
+            {PRO_ENABLED && <Route path="/pro" element={<><PageHead title="PlanVia Pro — for creators & travel agencies" description="Personal plan links, analytics, branding and cashback for travel creators and agencies." path="/pro" /><ProDashboard /></>} />}
             <Route path="/route/:tripId" element={<RouteView />} />
             <Route path="/route" element={<RouteView />} />
             <Route path="/ai-planner" element={<><PageHead title="AI trip planner — planvia" description="Answer a few questions and get a personalized day-by-day travel itinerary built by AI." path="/ai-planner" /><AiPlanner /></>} />

@@ -8,7 +8,7 @@ import { useLanguage } from "@/i18n";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PLUS_PLANS, type PlusPlanId } from "@/config/stripe";
-import { PRO_PRICES, type ProTier } from "@/config/pro";
+import { PRO_PRICES, PRO_ENABLED, type ProTier } from "@/config/pro";
 
 const Subscription = () => {
   const { language } = useLanguage();
@@ -17,7 +17,7 @@ const Subscription = () => {
   const [loading, setLoading] = useState<PlusPlanId | null>(null);
   const [selected, setSelected] = useState<PlusPlanId>("quarterly");
   const initialTier = searchParams.get("tier");
-  const [tier, setTier] = useState<"plus" | ProTier>(initialTier === "creator" || initialTier === "agency" ? initialTier : "plus");
+  const [tier, setTier] = useState<"plus" | ProTier>(PRO_ENABLED && (initialTier === "creator" || initialTier === "agency") ? initialTier : "plus");
   const priceOf = (id: PlusPlanId) => (tier === "plus" ? PLUS_PLANS.find((p) => p.id === id)!.priceEur : PRO_PRICES[tier][id]);
   const L = (en: string, ru: string, es: string, de: string) => (language === "ru" ? ru : language === "es" ? es : language === "de" ? de : en);
   const proFeatures: Record<ProTier, string[]> = {
@@ -137,14 +137,14 @@ const Subscription = () => {
           <p className="text-muted-foreground">{tier === "plus" ? t.subtitle : L("For travel creators and agencies", "Для блогеров и турагентств", "Para creadores y agencias de viajes", "Für Reise-Creator und Reisebüros")}</p>
         </div>
 
-        <div className="mx-auto mb-6 grid max-w-md grid-cols-3 gap-1 rounded-full border border-border bg-muted p-1" role="tablist">
+        {PRO_ENABLED && <div className="mx-auto mb-6 grid max-w-md grid-cols-3 gap-1 rounded-full border border-border bg-muted p-1" role="tablist">
           {(["plus", "creator", "agency"] as const).map((k) => (
             <button key={k} type="button" role="tab" aria-selected={tier === k} onClick={() => setTier(k)}
               className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${tier === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
               {k === "plus" ? "Plus" : k === "creator" ? "Pro Creator" : "Pro Agency"}
             </button>
           ))}
-        </div>
+        </div>}
 
         <div className="grid sm:grid-cols-3 gap-4 mb-8">
           {PLUS_PLANS.map((p) => {

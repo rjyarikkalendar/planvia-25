@@ -31,3 +31,4 @@ export function trackProView(handle: string, planId?: string, clientId?: string 
 
 export const proPlanPath = (handle: string, planId: string, clientId?: string) =>
   `/p/${handle}/${planId}${clientId ? `?c=${clientId}` : ""}`;
+export const PRO_ENABLED = false;

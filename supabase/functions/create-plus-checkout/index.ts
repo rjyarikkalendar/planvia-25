@@ -1,10 +1,11 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const PLANS: Record<string, { months: number; amountCents: number; name: string }> = {
-  monthly: { months: 1, amountCents: 499, name: 'PlanVia Plus — 1 month' },
-  quarterly: { months: 3, amountCents: 1000, name: 'PlanVia Plus — 3 months' },
-  yearly: { months: 12, amountCents: 3000, name: 'PlanVia Plus — 12 months' },
+// Recurring Stripe subscriptions: interval_count in months.
+const PLANS: Record<string, { intervalCount: number; amountCents: number; name: string }> = {
+  monthly: { intervalCount: 1, amountCents: 499, name: 'PlanVia Plus — 1 month' },
+  quarterly: { intervalCount: 3, amountCents: 1000, name: 'PlanVia Plus — 3 months' },
+  yearly: { intervalCount: 12, amountCents: 3000, name: 'PlanVia Plus — 12 months' },
 }
 
 Deno.serve(async (req) => {
@@ -44,17 +45,20 @@ Deno.serve(async (req) => {
     const origin = body?.origin || req.headers.get('origin') || 'https://yourplanvia.com'
 
     const params = new URLSearchParams({
-      mode: 'payment',
+      mode: 'subscription',
       'line_items[0][quantity]': '1',
       'line_items[0][price_data][currency]': 'eur',
       'line_items[0][price_data][unit_amount]': String(plan.amountCents),
+      'line_items[0][price_data][recurring][interval]': 'month',
+      'line_items[0][price_data][recurring][interval_count]': String(plan.intervalCount),
       'line_items[0][price_data][product_data][name]': plan.name,
       success_url: `${origin}/plus?status=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/plus?status=cancelled`,
       client_reference_id: user.id,
       'metadata[user_id]': user.id,
       'metadata[plan]': body.plan,
-      'metadata[months]': String(plan.months),
+      'subscription_data[metadata][user_id]': user.id,
+      'subscription_data[metadata][plan]': body.plan,
     })
     if (user.email) params.set('customer_email', user.email)
 

@@ -22,3 +22,4 @@
 - [ ] Умное редактирование (пересобрать день, заменить место, часы работы)
 - [ ] Совместные поездки
 - [ ] Релиз-ноты
+- [ ] PlanVia Pro: accept draft (tables), deploy functions (create-plus-checkout, track-affiliate-click, import-affiliate-conversions, apply-cashback), add TRAVELPAYOUTS_API_TOKEN, schedule daily conversion import

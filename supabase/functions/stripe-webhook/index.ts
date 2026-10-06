@@ -69,9 +69,12 @@ Deno.serve(async (req) => {
       const row = {
         user_id: userId,
         status: 'active',
-        plan: session.metadata.plan,
+        plan_tier: session.metadata.plan || 'plus',
+        current_period_start: new Date().toISOString(),
         current_period_end: end.toISOString(),
-        stripe_session_id: session.id,
+        cancel_at_period_end: false,
+        stripe_customer_id: session.customer || null,
+        stripe_subscription_id: session.id,
         updated_at: new Date().toISOString(),
       }
 

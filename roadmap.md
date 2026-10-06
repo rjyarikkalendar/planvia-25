@@ -13,3 +13,12 @@
 - [x] Replace nearly static train and hotel tile clips with visibly moving videos.
 - [x] Autoplay visible mobile service tiles at 0.8× speed; autoplay all desktop tiles and dissolve their tint on hover.
 - [x] Add persistent system-aware dark theme with a radial transition, German interface with English content fallbacks, and English admin management screens.
+
+## PlanVia Plus
+- [x] AI-консьерж на странице плана (чат, история в аккаунте, 3 бесплатных вопроса) — заработает после принятия драфта и развёртывания функции
+- [ ] Stripe (свой аккаунт): create-checkout, customer-portal, stripe-webhook — ждёт подтверждения пользователя
+- [ ] Карточки советов по дням, чек-лист сборов
+- [ ] PDF-экспорт и офлайн-просмотр
+- [ ] Умное редактирование (пересобрать день, заменить место, часы работы)
+- [ ] Совместные поездки
+- [ ] Релиз-ноты

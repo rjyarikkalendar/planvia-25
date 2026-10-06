@@ -126,7 +126,9 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
       // we trust our DB completely and never go back to Google. No auto-refresh.
       // External photo URLs (rare legacy) are migrated separately by migrate-place-images,
       // not by re-running the full enrich pipeline.
-      if (place.google_place_id && place.photos && place.photos.length > 0) {
+      // Integrity check: only skip when core data (coords + address) is also present.
+      const isComplete = place.latitude != null && place.longitude != null && !!place.address;
+      if (place.google_place_id && place.photos && place.photos.length > 0 && isComplete) {
         console.log(`[enrich-places] Place "${place.name}" already in DB (gpid + photos), skipping Google calls`);
         results.push({ placeId, name: place.name, status: "skipped" });
         continue;
@@ -328,6 +330,9 @@ async function enrichPlaces(supabase: any, placeIds: string[], storageBaseUrl: s
         address: gPlace.formatted_address || place.address,
         name: gPlace.name || place.name,
       };
+      if (updateData.latitude != null && updateData.longitude != null) {
+        updateData.needs_geocoding = false;
+      }
 
       if (photoUrls.length > 0) {
         updateData.photos = photoUrls;

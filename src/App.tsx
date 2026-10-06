@@ -71,6 +71,7 @@ function App() {
             <Route path="/legal" element={<><PageHead title="Terms & Privacy — planvia" description="planvia terms of service and privacy policy." path="/legal" /><Legal /></>} />
             <Route path="/legal/:section" element={<><PageHead title="Terms & Privacy — planvia" description="planvia terms of service and privacy policy." path="/legal" /><Legal /></>} />
             <Route path="/subscription" element={<Subscription />} />
+            <Route path="/plus" element={<><PageHead title="PlanVia Plus — unlimited AI trip planning" description="PlanVia Plus: unlimited plans, AI concierge, PDF export and offline access." path="/plus" /><Subscription /></>} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="/releases" element={<><PageHead title="Release notes — planvia" description="What's new in planvia: product updates and release notes." path="/releases" /><ReleaseNote /></>} />
             <Route path="/releases/:date" element={<ReleaseNote />} />

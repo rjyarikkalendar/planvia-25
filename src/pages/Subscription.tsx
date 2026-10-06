@@ -1,68 +1,171 @@
+import { useEffect, useState } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import MainNav from "@/components/MainNav";
 import { Button } from "@/components/ui/button";
-import { Check, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Check, Sparkles, Loader2 } from "lucide-react";
 import { useLanguage } from "@/i18n";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { PLUS_PLANS, type PlusPlanId } from "@/config/stripe";
 
 const Subscription = () => {
   const { language } = useLanguage();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState<PlusPlanId | null>(null);
+  const [selected, setSelected] = useState<PlusPlanId>("quarterly");
+
   const isRu = language === "ru";
   const isEs = language === "es";
   const isDe = language === "de";
 
   const t = {
-    title: isRu ? "Planvia Plus" : isEs ? "Planvia Plus" : "Planvia Plus",
+    title: "PlanVia Plus",
     subtitle: isRu
       ? "Безлимитное планирование путешествий"
-      : isEs ? "Planificación de viajes ilimitada" : isDe ? "Unbegrenzt Reisen planen" : "Unlimited trip planning",
-    price: "10€",
-    period: isRu ? "за 2 месяца" : isEs ? "por 2 meses" : isDe ? "für 2 Monate" : "for 2 months",
+      : isEs
+      ? "Planificación de viajes ilimitada"
+      : isDe
+      ? "Unbegrenzt Reisen planen"
+      : "Unlimited trip planning",
     features: isRu
-      ? ["Безлимит планов", "Приоритетная генерация", "Поддержка 24/7"]
+      ? ["Безлимит планов", "AI-консьерж без ограничений", "PDF-экспорт и офлайн-доступ", "Приоритетная генерация"]
       : isEs
-      ? ["Planes ilimitados", "Generación prioritaria", "Soporte 24/7"]
-      : isDe ? ["Unbegrenzt Reisepläne", "Bevorzugte Erstellung", "Support rund um die Uhr"]
-      : ["Unlimited plans", "Priority generation", "24/7 support"],
-    cta: isRu ? "Скоро" : isEs ? "Próximamente" : isDe ? "Demnächst" : "Coming soon",
-    note: isRu
-      ? "Подписки будут доступны после подключения Stripe. Мы свяжемся с вами по email."
+      ? ["Planes ilimitados", "Concierge IA sin límites", "Exportar PDF y acceso offline", "Generación prioritaria"]
+      : isDe
+      ? ["Unbegrenzte Reisepläne", "KI-Concierge ohne Limits", "PDF-Export & Offline-Zugriff", "Bevorzugte Erstellung"]
+      : ["Unlimited plans", "Unlimited AI concierge", "PDF export & offline access", "Priority generation"],
+    perMonth: isRu ? "/мес" : isEs ? "/mes" : isDe ? "/Monat" : "/mo",
+    total: isRu ? "всего" : isEs ? "total" : isDe ? "gesamt" : "total",
+    save33: isRu ? "Выгода 33%" : isEs ? "Ahorra 33%" : isDe ? "33% sparen" : "Save 33%",
+    save50: isRu ? "Выгода 50%" : isEs ? "Ahorra 50%" : isDe ? "50% sparen" : "Save 50%",
+    months1: isRu ? "1 месяц" : isEs ? "1 mes" : isDe ? "1 Monat" : "1 month",
+    months3: isRu ? "3 месяца" : isEs ? "3 meses" : isDe ? "3 Monate" : "3 months",
+    months12: isRu ? "1 год" : isEs ? "1 año" : isDe ? "1 Jahr" : "1 year",
+    cta: isRu ? "Оформить Plus" : isEs ? "Obtener Plus" : isDe ? "Plus holen" : "Get Plus",
+    loginFirst: isRu
+      ? "Войдите в аккаунт, чтобы оформить Plus"
       : isEs
-      ? "Las suscripciones estarán disponibles después de conectar Stripe."
-      : isDe ? "Abonnements sind verfügbar, sobald Stripe verbunden ist."
-      : "Subscriptions will be available once Stripe is connected.",
+      ? "Inicia sesión para obtener Plus"
+      : isDe
+      ? "Melde dich an, um Plus zu erhalten"
+      : "Sign in to get Plus",
+    success: isRu
+      ? "Оплата прошла! Plus активируется в течение минуты."
+      : isEs
+      ? "¡Pago completado! Plus se activará en un minuto."
+      : isDe
+      ? "Zahlung erfolgreich! Plus wird in Kürze aktiviert."
+      : "Payment successful! Plus will be activated within a minute.",
+    cancelled: isRu
+      ? "Оплата отменена. Вы можете попробовать снова в любой момент."
+      : isEs
+      ? "Pago cancelado. Puedes intentarlo de nuevo cuando quieras."
+      : isDe
+      ? "Zahlung abgebrochen. Du kannst es jederzeit erneut versuchen."
+      : "Payment cancelled. You can try again anytime.",
   };
+
+  useEffect(() => {
+    const status = searchParams.get("status");
+    if (status === "success") {
+      toast.success(t.success);
+      setSearchParams({}, { replace: true });
+    } else if (status === "cancelled") {
+      toast.info(t.cancelled);
+      setSearchParams({}, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const checkout = async () => {
+    setLoading(selected);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.info(t.loginFirst);
+        navigate("/auth");
+        return;
+      }
+      const { data, error } = await supabase.functions.invoke("create-plus-checkout", {
+        body: { plan: selected, origin: window.location.origin },
+      });
+      if (error || !data?.url) throw new Error(data?.error || error?.message || "checkout_failed");
+      window.location.href = data.url;
+    } catch (e) {
+      console.error(e);
+      toast.error("Checkout failed. Please try again.");
+      setLoading(null);
+    }
+  };
+
+  const planLabel = (id: PlusPlanId) =>
+    id === "monthly" ? t.months1 : id === "quarterly" ? t.months3 : t.months12;
+  const badgeLabel = (id: PlusPlanId) =>
+    id === "quarterly" ? t.save33 : id === "yearly" ? t.save50 : null;
 
   return (
     <div className="min-h-screen bg-background">
       <MainNav />
-      <main className="container mx-auto px-4 py-10 max-w-2xl">
-        <div className="bg-card rounded-3xl border border-border shadow-sm p-8 text-center space-y-6">
+      <main className="container mx-auto px-4 py-10 max-w-3xl">
+        <div className="text-center space-y-3 mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10">
             <Sparkles className="h-7 w-7 text-primary" />
           </div>
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">{t.title}</h1>
-            <p className="text-muted-foreground mt-1">{t.subtitle}</p>
-          </div>
-          <div>
-            <span className="text-5xl font-bold text-foreground">{t.price}</span>
-            <span className="text-muted-foreground ml-2">{t.period}</span>
-          </div>
-          <ul className="text-left space-y-2 max-w-sm mx-auto">
-            {t.features.map((f) => (
-              <li key={f} className="flex items-center gap-2 text-foreground">
-                <Check className="h-5 w-5 text-primary flex-shrink-0" />
-                <span>{f}</span>
-              </li>
-            ))}
-          </ul>
+          <h1 className="text-3xl font-bold text-foreground">{t.title}</h1>
+          <p className="text-muted-foreground">{t.subtitle}</p>
+        </div>
+
+        <div className="grid sm:grid-cols-3 gap-4 mb-8">
+          {PLUS_PLANS.map((p) => {
+            const badge = badgeLabel(p.id);
+            const active = selected === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setSelected(p.id)}
+                className={`relative rounded-2xl border p-5 text-left transition-all ${
+                  active
+                    ? "border-primary bg-primary/5 shadow-md ring-1 ring-primary"
+                    : "border-border bg-card hover:border-primary/50"
+                }`}
+              >
+                {badge && (
+                  <Badge className="absolute -top-2.5 right-3 text-xs">{badge}</Badge>
+                )}
+                <div className="text-sm text-muted-foreground">{planLabel(p.id)}</div>
+                <div className="mt-1">
+                  <span className="text-3xl font-bold text-foreground">{p.priceEur}€</span>
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  {(p.priceEur / p.months).toFixed(2)}€{t.perMonth}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <ul className="space-y-2 max-w-sm mx-auto mb-8">
+          {t.features.map((f) => (
+            <li key={f} className="flex items-center gap-2 text-foreground">
+              <Check className="h-5 w-5 text-primary flex-shrink-0" />
+              <span>{f}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="text-center">
           <Button
-            className="w-full max-w-sm"
-            onClick={() => toast.info(t.note)}
+            size="lg"
+            className="px-10"
+            disabled={loading !== null}
+            onClick={checkout}
           >
+            {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             {t.cta}
           </Button>
-          <p className="text-xs text-muted-foreground">{t.note}</p>
         </div>
       </main>
     </div>

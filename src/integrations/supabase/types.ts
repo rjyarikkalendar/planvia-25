@@ -176,6 +176,41 @@ export type Database = {
         }
         Relationships: []
       }
+      concierge_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          trip_plan_id: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          trip_plan_id: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          trip_plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "concierge_messages_trip_plan_id_fkey"
+            columns: ["trip_plan_id"]
+            isOneToOne: false
+            referencedRelation: "trip_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       geo_cities: {
         Row: {
           aliases: string[]

@@ -24,7 +24,7 @@ Für die meisten Funktionen ist ein Konto erforderlich. Du verpflichtest dich, k
 
 3. Abonnement und Zahlung
 Kostenlos: 1 Plan für Gäste, 5 Pläne für registrierte Nutzer.
-Planvia Plus: 10 € für 2 Monate, unbegrenzt viele Pläne.
+Planvia Plus: 4,99 € für 1 Monat, 10,99 € für 3 Monate oder 29,99 € für 1 Jahr, unbegrenzt viele Pläne. Der gesamte Betrag wird zu Beginn jedes gewählten Abrechnungszeitraums abgebucht.
 Zahlungen werden über Stripe abgewickelt. Das Abonnement verlängert sich automatisch bis zur Kündigung.
 
 4. Widerrufsrecht (14 Tage)
@@ -46,7 +46,7 @@ Es gilt estnisches und EU-Recht. Streitigkeiten werden vor den Gerichten am Sitz
 
 3. Подписка и оплата
 Бесплатный план: 1 план для гостей, 5 планов для зарегистрированных пользователей.
-Подписка Planvia Plus: 10€ за 2 месяца, безлимитное количество планов.
+Подписка Planvia Plus: 4,99€ за 1 месяц, 10,99€ за 3 месяца или 29,99€ за 1 год, безлимитное количество планов. Полная сумма списывается в начале каждого выбранного периода подписки.
 Оплата проводится через Stripe. Подписка продлевается автоматически до отмены.
 
 4. Право на отказ (14 дней)
@@ -67,7 +67,7 @@ Most features require an account. You agree to provide accurate information and 
 
 3. Subscription & payment
 Free tier: 1 plan for guests, 5 plans for registered users.
-Planvia Plus: €10 for 2 months, unlimited plans.
+Planvia Plus: €4.99 for 1 month, €10.99 for 3 months or €29.99 for 1 year, unlimited plans. The full amount is charged at the start of each selected subscription period.
 Payments are processed by Stripe. Subscriptions renew automatically until cancelled.
 
 4. Right of withdrawal (14 days)
@@ -88,7 +88,7 @@ La mayoría de funciones requieren cuenta. Debes proporcionar datos veraces y ma
 
 3. Suscripción y pago
 Gratis: 1 plan para invitados, 5 para usuarios registrados.
-Planvia Plus: 10€ por 2 meses, planes ilimitados.
+Planvia Plus: 4,99€ por 1 mes, 10,99€ por 3 meses o 29,99€ por 1 año, planes ilimitados. El importe total se cobra al inicio de cada período de suscripción elegido.
 Los pagos se procesan con Stripe y se renuevan automáticamente hasta su cancelación.
 
 4. Derecho de desistimiento (14 días)
@@ -247,7 +247,8 @@ const Legal = () => {
   const lang = language === "ru" ? "ru" : language === "es" ? "es" : "en";
   const navLang = language === 'de' ? 'de' : lang;
   const current = (SECTIONS.find((s) => s.id === section)?.id || "terms") as SectionId;
-  const sec = SECTIONS.find((s) => s.id === current)!;
+  const sec = SECTIONS.find((s) => s.id === current);
+  if (!sec) return null;
   return (
     <div className="min-h-screen bg-background">
       <MainNav />

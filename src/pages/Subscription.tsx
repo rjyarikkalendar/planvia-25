@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import MainNav from "@/components/MainNav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,7 @@ const Subscription = () => {
   const [selected, setSelected] = useState<PlusPlanId>("quarterly");
   const initialTier = searchParams.get("tier");
   const [tier, setTier] = useState<"plus" | ProTier>(PRO_ENABLED && (initialTier === "creator" || initialTier === "agency") ? initialTier : "plus");
-  const priceOf = (id: PlusPlanId) => (tier === "plus" ? PLUS_PLANS.find((p) => p.id === id)!.priceEur : PRO_PRICES[tier][id]);
+  const priceOf = (id: PlusPlanId) => (tier === "plus" ? PLUS_PLANS.find((p) => p.id === id)?.priceEur ?? 0 : PRO_PRICES[tier][id]);
   const L = (en: string, ru: string, es: string, de: string) => (language === "ru" ? ru : language === "es" ? es : language === "de" ? de : en);
   const proFeatures: Record<ProTier, string[]> = {
     creator: [
@@ -62,7 +62,7 @@ const Subscription = () => {
     months1: isRu ? "1 месяц" : isEs ? "1 mes" : isDe ? "1 Monat" : "1 month",
     months3: isRu ? "3 месяца" : isEs ? "3 meses" : isDe ? "3 Monate" : "3 months",
     months12: isRu ? "1 год" : isEs ? "1 año" : isDe ? "1 Jahr" : "1 year",
-    cta: isRu ? "Оформить Plus" : isEs ? "Obtener Plus" : isDe ? "Plus holen" : "Get Plus",
+    cta: isRu ? "Оформить подписку Plus" : isEs ? "Suscribirse a Plus" : isDe ? "Plus abonnieren" : "Subscribe to Plus",
     loginFirst: isRu
       ? "Войдите в аккаунт, чтобы оформить Plus"
       : isEs
@@ -122,8 +122,17 @@ const Subscription = () => {
 
   const planLabel = (id: PlusPlanId) =>
     id === "monthly" ? t.months1 : id === "quarterly" ? t.months3 : t.months12;
-  const badgeLabel = (id: PlusPlanId) =>
-    id === "quarterly" ? t.save33 : id === "yearly" ? t.save50 : null;
+  const badgeLabel = (id: PlusPlanId) => {
+    const plan = PLUS_PLANS.find((p) => p.id === id);
+    if (!plan || plan.months === 1) return null;
+    const savings = Math.round((1 - priceOf(id) / (priceOf("monthly") * plan.months)) * 100);
+    return L(`Save ${savings}%`, `Выгода ${savings}%`, `Ahorra ${savings}%`, `${savings}% sparen`);
+  };
+  const renewalLabel = (id: PlusPlanId) => id === "monthly"
+    ? L("Billed every month", "Списание каждый месяц", "Cobro mensual", "Monatliche Abbuchung")
+    : id === "quarterly"
+    ? L("Billed every 3 months", "Списание каждые 3 месяца", "Cobro cada 3 meses", "Abbuchen alle 3 Monate")
+    : L("Billed every year", "Списание каждый год", "Cobro anual", "Jährliche Abbuchung");
 
   return (
     <div className="min-h-screen bg-background">
@@ -135,6 +144,7 @@ const Subscription = () => {
           </div>
           <h1 className="text-3xl font-bold text-foreground">{tier === "plus" ? t.title : tier === "creator" ? "PlanVia Pro Creator" : "PlanVia Pro Agency"}</h1>
           <p className="text-muted-foreground">{tier === "plus" ? t.subtitle : L("For travel creators and agencies", "Для блогеров и турагентств", "Para creadores y agencias de viajes", "Für Reise-Creator und Reisebüros")}</p>
+          <p className="text-sm text-muted-foreground">{L("Recurring subscription · renews automatically until cancelled", "Подписка · автоматическое продление до отмены", "Suscripción · renovación automática hasta su cancelación", "Abonnement · automatische Verlängerung bis zur Kündigung")}</p>
         </div>
 
         {PRO_ENABLED && <div className="mx-auto mb-6 grid max-w-md grid-cols-3 gap-1 rounded-full border border-border bg-muted p-1" role="tablist">
@@ -167,11 +177,12 @@ const Subscription = () => {
                 )}
                 <div className="text-sm text-muted-foreground">{planLabel(p.id)}</div>
                 <div className="mt-1">
-                  <span className="text-3xl font-bold text-foreground">{price}€</span>
+                  <span className="text-3xl font-bold text-foreground">{price.toFixed(2)}€</span>
                 </div>
                 <div className="text-xs text-muted-foreground mt-1">
                   {(price / p.months).toFixed(2)}€{t.perMonth}
                 </div>
+                <div className="text-xs text-muted-foreground mt-2">{renewalLabel(p.id)}</div>
               </button>
             );
           })}
@@ -194,8 +205,16 @@ const Subscription = () => {
             onClick={checkout}
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            {tier === "plus" ? t.cta : L("Get Pro", "Оформить Pro", "Obtener Pro", "Pro holen")}
+            {tier === "plus" ? t.cta : L("Subscribe to Pro", "Оформить подписку Pro", "Suscribirse a Pro", "Pro abonnieren")}
           </Button>
+          <p className="text-sm text-muted-foreground">{priceOf(selected).toFixed(2)}€ · {renewalLabel(selected)}</p>
+          <nav aria-label={L("Legal documents", "Юридические документы", "Documentos legales", "Rechtliche Dokumente")} className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <Link className="underline underline-offset-4 hover:text-foreground" to="/legal/terms">{L("Terms of Service", "Условия использования", "Términos de servicio", "Nutzungsbedingungen")}</Link>
+            <Link className="underline underline-offset-4 hover:text-foreground" to="/legal/privacy">{L("Privacy Policy", "Конфиденциальность", "Privacidad", "Datenschutz")}</Link>
+            <Link className="underline underline-offset-4 hover:text-foreground" to="/legal/refund">{L("Refund Policy", "Возвраты", "Reembolsos", "Rückerstattungen")}</Link>
+            <Link className="underline underline-offset-4 hover:text-foreground" to="/legal/cookies">{L("Cookies", "Cookies", "Cookies", "Cookies")}</Link>
+            <Link className="underline underline-offset-4 hover:text-foreground" to="/legal/imprint">{L("Company details", "Реквизиты компании", "Datos de la empresa", "Impressum")}</Link>
+          </nav>
           {tier !== "plus" && (
             <div><button type="button" onClick={() => navigate("/pro")} className="text-sm text-muted-foreground underline underline-offset-4">{L("Open Pro dashboard", "Открыть кабинет Pro", "Abrir panel Pro", "Pro-Dashboard öffnen")}</button></div>
           )}

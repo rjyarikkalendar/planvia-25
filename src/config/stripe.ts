@@ -5,8 +5,8 @@ export const STRIPE_PUBLISHABLE_KEY =
 
 export const PLUS_PLANS = [
   { id: "monthly", months: 1, priceEur: 4.99, badgeKey: null },
-  { id: "quarterly", months: 3, priceEur: 10, badgeKey: "plus.badge.save33", preselected: true },
-  { id: "yearly", months: 12, priceEur: 30, badgeKey: "plus.badge.save50" },
+  { id: "quarterly", months: 3, priceEur: 10.99, badgeKey: "plus.badge.save27", preselected: true },
+  { id: "yearly", months: 12, priceEur: 29.99, badgeKey: "plus.badge.save50" },
 ] as const;
 
 export type PlusPlanId = (typeof PLUS_PLANS)[number]["id"];

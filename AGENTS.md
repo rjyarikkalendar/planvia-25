@@ -11,3 +11,4 @@
 - Keep plan days contiguous from 1 via statement-level triggers on trip_plan_places (normalize_plan_days); every client and edge function stays consistent without its own renumbering.
 - Run the plan concierge through the plan-concierge edge function with per-user, per-plan history in concierge_messages; the server enforces the free-question trial so clients cannot bypass it.
 - Attribute Pro (creator/agency) traffic only through the `track-affiliate-click` edge function and credit cashback only server-side from imported partner conversions; clients can never write clicks, conversions or ledger rows.
+- Serve subscription plans, features and limits from `subscription_plans`/`subscription_features`/`app_limits` via `api-web-subscription` (EUR, Stripe) and `api-ios-subscription` (App Store product IDs); checkout and limit checks read the same rows, so prices never diverge between clients.

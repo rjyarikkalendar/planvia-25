@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
+import { readdirSync, readFileSync } from "node:fs";
 import { PLUS_PLANS } from "../config/stripe";
 
-// Evaluate the actual server catalog without starting Deno or contacting Stripe.
-const source = readFileSync("supabase/functions/create-plus-checkout/index.ts", "utf8");
-const catalog = source.match(/const PLANS[^=]*= (\{[\s\S]*?\n\})/);
-if (!catalog) throw new Error("Checkout price catalog not found");
-const serverPlans = runInNewContext(`(${catalog[1]})`) as Record<string, { amountCents: number; intervalCount: number }>;
+// Approved Plus prices: the seeded server catalog and the offline fallback must both match.
+const seed = readdirSync("supabase/migrations").map((f) => readFileSync(`supabase/migrations/${f}`, "utf8")).find((s) => s.includes("INSERT INTO public.subscription_plans")) ?? "";
 
 describe("Approved Plus subscription prices", () => {
   it.each([
@@ -17,7 +13,6 @@ describe("Approved Plus subscription prices", () => {
   ] as const)("charges %s at the approved price and interval", (id, months, euros, cents) => {
     expect(PLUS_PLANS.find((p) => p.id === id)?.priceEur).toBe(euros);
     expect(PLUS_PLANS.find((p) => p.id === id)?.months).toBe(months);
-    expect(serverPlans[id].amountCents).toBe(cents);
-    expect(serverPlans[id].intervalCount).toBe(months);
+    expect(seed).toMatch(new RegExp(`\\('${id}',${months},${cents},`));
   });
 });

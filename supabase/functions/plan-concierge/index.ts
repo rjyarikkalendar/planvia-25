@@ -45,8 +45,10 @@ Deno.serve(async (req) => {
       .select("id", { count: "exact", head: true })
       .eq("user_id", user.id)
       .eq("role", "user");
-    if ((count ?? 0) >= FREE_TRIAL_QUESTIONS) {
-      return json({ error: "upgrade_required", used: count, limit: FREE_TRIAL_QUESTIONS }, 403);
+    const { data: lim } = await admin.from("app_limits").select("value").eq("key", "concierge_free_questions").maybeSingle();
+    const freeLimit = lim?.value ?? FREE_TRIAL_QUESTIONS;
+    if ((count ?? 0) >= freeLimit) {
+      return json({ error: "upgrade_required", used: count, limit: freeLimit }, 403);
     }
   }
 

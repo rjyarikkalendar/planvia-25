@@ -17,6 +17,7 @@ import { BackfillPlacesCard } from "@/components/BackfillPlacesCard";
 import { AuditPlaceImagesCard } from "@/components/AuditPlaceImagesCard";
 import { NotifyReleaseCard } from "@/components/NotifyReleaseCard";
 import { AppPromoStatsCard } from "@/components/AppPromoStatsCard";
+import { SubscriptionCatalogCard } from "@/components/SubscriptionCatalogCard";
 
 
 interface PlaceRow {
@@ -446,6 +447,7 @@ const AdminPlans = () => {
         <AuditPlaceImagesCard />
         <NotifyReleaseCard />
         <AppPromoStatsCard />
+        <SubscriptionCatalogCard />
         <Card>
 
           <CardHeader>

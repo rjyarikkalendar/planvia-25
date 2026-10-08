@@ -204,7 +204,7 @@ const Subscription = () => {
         </div>
 
         <ul className="space-y-2 max-w-sm mx-auto mb-8">
-          {(tier === "plus" ? t.features : proFeatures[tier]).map((f) => (
+          {(tier === "plus" ? (catalog?.features?.length ? catalog.features : t.features) : proFeatures[tier]).map((f) => (
             <li key={f} className="flex items-center gap-2 text-foreground">
               <Check className="h-5 w-5 text-primary flex-shrink-0" />
               <span>{f}</span>

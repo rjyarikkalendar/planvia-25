@@ -4,9 +4,6 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 // Recurring Stripe subscriptions: interval_count in months.
 // The plan key is stored as user_subscriptions.plan_tier; Pro keys start with "pro_".
 const PLANS: Record<string, { intervalCount: number; amountCents: number; name: string }> = {
-  monthly: { intervalCount: 1, amountCents: 499, name: 'PlanVia Plus — 1 month' },
-  quarterly: { intervalCount: 3, amountCents: 1099, name: 'PlanVia Plus — 3 months' },
-  yearly: { intervalCount: 12, amountCents: 2999, name: 'PlanVia Plus — 12 months' },
   pro_creator_monthly: { intervalCount: 1, amountCents: 1499, name: 'PlanVia Pro Creator — 1 month' },
   pro_creator_quarterly: { intervalCount: 3, amountCents: 3000, name: 'PlanVia Pro Creator — 3 months' },
   pro_creator_yearly: { intervalCount: 12, amountCents: 9000, name: 'PlanVia Pro Creator — 12 months' },
@@ -42,7 +39,15 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json().catch(() => ({}))
-    const plan = PLANS[body?.plan]
+    // Plus prices come from the subscription_plans table; Pro stays in code until launch.
+    let plan = PLANS[body?.plan]
+    if (!plan && typeof body?.plan === 'string') {
+      const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+      const { data: row } = await admin.from('subscription_plans').select('months,price_cents,is_active,tier').eq('id', body.plan).maybeSingle()
+      if (row?.is_active && row.tier === 'plus') {
+        plan = { intervalCount: row.months, amountCents: row.price_cents, name: `PlanVia Plus — ${row.months === 12 ? '12 months' : row.months === 1 ? '1 month' : `${row.months} months`}` }
+      }
+    }
     if (!plan) {
       return new Response(JSON.stringify({ error: 'invalid_plan' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },

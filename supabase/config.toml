@@ -9,6 +9,10 @@ project_id = "nuhiqahpbaqblcraazwn"
     verify_jwt = false
   [functions.api-plans]
     verify_jwt = false
+  [functions.api-web-subscription]
+    verify_jwt = false
+  [functions.api-ios-subscription]
+    verify_jwt = false
   [functions.auth-email-hook]
     verify_jwt = false
   [functions.bulk-sync-cities]

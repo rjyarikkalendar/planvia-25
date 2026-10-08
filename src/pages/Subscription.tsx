@@ -18,7 +18,22 @@ const Subscription = () => {
   const [selected, setSelected] = useState<PlusPlanId>("quarterly");
   const initialTier = searchParams.get("tier");
   const [tier, setTier] = useState<"plus" | ProTier>(PRO_ENABLED && (initialTier === "creator" || initialTier === "agency") ? initialTier : "plus");
-  const priceOf = (id: PlusPlanId) => (tier === "plus" ? PLUS_PLANS.find((p) => p.id === id)?.priceEur ?? 0 : PRO_PRICES[tier][id]);
+  const [catalog, setCatalog] = useState<{ plans: Array<{ id: string; price: number; is_default: boolean }>; features: string[] } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-web-subscription?lang=${language}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!alive || !d) return;
+        setCatalog(d);
+        const def = d.plans?.find((p: { is_default: boolean }) => p.is_default);
+        if (def) setSelected(def.id);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [language]);
+  // Server catalog is the source of truth; local config is only an offline fallback.
+  const priceOf = (id: PlusPlanId) => (tier === "plus" ? catalog?.plans.find((p) => p.id === id)?.price ?? PLUS_PLANS.find((p) => p.id === id)?.priceEur ?? 0 : PRO_PRICES[tier][id]);
   const L = (en: string, ru: string, es: string, de: string) => (language === "ru" ? ru : language === "es" ? es : language === "de" ? de : en);
   const proFeatures: Record<ProTier, string[]> = {
     creator: [

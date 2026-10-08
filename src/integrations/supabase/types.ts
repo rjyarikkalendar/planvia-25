@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_limits: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string
+          value: number
+        }
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string
+          value?: number
+        }
+        Relationships: []
+      }
       app_promo_events: {
         Row: {
           created_at: string
@@ -679,6 +700,84 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_features: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          platforms: string[]
+          sort_order: number
+          text: Json
+          tier: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          platforms?: string[]
+          sort_order?: number
+          text?: Json
+          tier?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          platforms?: string[]
+          sort_order?: number
+          text?: Json
+          tier?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      subscription_plans: {
+        Row: {
+          created_at: string
+          currency: string
+          id: string
+          ios_product_id: string | null
+          is_active: boolean
+          is_default: boolean
+          months: number
+          name: Json
+          price_cents: number
+          sort_order: number
+          tier: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          id: string
+          ios_product_id?: string | null
+          is_active?: boolean
+          is_default?: boolean
+          months: number
+          name?: Json
+          price_cents: number
+          sort_order?: number
+          tier?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          id?: string
+          ios_product_id?: string | null
+          is_active?: boolean
+          is_default?: boolean
+          months?: number
+          name?: Json
+          price_cents?: number
+          sort_order?: number
+          tier?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       trip_plan_places: {
         Row: {
           created_at: string | null
@@ -941,6 +1040,10 @@ export type Database = {
       delete_user_account_data: {
         Args: { p_user_id: string }
         Returns: undefined
+      }
+      get_app_limit: {
+        Args: { _default: number; _key: string }
+        Returns: number
       }
       has_active_subscription: { Args: { _user_id: string }; Returns: boolean }
       has_role: {

@@ -15,6 +15,8 @@
 - [x] Add persistent system-aware dark theme with a radial transition, German interface with English content fallbacks, and English admin management screens.
 
 ## PlanVia Plus
+- [x] Update Plus prices in the page and Stripe checkout, label recurring billing, link and verify all five legal pages (Oct 8; three price tests passed).
+- [ ] Finalize legal company disclosures — blocked on verified legal name, registration, address, VAT status and contact details from the owner.
 - [x] AI-консьерж на странице плана (чат, история в аккаунте, 3 бесплатных вопроса) — заработает после принятия драфта и развёртывания функции
 - [ ] Stripe (свой аккаунт): create-checkout, customer-portal, stripe-webhook — ждёт подтверждения пользователя
 - [x] Карточки советов по дням, чек-лист сборов (Plus-инструменты → консьерж)

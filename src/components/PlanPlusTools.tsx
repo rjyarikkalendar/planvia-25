@@ -33,8 +33,6 @@ export default function PlanPlusTools({ planId, plan }: { planId: string; plan: 
   const items = [
     { icon: FileDown, label: t.pdf, run: () => window.print() },
     { icon: saved ? Check : WifiOff, label: saved ? t.saved : t.offline, run: saveOffline },
-    { icon: Lightbulb, label: t.tips, run: () => ask(t.tipsQ) },
-    { icon: Backpack, label: t.pack, run: () => ask(t.packQ) },
   ];
 
   return (
@@ -43,7 +41,7 @@ export default function PlanPlusTools({ planId, plan }: { planId: string; plan: 
         <Crown className="h-5 w-5 text-primary" />
         <h2 className="text-lg font-semibold text-foreground">{t.title}</h2>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-2 gap-2">
         {items.map(({ icon: Icon, label, run }) => (
           <Button key={label} variant="outline" className="h-auto py-3 flex-col gap-1.5" disabled={!isPlus} onClick={run}>
             <Icon className="h-5 w-5" />

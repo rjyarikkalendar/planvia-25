@@ -31,7 +31,8 @@ const Header = ({
 }: HeaderProps) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const walletLabel = ({ ru: "Кошелёк", es: "Billetera", de: "Wallet" } as Record<string, string>)[language] ?? "Wallet";
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -151,6 +152,8 @@ const Header = ({
             >
               {t('route')}
             </button>
+            {tripId && <Link to={`/concierge/${tripId}`} className={cn("nav-tab", location.pathname.includes("/concierge") ? "active" : "")}>AI-Concierge</Link>}
+            {tripId && <Link to={`/wallet/${tripId}`} className={cn("nav-tab", location.pathname.includes("/wallet") ? "active" : "")}>{walletLabel}</Link>}
           </div>
         </div>
       )}

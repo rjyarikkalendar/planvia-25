@@ -30,6 +30,7 @@ import ProDashboard from './pages/ProDashboard';
 import ProPlanPage from './pages/ProPlanPage';
 import { PRO_ENABLED } from './config/pro';
 import CookieBanner from './components/CookieBanner';
+import PlanTabPage from './pages/PlanTabPage';
 import ReleaseNote from './pages/ReleaseNote';
 import PageHead from './components/PageHead';
 import { ThemeProvider } from 'next-themes';
@@ -65,6 +66,8 @@ function App() {
             <Route path="/plan/:tripId" element={<Index />} />
             {PRO_ENABLED && <Route path="/p/:handle/:tripId" element={<ProPlanPage />} />}
             {PRO_ENABLED && <Route path="/pro" element={<><PageHead title="PlanVia Pro — for creators & travel agencies" description="Personal plan links, analytics, branding and cashback for travel creators and agencies." path="/pro" /><ProDashboard /></>} />}
+            <Route path="/concierge/:tripId" element={<PlanTabPage tab="concierge" />} />
+            <Route path="/wallet/:tripId" element={<PlanTabPage tab="wallet" />} />
             <Route path="/route/:tripId" element={<RouteView />} />
             <Route path="/route" element={<RouteView />} />
             <Route path="/ai-planner" element={<><PageHead title="AI trip planner — planvia" description="Answer a few questions and get a personalized day-by-day travel itinerary built by AI." path="/ai-planner" /><AiPlanner /></>} />

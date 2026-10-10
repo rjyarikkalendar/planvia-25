@@ -11,6 +11,7 @@ import Auth from './pages/Auth';
 import Verify from './pages/Verify';
 import AdminSync from './pages/AdminSync';
 import AdminPlans from './pages/AdminPlans';
+import AdminTools from './pages/AdminTools';
 import Booking from './pages/Booking';
 import TripServicePage from './pages/TripServicePage';
 import Cashback from './pages/Cashback';

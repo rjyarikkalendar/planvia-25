@@ -87,6 +87,7 @@ function App() {
             <Route path="/payment/failure" element={<PaymentResult variant="failure" />} />
             <Route path="/payment/abandoned" element={<PaymentResult variant="abandoned" />} />
             <Route path="/admin/sync" element={<AdminGuard><AdminSync /></AdminGuard>} />
+            <Route path="/admin/tools" element={<AdminGuard><AdminTools /></AdminGuard>} />
             <Route path="/admin/plans" element={<AdminGuard><AdminPlans /></AdminGuard>} />
           </Routes>
           <PlaceDetailPanel />

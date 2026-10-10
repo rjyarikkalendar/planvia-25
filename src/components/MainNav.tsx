@@ -7,6 +7,8 @@ import { useLanguage } from "@/i18n";
 import { cn } from "@/lib/utils";
 import LanguageSelector from "@/components/LanguageSelector";
 import ThemeToggle from "@/components/ThemeToggle";
+import logoPlus from "@/assets/logo-plus.png.asset.json";
+import { usePlus } from "@/hooks/usePlus";
 
 const MainNav = () => {
   const location = useLocation();

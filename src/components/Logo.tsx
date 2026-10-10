@@ -1,6 +1,7 @@
 
 import { Link } from "react-router-dom";
 import logoPlus from "@/assets/logo-plus.png.asset.json";
+import logoDefault from "@/assets/logo-default.png.asset.json";
 import { usePlus } from "@/hooks/usePlus";
 
 interface LogoProps {
@@ -18,7 +19,7 @@ const Logo = ({ size = "md" }: LogoProps) => {
   return (
     <Link to="/" className="flex items-center justify-center">
       <img
-        src={isPlus ? logoPlus.url : "/lovable-uploads/c95ddc63-de26-4831-9828-66d8398c77e2.png"}
+        src={isPlus ? logoPlus.url : logoDefault.url}
         alt="PlanVia Logo"
         className={`${sizeClasses[size]} object-contain rounded-md`}
       />

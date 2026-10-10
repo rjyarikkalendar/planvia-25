@@ -191,8 +191,9 @@ const BannerCarousel = () => {
                   {currentBanner.button}
                 </motion.p>
               )}
-
+            </div>
           </div>
+
         </motion.div>
       </AnimatePresence>
 

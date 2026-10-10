@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { motion, AnimatePresence, PanInfo } from "framer-motion";
+import { motion, AnimatePresence, PanInfo, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,7 @@ interface Banner {
   button?: string;
   index: number;
   image: string;
+  url?: string;
   object: {
     id: string;
     type: string;
@@ -34,6 +35,7 @@ const bannerImages: Record<string, string> = {
 const BannerCarousel = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const reduceMotion = useReducedMotion();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -92,7 +94,12 @@ const BannerCarousel = () => {
   };
 
   const handleBannerClick = (banner: Banner) => {
-    if (!isDragging && banner.object.type === "plan") {
+    if (isDragging) return;
+    if (banner.url) {
+      window.open(banner.url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (banner.object.type === "plan") {
       navigate(`/plan/${banner.object.id}`);
     }
   };
@@ -174,10 +181,13 @@ const BannerCarousel = () => {
           className="absolute inset-0 cursor-grab active:cursor-grabbing"
         >
           <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-black/20 z-10" />
-          <img
+          <motion.img
             src={imageUrl}
             alt={currentBanner.title}
             className="w-full h-full object-cover pointer-events-none"
+            initial={reduceMotion ? false : { scale: 1.12, x: "-2%" }}
+            animate={reduceMotion ? undefined : { scale: 1, x: "2%" }}
+            transition={{ duration: 10, ease: "linear" }}
           />
           <div className="absolute inset-0 z-20 p-6">
             <div className="flex flex-col justify-center items-center text-center h-full">

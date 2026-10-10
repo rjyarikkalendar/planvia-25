@@ -76,9 +76,11 @@ serve(async (req: Request) => {
         button: banner.button || undefined,
         index: banner.index,
         image: banner.image,
+        url: banner.link_url || undefined,
         object: {
-          id: banner.object_id,
-          type: banner.object_type
+          id: banner.object_id ?? banner.id,
+          type: banner.object_type,
+          url: banner.link_url || undefined
         }
       }));
 

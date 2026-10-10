@@ -53,11 +53,16 @@ const MainNav = () => {
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 flex-shrink-0">
           <img
-            src="/lovable-uploads/c95ddc63-de26-4831-9828-66d8398c77e2.png"
+            src={isPlus ? logoPlus.url : "/lovable-uploads/c95ddc63-de26-4831-9828-66d8398c77e2.png"}
             alt="PlanVia"
-            className="h-8 w-8 object-contain"
+            className="h-8 w-8 object-contain rounded-md"
           />
           <span className="text-xl font-bold text-primary">PlanVia</span>
+          {isPlus && (
+            <span className="rounded-full bg-warning px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-warning-foreground shadow-sm">
+              Plus
+            </span>
+          )}
         </Link>
 
         {/* Desktop Nav */}

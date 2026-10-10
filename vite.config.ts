@@ -10,6 +10,13 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    // Serve Lovable CDN assets locally in dev (they are relative URLs in prod/preview).
+    proxy: {
+      "/__l5e": {
+        target: "https://yourplanvia.com",
+        changeOrigin: true,
+      },
+    },
   },
   plugins: [
     react(),

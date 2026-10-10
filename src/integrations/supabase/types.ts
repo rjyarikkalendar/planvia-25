@@ -124,7 +124,8 @@ export type Database = {
           id: string
           image: string
           index: number
-          object_id: string
+          link_url: string | null
+          object_id: string | null
           object_type: Database["public"]["Enums"]["object_type"]
           title: string
           type: string
@@ -137,7 +138,8 @@ export type Database = {
           id?: string
           image: string
           index: number
-          object_id: string
+          link_url?: string | null
+          object_id?: string | null
           object_type: Database["public"]["Enums"]["object_type"]
           title: string
           type?: string
@@ -150,7 +152,8 @@ export type Database = {
           id?: string
           image?: string
           index?: number
-          object_id?: string
+          link_url?: string | null
+          object_id?: string | null
           object_type?: Database["public"]["Enums"]["object_type"]
           title?: string
           type?: string
@@ -1073,7 +1076,7 @@ export type Database = {
     Enums: {
       access: "ALL" | "PERSON" | "TEMPORARY"
       app_role: "admin" | "moderator" | "user"
-      object_type: "plan" | "sellers" | "hotel" | "event"
+      object_type: "plan" | "sellers" | "hotel" | "event" | "partner"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1203,7 +1206,7 @@ export const Constants = {
     Enums: {
       access: ["ALL", "PERSON", "TEMPORARY"],
       app_role: ["admin", "moderator", "user"],
-      object_type: ["plan", "sellers", "hotel", "event"],
+      object_type: ["plan", "sellers", "hotel", "event", "partner"],
     },
   },
 } as const

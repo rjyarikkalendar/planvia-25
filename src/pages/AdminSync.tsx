@@ -1,5 +1,5 @@
+import { AdminSectionNav } from "@/components/AdminSectionNav";
 import { SyncGeodataButton } from "@/components/SyncGeodataButton";
-import { LiveGenerationStatus } from "@/components/LiveGenerationStatus";
 import { LiveCitySyncStatus } from "@/components/LiveCitySyncStatus";
 import CityCountsCard from "@/components/CityCountsCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 const AdminSync = () => {
   return (
     <div className="container mx-auto py-8 px-4 space-y-4">
-      <LiveGenerationStatus />
+      <AdminSectionNav />
       <LiveCitySyncStatus />
       <Card>
         <CardHeader>

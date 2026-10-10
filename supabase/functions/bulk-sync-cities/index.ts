@@ -62,47 +62,60 @@ async function persist(
   }).eq("id", jobId);
 }
 
-async function runJob(
-  jobId: string,
-  supabaseUrl: string,
-  serviceRoleKey: string,
-  countries: CountryProgress[],
-  language: string,
-  maxCities: number,
-) {
+// Each invocation processes ONE (country, language) step, persists progress,
+// then re-invokes itself with action "continue". This keeps every worker far
+// below the edge wall-clock limit, so a long job can't silently die mid-way.
+function fireContinue(supabaseUrl: string, serviceRoleKey: string, jobId: string) {
+  const p = fetch(`${supabaseUrl}/functions/v1/bulk-sync-cities`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceRoleKey}` },
+    body: JSON.stringify({ action: "continue", jobId }),
+  }).then((r) => r.text()).catch((e) => console.error(`[bulk-sync-cities] continue dispatch failed`, e));
+  // @ts-ignore EdgeRuntime is provided by Supabase
+  EdgeRuntime.waitUntil(p);
+}
+
+async function runStep(jobId: string, supabaseUrl: string, serviceRoleKey: string) {
   const supabase = createClient(supabaseUrl, serviceRoleKey);
-  console.log(`[bulk-sync-cities] starting job ${jobId} with ${countries.length} countries, maxCities=${maxCities}`);
-   try {
-    for (const cp of countries) {
-      cp.status = "running";
-      cp.startedAt = Date.now();
-         await persist(supabase, jobId, countries, cp.code, false);
-       try {
-         let count = 0;
-         for (const lang of language === 'all' ? EUROPE_LANGUAGES : [language]) {
-           const result = await syncOneCountry(supabaseUrl, serviceRoleKey, cp.code, lang, maxCities);
-           count += result.count;
-         }
-         cp.cityCount = count;
-        cp.status = "done";
-        cp.finishedAt = Date.now();
-        console.log(`[bulk-sync-cities] ✓ ${cp.code}: +${count} cities`);
-      } catch (e: any) {
-        cp.status = "error";
-        cp.error = e.message;
-        cp.finishedAt = Date.now();
-        console.warn(`[bulk-sync-cities] ✗ ${cp.code}: ${e.message}`);
-      }
-      await persist(supabase, jobId, countries, cp.code, false);
-      await new Promise((r) => setTimeout(r, 500));
+  const { data: row } = await supabase.from("bulk_sync_jobs").select("*").eq("id", jobId).maybeSingle();
+  if (!row || row.done) return;
+  const countries = (row.countries || []) as (CountryProgress & { langIndex?: number })[];
+  const language: string = row.language || "en";
+  const maxCities: number = row.max_cities ?? DEFAULT_MAX_CITIES_PER_COUNTRY;
+  const cp = countries.find((c) => c.status === "running") || countries.find((c) => c.status === "queued");
+  if (!cp) { await persist(supabase, jobId, countries, null, true); return; }
+  const langs = language === "all" ? EUROPE_LANGUAGES : [language];
+  if (cp.status !== "running") { cp.status = "running"; cp.startedAt = Date.now(); cp.langIndex = 0; cp.cityCount = 0; }
+  await persist(supabase, jobId, countries, cp.code, false);
+  const idx = cp.langIndex ?? 0;
+  try {
+    const result = await syncOneCountry(supabaseUrl, serviceRoleKey, cp.code, langs[idx], maxCities);
+    cp.cityCount = (cp.cityCount ?? 0) + result.count;
+    cp.langIndex = idx + 1;
+    if (cp.langIndex >= langs.length) {
+      cp.status = "done"; cp.finishedAt = Date.now();
+      console.log(`[bulk-sync-cities] ✓ ${cp.code}: +${cp.cityCount} cities`);
     }
-    await persist(supabase, jobId, countries, null, true);
-    const ok = countries.filter((c) => c.status === "done").length;
-    const fail = countries.filter((c) => c.status === "error").length;
-    console.log(`[bulk-sync-cities] job ${jobId} finished: ${ok} ok, ${fail} failed`);
   } catch (e: any) {
-    console.error(`[bulk-sync-cities] job ${jobId} crashed:`, e);
-    await persist(supabase, jobId, countries, null, true);
+    cp.status = "error"; cp.error = e.message; cp.finishedAt = Date.now();
+    console.warn(`[bulk-sync-cities] ✗ ${cp.code}: ${e.message}`);
+  }
+  const remaining = countries.some((c) => c.status === "queued" || c.status === "running");
+  await persist(supabase, jobId, countries, remaining ? cp.code : null, !remaining);
+  if (remaining) fireContinue(supabaseUrl, serviceRoleKey, jobId);
+}
+
+// Close jobs without progress for 10 min, marking unfinished countries as errors.
+async function closeStaleJobs(supabase: any) {
+  const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const { data: stale } = await supabase.from("bulk_sync_jobs").select("id, countries")
+    .eq("done", false).lt("updated_at", staleBefore);
+  for (const j of stale || []) {
+    const countries = (j.countries || []).map((c: any) =>
+      c.status === "running" || c.status === "queued"
+        ? { ...c, status: "error", error: "Stopped: no progress for 10 minutes", finishedAt: Date.now() }
+        : c);
+    await persist(supabase, j.id, countries, null, true);
   }
 }
 
@@ -121,6 +134,12 @@ Deno.serve(async (req) => {
     const language = body?.language ?? "en";
 
      const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+     if (action === "continue") {
+       if (token !== serviceRoleKey || !body?.jobId) return new Response(JSON.stringify({ error: 'Forbidden' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+       // @ts-ignore EdgeRuntime is provided by Supabase
+       EdgeRuntime.waitUntil(runStep(String(body.jobId), supabaseUrl, serviceRoleKey));
+       return new Response(JSON.stringify({ ok: true }), { status: 202, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+     }
      if (!token) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
      const { data: authData, error: authError } = await supabase.auth.getUser(token);
      if (authError || !authData.user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -129,6 +148,7 @@ Deno.serve(async (req) => {
 
     // ---- status ----
     if (action === "status") {
+      await closeStaleJobs(supabase);
       const jobId = body?.jobId;
       if (!jobId) {
         const { data: rows } = await supabase
@@ -179,12 +199,7 @@ Deno.serve(async (req) => {
     // ---- start ----
     // Refuse if any non-done job exists in DB (real single-flight, cross-worker).
     // Jobs whose worker died (no progress for 15 min) are closed so they don't block restarts.
-    const staleBefore = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    await supabase
-      .from("bulk_sync_jobs")
-      .update({ done: true, finished_at: new Date().toISOString(), current_country: null })
-      .eq("done", false)
-      .lt("updated_at", staleBefore);
+    await closeStaleJobs(supabase);
     const { data: running } = await supabase
       .from("bulk_sync_jobs")
       .select("id, total, countries")
@@ -251,7 +266,7 @@ Deno.serve(async (req) => {
     });
 
     // @ts-ignore EdgeRuntime is provided by Supabase
-    EdgeRuntime.waitUntil(runJob(jobId, supabaseUrl, serviceRoleKey, countries, language, maxCities));
+    EdgeRuntime.waitUntil(runStep(jobId, supabaseUrl, serviceRoleKey));
 
     return new Response(
       JSON.stringify({

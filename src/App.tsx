@@ -11,6 +11,7 @@ import Auth from './pages/Auth';
 import Verify from './pages/Verify';
 import AdminSync from './pages/AdminSync';
 import AdminPlans from './pages/AdminPlans';
+import AdminTools from './pages/AdminTools';
 import Booking from './pages/Booking';
 import TripServicePage from './pages/TripServicePage';
 import Cashback from './pages/Cashback';
@@ -87,6 +88,7 @@ function App() {
             <Route path="/payment/failure" element={<PaymentResult variant="failure" />} />
             <Route path="/payment/abandoned" element={<PaymentResult variant="abandoned" />} />
             <Route path="/admin/sync" element={<AdminGuard><AdminSync /></AdminGuard>} />
+            <Route path="/admin/tools" element={<AdminGuard><AdminTools /></AdminGuard>} />
             <Route path="/admin/plans" element={<AdminGuard><AdminPlans /></AdminGuard>} />
           </Routes>
           <PlaceDetailPanel />

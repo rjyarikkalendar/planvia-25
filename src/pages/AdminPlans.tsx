@@ -10,14 +10,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { RefreshCw, Search, Image, Globe, ChevronDown, ChevronUp, Play, Star, Languages, MapPin, Trash2, ToggleLeft, ImageOff, AlertTriangle, Languages as TranslateIcon } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import MainNav from "@/components/MainNav";
+import { AdminSectionNav } from "@/components/AdminSectionNav";
 import { WarmCachePlansButton } from "@/components/WarmCachePlansButton";
 import { LiveGenerationStatus } from "@/components/LiveGenerationStatus";
-import { LiveCitySyncStatus } from "@/components/LiveCitySyncStatus";
-import { BackfillPlacesCard } from "@/components/BackfillPlacesCard";
-import { AuditPlaceImagesCard } from "@/components/AuditPlaceImagesCard";
-import { NotifyReleaseCard } from "@/components/NotifyReleaseCard";
-import { AppPromoStatsCard } from "@/components/AppPromoStatsCard";
-import { SubscriptionCatalogCard } from "@/components/SubscriptionCatalogCard";
 
 
 interface PlaceRow {
@@ -441,13 +436,8 @@ const AdminPlans = () => {
     <div className="min-h-screen bg-background">
       <MainNav />
       <div className="container mx-auto py-8 px-4 max-w-5xl space-y-4">
+        <AdminSectionNav />
         <LiveGenerationStatus />
-        <LiveCitySyncStatus />
-        <BackfillPlacesCard />
-        <AuditPlaceImagesCard />
-        <NotifyReleaseCard />
-        <AppPromoStatsCard />
-        <SubscriptionCatalogCard />
         <Card>
 
           <CardHeader>

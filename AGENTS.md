@@ -1,6 +1,6 @@
 - Keep partner widget URLs in `src/config/tripServices.ts` and service screens in `src/pages/TripServicePage.tsx`; a single locale-aware configuration prevents divergent translations and attribution.
 - Embed Omio rail search without claiming a partner ID until the account is approved; a public widget does not establish affiliate attribution.
-- Run Europe city ingestion through the admin-only `bulk-sync-cities` orchestrator and `sync-geodata` worker; paged country/language requests can be resumed without an all-country timeout.
+- Run city ingestion through the admin-only `bulk-sync-cities` orchestrator, one country+language step per invocation that re-invokes itself, with jobs auto-closed after 10 min without progress; no worker can hit the wall-clock limit and leave a phantom running job.
 - Restrict job-table reads with additive restrictive RLS policies and validate admin calls in edge functions; draft database policy changes only apply when accepted.
 - Keep dated release notes in `docs/releases/` with the prior-release link; the admin sender reads the latest note and sends it only on an explicit click.
 - Keep destination text search and map selection in one planner picker backed by geo_cities; one selection model prevents map and search from diverging.

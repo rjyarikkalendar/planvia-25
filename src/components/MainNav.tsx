@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import LanguageSelector from "@/components/LanguageSelector";
 import ThemeToggle from "@/components/ThemeToggle";
 import logoPlus from "@/assets/logo-plus.png.asset.json";
+import logoDefault from "@/assets/logo-default.png.asset.json";
 import { usePlus } from "@/hooks/usePlus";
 
 const MainNav = () => {
@@ -53,7 +54,7 @@ const MainNav = () => {
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 flex-shrink-0">
           <img
-            src={isPlus ? logoPlus.url : "/lovable-uploads/c95ddc63-de26-4831-9828-66d8398c77e2.png"}
+            src={isPlus ? logoPlus.url : logoDefault.url}
             alt="PlanVia"
             className="h-8 w-8 object-contain rounded-md"
           />

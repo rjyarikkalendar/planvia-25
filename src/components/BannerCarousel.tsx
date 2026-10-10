@@ -1,5 +1,5 @@
-import { useEffect, useState, useRef } from "react";
-import { motion, AnimatePresence, PanInfo, useReducedMotion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,9 +40,7 @@ const BannerCarousel = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [direction, setDirection] = useState<"left" | "right">("right");
-  const dragStartX = useRef(0);
 
   useEffect(() => {
     const fetchBanners = async () => {
@@ -94,7 +92,6 @@ const BannerCarousel = () => {
   };
 
   const handleBannerClick = (banner: Banner) => {
-    if (isDragging) return;
     if (banner.url) {
       window.open(banner.url, "_blank", "noopener,noreferrer");
       return;
@@ -102,33 +99,6 @@ const BannerCarousel = () => {
     if (banner.object.type === "plan") {
       navigate(`/plan/${banner.object.id}`);
     }
-  };
-
-  const handleDragStart = () => {
-    setIsDragging(false);
-    dragStartX.current = 0;
-  };
-
-  const handleDrag = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    const dragDistance = Math.abs(info.offset.x);
-    if (dragDistance > 10) {
-      setIsDragging(true);
-    }
-  };
-
-  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    const swipeThreshold = 50;
-    const { offset } = info;
-
-    if (Math.abs(offset.x) > swipeThreshold) {
-      if (offset.x > 0) {
-        goToPrevious();
-      } else {
-        goToNext();
-      }
-    }
-
-    setTimeout(() => setIsDragging(false), 100);
   };
 
   if (isLoading) {
@@ -171,14 +141,17 @@ const BannerCarousel = () => {
             x: { type: "tween", ease: "easeInOut", duration: 0.5 },
             opacity: { duration: 0.5 },
           }}
-          drag="x"
-          dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.2}
-          onDragStart={handleDragStart}
-          onDrag={handleDrag}
-          onDragEnd={handleDragEnd}
           onClick={() => handleBannerClick(currentBanner)}
-          className="absolute inset-0 cursor-grab active:cursor-grabbing"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleBannerClick(currentBanner);
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          aria-label={currentBanner.title}
+          className="absolute inset-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-black/20 z-10" />
           <motion.img

@@ -341,12 +341,11 @@ const Home = () => {
         )}
       </section>
 
-      {/* BANNER CAROUSEL — выглядывает из-под секции выше */}
-      <section className="relative -mt-10 pt-16 pb-10 bg-secondary/40">
-        <div className="container mx-auto px-4">
-          <BannerCarousel />
-        </div>
+      {/* BANNER CAROUSEL — сплошная лента во всю ширину, лежит под слоем карточек планов */}
+      <section className="relative z-0 -mt-14 bg-secondary/40">
+        <BannerCarousel />
       </section>
+
 
       {/* FOOTER */}
       <footer className="border-t border-border bg-background">

@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigate } from "react-router-dom";
-import { useIsMobile } from "@/hooks/use-mobile";
+
 import tokyoBanner from "@/assets/banners/tokyo-banner.jpg";
 import romeBanner from "@/assets/banners/rome-banner.jpg";
 import parisBanner from "@/assets/banners/paris-banner.jpg";
@@ -34,8 +33,8 @@ const bannerImages: Record<string, string> = {
 
 const BannerCarousel = () => {
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
   const reduceMotion = useReducedMotion();
+
   const [banners, setBanners] = useState<Banner[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -102,7 +101,7 @@ const BannerCarousel = () => {
   };
 
   if (isLoading) {
-    return <Skeleton className="w-full h-48 md:h-64 rounded-2xl" />;
+    return <Skeleton className="w-full h-64 md:h-80" />;
   }
 
   if (error || banners.length === 0) {
@@ -128,7 +127,7 @@ const BannerCarousel = () => {
   };
 
   return (
-    <div className="relative w-full h-48 md:h-64 rounded-2xl overflow-hidden group">
+    <div className="relative w-full h-64 md:h-80 overflow-hidden group">
       <AnimatePresence initial={false} custom={direction}>
         <motion.div
           key={currentIndex}
@@ -182,28 +181,19 @@ const BannerCarousel = () => {
                   {currentBanner.description}
                 </motion.p>
               )}
-            </div>
-            {currentBanner.button && !isMobile && (
-              <motion.div
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.4 }}
-                className="absolute bottom-4 right-4 md:bottom-6 md:right-6"
-              >
-                <Button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleBannerClick(currentBanner);
-                  }}
-                  size="lg"
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground text-base md:text-lg px-6 md:px-8 py-4 md:py-6 h-auto pointer-events-auto"
-                  onPointerDown={(e) => e.stopPropagation()}
+              {currentBanner.button && (
+                <motion.p
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.4 }}
+                  className="text-white/85 text-base md:text-lg font-semibold tracking-wide drop-shadow-md mt-3"
                 >
                   {currentBanner.button}
-                </Button>
-              </motion.div>
-            )}
+                </motion.p>
+              )}
+            </div>
           </div>
+
         </motion.div>
       </AnimatePresence>
 

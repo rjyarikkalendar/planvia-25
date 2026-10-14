@@ -161,13 +161,13 @@ const BannerCarousel = () => {
             animate={reduceMotion ? undefined : { scale: 1, x: "2%" }}
             transition={{ duration: 10, ease: "linear" }}
           />
-          <div className="absolute inset-0 z-20 p-6">
-            <div className="flex flex-col justify-center items-center text-center h-full">
+          <div className="absolute inset-0 z-20 px-14 py-6">
+            <div className="flex flex-col justify-center items-center text-center h-full max-w-full">
               <motion.h1
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.2 }}
-                className="text-white text-3xl md:text-4xl font-bold drop-shadow-lg mb-2"
+                className="text-white text-2xl md:text-4xl font-bold drop-shadow-lg mb-2"
               >
                 {currentBanner.title}
               </motion.h1>
@@ -176,7 +176,7 @@ const BannerCarousel = () => {
                   initial={{ y: 20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ delay: 0.3 }}
-                  className="text-white text-lg md:text-xl drop-shadow-md"
+                  className="text-white text-base md:text-xl drop-shadow-md max-w-full [overflow-wrap:anywhere]"
                 >
                   {currentBanner.description}
                 </motion.p>
@@ -186,7 +186,7 @@ const BannerCarousel = () => {
                   initial={{ y: 20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ delay: 0.4 }}
-                  className="text-white/85 text-base md:text-lg font-semibold tracking-wide drop-shadow-md mt-3"
+                  className="text-white/85 text-sm md:text-lg font-semibold tracking-wide drop-shadow-md mt-3"
                 >
                   {currentBanner.button}
                 </motion.p>

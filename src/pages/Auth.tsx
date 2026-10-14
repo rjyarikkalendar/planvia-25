@@ -7,6 +7,9 @@ import { toast } from "sonner";
 import { useLanguage } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
+import { Eye, EyeOff, Apple, Loader2 } from "lucide-react";
+import { authCopy } from "@/config/authCopy";
+import { canSubmitAuth } from "@/lib/authConsent";
 
 const getRegistrationErrorMessage = (errorCode?: string, fallbackMessage?: string) => {
   switch (errorCode) {
@@ -51,17 +54,39 @@ const Auth = () => {
   const [phone, setPhone] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [oauthProvider, setOauthProvider] = useState<"google" | "apple" | null>(null);
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const isRu = language === "ru";
   const isEs = language === "es";
   const isDe = language === "de";
+  const copy = authCopy[language as keyof typeof authCopy] ?? authCopy.en;
+  const submitting = isLoading || oauthProvider !== null;
+  const canSubmit = canSubmitAuth(isSignUp, acceptedTerms, submitting);
+
+  const handleOAuth = async (provider: "google" | "apple") => {
+    if (!canSubmit) return;
+    setAuthError("");
+    setOauthProvider(provider);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: `${window.location.origin}/auth` },
+      });
+      if (error) throw error;
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : t("auth.registrationFailed"));
+      setOauthProvider(null);
+    }
+  };
 
   // Check if user is already logged in and redirect
   useEffect(() => {
     const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
         navigate("/");
       }
     };
@@ -107,6 +132,7 @@ const Auth = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSubmit) return;
     setIsLoading(true);
     setAuthError("");
 
@@ -182,6 +208,16 @@ const Auth = () => {
             </p>
           </div>
 
+          <div className="grid gap-3">
+            <Button variant="outline" disabled={!canSubmit} onClick={() => handleOAuth("google")}>
+              {oauthProvider === "google" ? <Loader2 className="h-4 w-4 animate-spin" /> : <span aria-hidden="true" className="font-sans font-bold">G</span>}{copy.google}
+            </Button>
+            <Button variant="outline" disabled={!canSubmit} onClick={() => handleOAuth("apple")}>
+              {oauthProvider === "apple" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Apple className="h-4 w-4" />}{copy.apple}
+            </Button>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />{copy.or}<span className="h-px flex-1 bg-border" /></div>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             {isSignUp && (
               <>
@@ -229,27 +265,29 @@ const Auth = () => {
 
             <div className="space-y-2">
               <Label htmlFor="password">{t("password")}</Label>
-              <Input
+              <div className="relative"><Input
                 id="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 autoComplete={isSignUp ? "new-password" : "current-password"}
-              />
+                className="pr-11"
+              /><Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-10" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? copy.hide : copy.show} aria-pressed={showPassword} title={showPassword ? copy.hide : copy.show}>{showPassword ? <EyeOff /> : <Eye />}</Button></div>
             </div>
 
             {isSignUp && (
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword">{t("auth.confirmPassword")}</Label>
-                <Input
+                <div className="relative"><Input
                   id="confirmPassword"
-                  type="password"
+                  type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                   autoComplete="new-password"
-                />
+                  className="pr-11"
+                /><Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-10" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? copy.hide : copy.show} aria-pressed={showConfirmPassword} title={showConfirmPassword ? copy.hide : copy.show}>{showConfirmPassword ? <EyeOff /> : <Eye />}</Button></div>
               </div>
             )}
 
@@ -282,7 +320,7 @@ const Auth = () => {
               </p>
             )}
 
-            <Button type="submit" className="w-full" disabled={isLoading}>
+            <Button type="submit" className={`w-full ${!canSubmit ? "disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" : ""}`} disabled={!canSubmit}>
               {isLoading
                 ? t("loading")
                 : t(isSignUp ? "signUp" : "signIn")}
@@ -292,10 +330,14 @@ const Auth = () => {
           <div className="text-center">
             <Button
               variant="link"
+              disabled={submitting}
               onClick={() => {
                 setIsSignUp(!isSignUp);
                 setConfirmPassword("");
                 setAuthError("");
+                setShowPassword(false);
+                setShowConfirmPassword(false);
+                setAcceptedTerms(false);
               }}
               className="text-primary"
             >

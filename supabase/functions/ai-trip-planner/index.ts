@@ -223,6 +223,12 @@ serve(async (req) => {
         const tReplace = T0();
         const fullPlan = await loadFullPlanForReplace(planId);
         await replacePlacesWithoutPhotos(planId, fullPlan, language);
+        // Pick the cover only after enrichment + replacements are done.
+        await setTripPlanCover(
+          createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!),
+          planId,
+          `${SUPABASE_URL}/storage/v1/object/public/images`,
+        );
         console.log(`[bg][${batchLabel}][timing] replacePhotos: ${dt(tReplace)}`);
 
         // Translate places (names/addresses/descriptions) to EN/ES/RU.
@@ -1803,18 +1809,41 @@ async function enrichSinglePlace(
     // Photos: SerpAPI gallery preferred, falls back to Google photo_reference URLs.
     const { maxPhotosForTypes } = await import("../_shared/photoLimits.ts");
     const photoLimit = maxPhotosForTypes(mainDetails.types);
-    const sourceUrls = await resolvePhotoUrls({
+    // The persistent cache strips `photos`; when we have none, fetch fresh
+    // details (SerpAPI → Google Places New) so the Google fallback has references.
+    let googlePhotos = mainDetails.photos ?? null;
+    if ((!googlePhotos || googlePhotos.length === 0) && !found.data_id) {
+      try {
+        const fresh = await resolvePlaceDetails(googlePlaceId, "en");
+        googlePhotos = fresh?.photos ?? null;
+      } catch (e) { console.warn(`[enrich] fresh details for photos failed:`, String(e)); }
+    }
+    let sourceUrls: string[] = await resolvePhotoUrls({
       dataId: found.data_id ?? null,
       thumbnail: found.thumbnail ?? null,
-      googlePhotos: mainDetails.photos ?? null,
+      googlePhotos,
       limit: photoLimit,
     });
+    if (sourceUrls.length === 0 && googlePhotos == null) {
+      try {
+        const fresh = await resolvePlaceDetails(googlePlaceId, "en");
+        if (fresh?.photos?.length) {
+          sourceUrls = await resolvePhotoUrls({ dataId: null, thumbnail: null, googlePhotos: fresh.photos, limit: photoLimit });
+        }
+      } catch { /* ignore */ }
+    }
+    if (sourceUrls.length === 0) {
+      const ctx = [planLocCtx?.city, planLocCtx?.country].filter(Boolean).join(" ");
+      sourceUrls = await findWikimediaPhotoUrls(mainDetails.name || place.name, ctx, Math.min(photoLimit, 3));
+      if (sourceUrls.length) console.log(`[enrich] Wikimedia fallback: ${sourceUrls.length} photos for "${place.name}"`);
+    }
     const photoUrls = await Promise.all(
       sourceUrls.map(async (photoUrl: string, idx: number) => {
         try {
-          const photoRes = await fetch(photoUrl);
+          const photoRes = await fetch(photoUrl, { headers: { "User-Agent": "PlanVia/1.0 (https://yourplanvia.com)" } });
           if (!photoRes.ok) return null;
           const ct = photoRes.headers.get("content-type") || "image/jpeg";
+          if (!ct.startsWith("image/")) return null;
           const ext = ct.includes("png") ? "png" : "jpg";
           const blob = await photoRes.blob();
           const buffer = new Uint8Array(await blob.arrayBuffer());
@@ -1880,6 +1909,27 @@ async function enrichSinglePlace(
   } catch (err) {
     console.warn(`[enrich] Error for ${placeId}:`, err.message);
   }
+}
+
+async function findWikimediaPhotoUrls(name: string, ctx: string, limit: number): Promise<string[]> {
+  const queries = [...new Set([ctx ? `${name} ${ctx}` : name, name])];
+  for (const q of queries) {
+    try {
+      const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=${limit * 2}&gsrsearch=${encodeURIComponent(q)}&prop=imageinfo&iiprop=url|mime&iiurlwidth=1200&origin=*`;
+      const res = await fetch(url, { headers: { "User-Agent": "PlanVia/1.0 (https://yourplanvia.com)" } });
+      if (!res.ok) continue;
+      const json = await res.json();
+      const pages = Object.values(json?.query?.pages ?? {}) as any[];
+      const urls = pages
+        .map((p) => p.imageinfo?.[0])
+        .filter((ii) => ii && /image\/(jpeg|png|webp)/.test(ii.mime || ""))
+        .map((ii) => ii.thumburl || ii.url)
+        .filter(Boolean)
+        .slice(0, limit);
+      if (urls.length) return urls;
+    } catch (e) { console.warn(`[enrich] Wikimedia search failed:`, String(e)); }
+  }
+  return [];
 }
 
 async function setTripPlanCover(supabase: any, tripPlanId: string, storageBaseUrl: string) {

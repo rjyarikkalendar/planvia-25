@@ -1,4 +1,6 @@
 - [x] Compact horizontally scrollable home service tiles and translated pages.
+- [ ] Add Google/Apple login with supplied profile names/avatars, password visibility and consent-gated registration.
+- [ ] Restyle concierge conversation and loading with a stork identity; verify registration and chat.
 - [x] Locale-aware flight/car widgets, hotel referral, train form, eSIM country picker awaiting partner URL.
 - [x] Exact-day trip planner slider.
 - [x] Prepare admin-controlled paginated European city sync without executing the bulk job.

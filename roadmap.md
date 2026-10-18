@@ -1,3 +1,4 @@
+- [ ] Connect consent-gated GA4 with privacy-safe sitewide page, visibility and interaction events; verify consent and navigation.
 - [x] Compact horizontally scrollable home service tiles and translated pages.
 - [x] Add Google/Apple login with supplied profile names/avatars, password visibility and consent-gated registration (four consent tests and public registration checks passed).
 - [x] Restyle concierge conversation and loading with a stork identity.

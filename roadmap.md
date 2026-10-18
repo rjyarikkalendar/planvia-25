@@ -28,6 +28,6 @@
 - [ ] Совместные поездки
 - [x] Релиз-ноты 1.8: изменения после 1.7, ограничения и незавершённые проверки (18 октября 2026).
 - [x] Read latest production visit totals and provide the Lovable analytics location (18 October 2026).
-- [ ] Losslessly compress homepage photographs, keep original files, and verify image pixels and loading.
+- [x] Losslessly compress homepage photographs: 228,836 bytes saved, identical pixels verified, originals preserved, two tests and homepage loading checks passed.
 - [ ] PlanVia Pro (hidden, PRO_ENABLED=false; migration parked): enable later, needs TRAVELPAYOUTS_API_TOKEN
 - [ ] Plus payments: accept draft, deploy create-plus-checkout + stripe-webhook + plan-concierge from main thread, add STRIPE_WEBHOOK_SECRET, test card 4242, publish

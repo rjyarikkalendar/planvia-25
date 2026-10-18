@@ -1,4 +1,5 @@
-- [ ] Connect consent-gated GA4 with privacy-safe sitewide page, visibility and interaction events; verify consent and navigation.
+- [x] Connect consent-gated GA4 with sitewide page, visibility and interaction events; browser verified consent, navigation, clicks and withdrawal; six tests passed.
+- [ ] Complete GA4 report configuration — owner must disable Enhanced measurement and register element_id/page_path/language dimensions in GA4; connector cannot manage GA4 settings or verify report receipt.
 - [x] Compact horizontally scrollable home service tiles and translated pages.
 - [x] Add Google/Apple login with supplied profile names/avatars, password visibility and consent-gated registration (four consent tests and public registration checks passed).
 - [x] Restyle concierge conversation and loading with a stork identity.

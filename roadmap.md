@@ -26,6 +26,7 @@
 - [x] PDF-экспорт и офлайн-просмотр (Plus)
 - [ ] Умное редактирование (пересобрать день, заменить место, часы работы)
 - [ ] Совместные поездки
-- [ ] Релиз-ноты
+- [x] Релиз-ноты 1.8: изменения после 1.7, ограничения и незавершённые проверки (18 октября 2026).
+- [x] Read latest production visit totals and provide the Lovable analytics location (18 October 2026).
 - [ ] PlanVia Pro (hidden, PRO_ENABLED=false; migration parked): enable later, needs TRAVELPAYOUTS_API_TOKEN
 - [ ] Plus payments: accept draft, deploy create-plus-checkout + stripe-webhook + plan-concierge from main thread, add STRIPE_WEBHOOK_SECRET, test card 4242, publish

@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import tokyoBanner from "@/assets/banners/tokyo-banner.jpg";
 import romeBanner from "@/assets/banners/rome-banner.jpg";
 import parisBanner from "@/assets/banners/paris-banner.jpg";
+import { getOptimizedPhoto } from "@/lib/optimizedPhotos";
 
 interface Banner {
   id: string;
@@ -154,8 +155,13 @@ const BannerCarousel = () => {
         >
           <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-black/20 z-10" />
           <motion.img
-            src={imageUrl}
+            src={getOptimizedPhoto(imageUrl)}
             alt={currentBanner.title}
+            onError={event => {
+              if (event.currentTarget.getAttribute('src') !== imageUrl) {
+                event.currentTarget.src = imageUrl;
+              }
+            }}
             className="w-full h-full object-cover pointer-events-none"
             initial={reduceMotion ? false : { scale: 1.12, x: "-2%" }}
             animate={reduceMotion ? undefined : { scale: 1, x: "2%" }}

@@ -20,6 +20,7 @@ import { api } from "@/api";
 import { TripPlan } from "@/hooks/useTripPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { getOptimizedPhoto } from "@/lib/optimizedPhotos";
 import {
   Pagination,
   PaginationContent,
@@ -295,8 +296,13 @@ const Home = () => {
                       className="group block relative aspect-[3/4] rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-shadow"
                     >
                       <img
-                        src={destinationImage}
+                        src={getOptimizedPhoto(destinationImage)}
                         alt={localizedDestination?.name || destination.name}
+                        onError={event => {
+                          if (event.currentTarget.getAttribute('src') !== destinationImage) {
+                            event.currentTarget.src = destinationImage;
+                          }
+                        }}
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />

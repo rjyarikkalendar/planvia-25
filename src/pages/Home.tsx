@@ -158,7 +158,7 @@ const Home = () => {
       <MainNav />
 
       {/* HERO SECTION */}
-      <section ref={heroRef} className="relative h-[520px] flex items-stretch justify-center overflow-hidden">
+      <section data-analytics-area="home.hero" ref={heroRef} className="relative h-[520px] flex items-stretch justify-center overflow-hidden">
         <img
           src={`https://yourplanvia.com${heroPoster.url}`}
           alt="Жёлтый автомобиль едет по дороге среди скал"
@@ -196,7 +196,7 @@ const Home = () => {
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center mt-auto pb-6 max-md:pb-4 w-full">
             <Button
-              onClick={() => navigate("/ai-planner")}
+              data-analytics-id="home.hero.cta" onClick={() => navigate("/ai-planner")}
               className="rounded-full bg-[hsl(var(--hero-cta))] text-[hsl(var(--hero-cta-foreground))] hover:bg-[hsl(var(--hero-cta))] hero-cta-glow px-12 sm:px-16 py-7 h-auto text-lg gap-2.5 font-display tracking-wide"
             >
               <Sparkles className="h-6 w-6" />
@@ -208,6 +208,7 @@ const Home = () => {
 
       {/* FEATURES SECTION */}
       <motion.section
+        data-analytics-area="home.services"
         className="bg-secondary/40 py-10"
         initial={{ opacity: 0, y: 60, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -231,7 +232,8 @@ const Home = () => {
                 <span className="absolute z-10 bottom-3 right-3 grid place-items-center h-6 w-6 rounded-full bg-card/90" aria-hidden="true">{external ? <ExternalLink size={13} /> : <ChevronRight size={14} />}</span>
               </>;
               const className = `service-tile service-tile-${color} ${playing && isMobile ? 'is-playing' : ''} relative flex flex-col aspect-square overflow-hidden rounded-lg p-4 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone}`;
-              const inner = external ? <a href={to} target="_blank" rel="noopener noreferrer" className={className}>{content}</a> : <Link to={to} className={className}>{content}</Link>;
+              const analyticsId = `home.service.${titleKey === 'aiPlanner' ? 'planner' : titleKey.split('.')[1]}`;
+              const inner = external ? <a data-analytics-id={analyticsId} href={to} target="_blank" rel="noopener noreferrer" className={className}>{content}</a> : <Link data-analytics-id={analyticsId} to={to} className={className}>{content}</Link>;
               return (
                 <motion.div
                   key={to}

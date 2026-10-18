@@ -1,6 +1,8 @@
 import { useParams, NavLink } from "react-router-dom";
 import MainNav from "@/components/MainNav";
 import { useLanguage } from "@/i18n";
+import { Button } from '@/components/ui/button';
+import { openCookieSettings } from '@/lib/analyticsConsent';
 
 type SectionId = "terms" | "privacy" | "cookies" | "refund" | "imprint";
 
@@ -275,6 +277,10 @@ const Legal = () => {
           <div className="whitespace-pre-line text-foreground/90 leading-relaxed">
             {text[current][navLang]}
           </div>
+          {current === 'cookies' && <>
+            <p className="mt-6 text-foreground/90">{language === 'ru' ? 'Google Analytics 4: посещения, показы разделов и элементов, клики и переходы. Не передаём имена, email, пароли, текст чата или содержимое поездок. Аналитика включается только с согласия; его можно отозвать ниже.' : language === 'es' ? 'Google Analytics 4: visitas, vistas de áreas y controles, clics y navegación. No enviamos nombres, emails, contraseñas, texto del chat ni contenido de viajes. Solo se activa con tu consentimiento, que puedes retirar abajo.' : language === 'de' ? 'Google Analytics 4: Besuche, Ansichten von Bereichen und Bedienelementen, Klicks und Navigation. Wir senden keine Namen, E-Mails, Passwörter, Chattexte oder Reiseinhalte. Nur mit Einwilligung, die du unten widerrufen kannst.' : 'Google Analytics 4: visits, area and control views, clicks and navigation. We do not send names, emails, passwords, chat text or trip content. Analytics requires consent, which you can withdraw below.'}</p>
+            <Button className="mt-4" variant="outline" onClick={openCookieSettings}>{language === 'ru' ? 'Настройки cookies' : language === 'es' ? 'Configuración de cookies' : language === 'de' ? 'Cookie-Einstellungen' : 'Cookie settings'}</Button>
+          </>}
         </article>
       </main>
     </div>

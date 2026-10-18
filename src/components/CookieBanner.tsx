@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n";
-
-const KEY = "planvia_cookie_consent_v1";
+import { ANALYTICS_CONSENT_KEY, OPEN_CONSENT_EVENT, saveAnalyticsConsent } from '@/lib/analyticsConsent';
 
 const CookieBanner = () => {
   const { language } = useLanguage();
@@ -14,31 +13,34 @@ const CookieBanner = () => {
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem(KEY)) setVisible(true);
+      if (!localStorage.getItem(ANALYTICS_CONSENT_KEY)) setVisible(true);
     } catch {/* ignore */}
+    const open = () => setVisible(true);
+    window.addEventListener(OPEN_CONSENT_EVENT, open);
+    return () => window.removeEventListener(OPEN_CONSENT_EVENT, open);
   }, []);
 
   const accept = (value: "all" | "necessary") => {
-    try { localStorage.setItem(KEY, value); } catch {/* ignore */}
+    saveAnalyticsConsent(value);
     setVisible(false);
   };
 
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-40 p-3 sm:p-4">
+    <div data-analytics-ignore role="dialog" aria-label={isRu ? 'Настройки cookies' : isEs ? 'Configuración de cookies' : isDe ? 'Cookie-Einstellungen' : 'Cookie settings'} className="fixed bottom-0 inset-x-0 z-40 p-3 sm:p-4">
       <div className="max-w-3xl mx-auto bg-card border border-border shadow-lg rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-3 sm:items-center">
         <p className="text-sm text-foreground flex-1">
           {isRu
-            ? "Мы используем cookies для работы сайта и аналитики. "
+            ? "С вашего согласия Google Analytics измеряет посещения, показы и клики. Необязательная аналитика выключена до согласия. "
             : isEs
-            ? "Usamos cookies para el funcionamiento y la analítica. "
-            : isDe ? "Wir verwenden Cookies für den Betrieb der Website und zur Analyse. " : "We use cookies for site functionality and analytics. "}
+            ? "Con tu consentimiento, Google Analytics mide visitas, visualizaciones y clics. La analítica opcional está desactivada hasta que aceptes. "
+            : isDe ? "Mit deiner Einwilligung misst Google Analytics Besuche, Ansichten und Klicks. Optionale Analyse bleibt bis dahin deaktiviert. " : "With your consent, Google Analytics measures visits, views and clicks. Optional analytics stays off until you accept. "}
           <Link to="/legal/cookies" className="text-primary underline">
             {isRu ? "Подробнее" : isEs ? "Más info" : isDe ? "Mehr erfahren" : "Learn more"}
           </Link>
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => accept("necessary")}>
             {isRu ? "Только необходимые" : isEs ? "Solo necesarias" : isDe ? "Nur notwendige" : "Necessary only"}
           </Button>

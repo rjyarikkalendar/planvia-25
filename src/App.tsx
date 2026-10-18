@@ -35,6 +35,7 @@ import PlanTabPage from './pages/PlanTabPage';
 import ReleaseNote from './pages/ReleaseNote';
 import PageHead from './components/PageHead';
 import { ThemeProvider } from 'next-themes';
+import SiteAnalytics from './components/SiteAnalytics';
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({
@@ -55,6 +56,7 @@ function App() {
         <GenerationProgressProvider>
         <PlaceDetailProvider>
         <Router>
+          <SiteAnalytics />
           <Routes>
             <Route path="/" element={<><PageHead title="planvia — AI travel trip planner" ogTitle="AI travel trip planner" description="Plan your trip in minutes with AI: day-by-day itineraries, maps and hand-picked places for 100+ destinations." path="/" jsonLd={[
               { "@context": "https://schema.org", "@type": "Organization", "@id": "https://yourplanvia.com/#org", name: "planvia", url: "https://yourplanvia.com/", logo: "https://storage.googleapis.com/gpt-engineer-file-uploads/zwZn5J6ikdSFD7lNsRGPEe42K7I2/uploads/1762777373296-planvia.png", email: "rjyarik@gmail.com" },

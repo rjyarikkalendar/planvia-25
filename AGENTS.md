@@ -15,3 +15,4 @@
 - Attribute Pro (creator/agency) traffic only through the `track-affiliate-click` edge function and credit cashback only server-side from imported partner conversions; clients can never write clicks, conversions or ledger rows.
 - Serve subscription plans, features and limits from `subscription_plans`/`subscription_features`/`app_limits` via `api-web-subscription` (EUR, Stripe) and `api-ios-subscription` (App Store product IDs); checkout and limit checks read the same rows, so prices never diverge between clients.
 - Reference Lovable asset pointers by their relative /__l5e URL; the Vite dev proxy forwards /__l5e to the published domain, so relative asset URLs work in dev, preview and prod without hardcoding domains.
+- Resolve photo derivatives by exact original URL through `src/lib/optimizedPhotos.ts`, preserve originals and fall back on load failure; changed database URLs must never reuse stale derivatives.

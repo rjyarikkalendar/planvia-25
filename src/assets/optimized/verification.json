@@ -1,0 +1,95 @@
+{
+  "method": "JPEG Huffman optimization and progressive scans, no re-encoding; smaller lossless WebP selected only when applicable",
+  "images": [
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/places/548866f6-1973-45d1-ba9b-6bfaf279fd56/1.jpg",
+      "originalBytes": 300817,
+      "compressedBytes": 291611,
+      "width": 800,
+      "height": 1094,
+      "pixelsIdentical": true,
+      "pointer": "src/assets/optimized/photo-1.jpg.asset.json",
+      "url": "/__l5e/assets-v1/07367f6d-20f4-40bf-8107-549f45133dd4/photo-1.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/places/0ae6cd48-e613-45d5-abe3-00f3b9b057a9/1.jpg",
+      "originalBytes": 143768,
+      "compressedBytes": 138697,
+      "width": 800,
+      "height": 542,
+      "pixelsIdentical": true,
+      "pointer": "src/assets/optimized/photo-3.jpg.asset.json",
+      "url": "/__l5e/assets-v1/262f80d4-03aa-4e6c-a296-6100cc12ce25/photo-3.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/trip_plans/3fa407a2-33cd-4469-9267-633567a0f32a/1.jpg",
+      "originalBytes": 2559104,
+      "compressedBytes": 2390280,
+      "width": 4032,
+      "height": 2268,
+      "pixelsIdentical": true,
+      "pointer": "src/assets/optimized/photo-4.jpg.asset.json",
+      "url": "/__l5e/assets-v1/0ab8d1b3-2f07-4be5-982b-059684aa2a6c/photo-4.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/places/64dbc707-6bc7-4333-a753-2910b8d6b51a/1.jpg",
+      "originalBytes": 191145,
+      "compressedBytes": 185532,
+      "width": 800,
+      "height": 600,
+      "pixelsIdentical": true,
+      "pointer": "src/assets/optimized/photo-6.jpg.asset.json",
+      "url": "/__l5e/assets-v1/f7a1f362-4dd5-43af-b30b-609c8755f953/photo-6.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/places/114fe34f-8ae5-405d-91f2-24ebcef3f370/1.jpg",
+      "originalBytes": 146269,
+      "compressedBytes": 141952,
+      "width": 800,
+      "height": 598,
+      "pixelsIdentical": true,
+      "pointer": "src/assets/optimized/photo-7.jpg.asset.json",
+      "url": "/__l5e/assets-v1/fcb33c44-42dd-48b6-b92c-63e4644ce97b/photo-7.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/tokyo-banner.jpg",
+      "originalBytes": 344787,
+      "compressedBytes": 327675,
+      "width": 1920,
+      "height": 1080,
+      "pixelsIdentical": true,
+      "pointer": "src/assets/optimized/photo-9.jpg.asset.json",
+      "url": "/__l5e/assets-v1/83a0361c-a43c-46df-9795-010e65745f8e/photo-9.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/rome-banner.jpg",
+      "originalBytes": 247354,
+      "compressedBytes": 239208,
+      "width": 1920,
+      "height": 1080,
+      "pixelsIdentical": true,
+      "pointer": "src/assets/optimized/photo-10.jpg.asset.json",
+      "url": "/__l5e/assets-v1/c225681b-8911-4e7f-a6fc-34e6aa91c996/photo-10.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/paris-banner.jpg",
+      "originalBytes": 206160,
+      "compressedBytes": 198517,
+      "width": 1920,
+      "height": 1080,
+      "pixelsIdentical": true,
+      "pointer": "src/assets/optimized/photo-11.jpg.asset.json",
+      "url": "/__l5e/assets-v1/89087fa4-9acd-45e2-9887-0cababf3245c/photo-11.jpg"
+    },
+    {
+      "source": "https://yourplanvia.com/__l5e/assets-v1/b24da7c7-e52c-4706-85bf-ce982697fe85/tp-hotels.jpg",
+      "originalBytes": 215612,
+      "compressedBytes": 212708,
+      "width": 1920,
+      "height": 768,
+      "pixelsIdentical": true,
+      "pointer": "src/assets/optimized/photo-13.jpg.asset.json",
+      "url": "/__l5e/assets-v1/fc50c2d8-5a00-4e24-929f-29233f22369b/photo-13.jpg"
+    }
+  ]
+}

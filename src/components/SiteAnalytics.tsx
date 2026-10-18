@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useLanguage } from '@/i18n';
-import { analyticsPath, setAnalyticsConsent, trackAnalytics } from '@/lib/analytics';
+import { setAnalyticsConsent, trackAnalytics } from '@/lib/analytics';
 import { ANALYTICS_CONSENT_KEY, CONSENT_EVENT, hasAnalyticsConsent } from '@/lib/analyticsConsent';
 
 const controls = 'button,a[href],[role="button"],[role="tab"],[role="checkbox"],[role="switch"],select,input[type="checkbox"],input[type="radio"],input[type="range"],[data-analytics-id]';
@@ -31,14 +31,13 @@ export default function SiteAnalytics() {
   const { language } = useLanguage();
 
   useEffect(() => {
-    if (pathname.startsWith('/admin')) return;
+    if (pathname.startsWith('/admin')) { setAnalyticsConsent(false); return; }
     let cleanup = () => {};
     const begin = () => {
       cleanup();
       const granted = hasAnalyticsConsent();
       setAnalyticsConsent(granted);
       if (!granted) return;
-      const page = analyticsPath(pathname);
       trackAnalytics('page_view', { language });
       const seen = new Set<string>();
       const observed = new WeakSet<Element>();
@@ -84,14 +83,13 @@ export default function SiteAnalytics() {
         document.removeEventListener('click', interaction, true);
         document.removeEventListener('change', interaction, true);
       };
-      // Keeps route context local; never forwards the actual trip URL.
-      void page;
     };
     const storage = (event: StorageEvent) => { if (event.key === ANALYTICS_CONSENT_KEY) begin(); };
-    begin();
+    // React StrictMode's disposable effect must not double-count a page visit.
+    const timer = window.setTimeout(begin, 0);
     window.addEventListener(CONSENT_EVENT, begin);
     window.addEventListener('storage', storage);
-    return () => { cleanup(); window.removeEventListener(CONSENT_EVENT, begin); window.removeEventListener('storage', storage); };
+    return () => { window.clearTimeout(timer); cleanup(); window.removeEventListener(CONSENT_EVENT, begin); window.removeEventListener('storage', storage); };
   }, [pathname, language]);
   return null;
 }

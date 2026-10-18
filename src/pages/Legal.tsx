@@ -1,6 +1,8 @@
 import { useParams, NavLink } from "react-router-dom";
 import MainNav from "@/components/MainNav";
 import { useLanguage } from "@/i18n";
+import { Button } from '@/components/ui/button';
+import { openCookieSettings } from '@/lib/analyticsConsent';
 
 type SectionId = "terms" | "privacy" | "cookies" | "refund" | "imprint";
 

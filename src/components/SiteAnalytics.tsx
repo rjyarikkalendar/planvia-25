@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useLanguage } from '@/i18n';
-import { setAnalyticsConsent, trackAnalytics } from '@/lib/analytics';
+import { analyticsPath, setAnalyticsConsent, trackAnalytics } from '@/lib/analytics';
 import { ANALYTICS_CONSENT_KEY, CONSENT_EVENT, hasAnalyticsConsent } from '@/lib/analyticsConsent';
 
 const controls = 'button,a[href],[role="button"],[role="tab"],[role="checkbox"],[role="switch"],select,input[type="checkbox"],input[type="radio"],input[type="range"],[data-analytics-id]';

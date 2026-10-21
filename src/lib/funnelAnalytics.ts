@@ -1,10 +1,15 @@
 import { trackAnalytics } from './analytics';
-import { hasAnalyticsConsent } from './analyticsConsent';
+import { CONSENT_EVENT, hasAnalyticsConsent } from './analyticsConsent';
 
 type Method = 'email' | 'google' | 'apple';
 const OAUTH_KEY = 'planvia:analytics:oauth';
 const TRIPS_KEY = 'planvia:analytics:pending-trips';
 const MAX_AGE = 24 * 60 * 60 * 1000;
+
+window.addEventListener(CONSENT_EVENT, () => {
+  if (hasAnalyticsConsent()) return;
+  try { sessionStorage.removeItem(OAUTH_KEY); sessionStorage.removeItem(TRIPS_KEY); } catch { /* noop */ }
+});
 
 function read<T>(key: string, fallback: T): T {
   try { return JSON.parse(sessionStorage.getItem(key) || 'null') ?? fallback; }
@@ -35,7 +40,7 @@ export function completeOAuthRegistration(user: { created_at?: string; app_metad
   // A redirect alone is not a registration: only a newly created provider account counts.
   if ((pending.method === 'google' || pending.method === 'apple') &&
       user.app_metadata?.provider === pending.method &&
-      Number.isFinite(createdAt) && createdAt >= pending.startedAt - 5000 &&
+      Number.isFinite(createdAt) && createdAt >= pending.startedAt && createdAt <= Date.now() &&
       Date.now() - pending.startedAt < MAX_AGE) trackSignUp(pending.method);
 }
 

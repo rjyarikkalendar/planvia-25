@@ -10,6 +10,7 @@ import Header from "@/components/Header";
 import { Eye, EyeOff, Apple, Loader2 } from "lucide-react";
 import { authCopy } from "@/config/authCopy";
 import { canSubmitAuth } from "@/lib/authConsent";
+import { beginOAuthRegistration, clearOAuthRegistration, completeOAuthRegistration, trackSignUp } from "@/lib/funnelAnalytics";
 
 const getRegistrationErrorMessage = (errorCode?: string, fallbackMessage?: string) => {
   switch (errorCode) {
@@ -71,12 +72,15 @@ const Auth = () => {
     setAuthError("");
     setOauthProvider(provider);
     try {
+      clearOAuthRegistration();
+      if (isSignUp) beginOAuthRegistration(provider);
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: { redirectTo: `${window.location.origin}/auth` },
       });
       if (error) throw error;
     } catch (error) {
+      clearOAuthRegistration();
       setAuthError(error instanceof Error ? error.message : t("auth.registrationFailed"));
       setOauthProvider(null);
     }
@@ -87,6 +91,7 @@ const Auth = () => {
     const checkUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
+        completeOAuthRegistration(user);
         navigate("/");
       }
     };
@@ -95,6 +100,7 @@ const Auth = () => {
     // Listen for auth state changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session && event === 'SIGNED_IN') {
+        completeOAuthRegistration(session.user);
         // Transfer temporary plans to the authenticated user
         await claimTemporaryPlans(session.user.id);
         navigate("/");
@@ -169,6 +175,7 @@ const Auth = () => {
         if (!data?.success) {
           throw new Error(getRegistrationErrorMessage(data?.errorCode));
         }
+        trackSignUp('email');
 
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email,

@@ -12,6 +12,7 @@ import { TripFilters, aiTripPlannerService } from "@/services/aiTripPlannerServi
 import { toast } from "sonner";
 import { useGenerationProgress } from "@/contexts/GenerationProgressContext";
 import { GenerationOverlay } from "@/components/GenerationOverlay";
+import { beginTripCreation, rememberTripCreation } from "@/lib/funnelAnalytics";
 import {
   Loader2,
   MapPin,
@@ -167,6 +168,8 @@ const AiPlanner = () => {
   })();
 
   const handleGeneratePlan = async () => {
+    if (isGenerating || !canNext()) return;
+    const trackedAttempt = beginTripCreation();
     try {
       setIsGenerating(true);
       setAiResponse(null);
@@ -181,6 +184,7 @@ const AiPlanner = () => {
         }
         setAiResponse(content);
         if (response.tripPlanId) {
+          if (trackedAttempt) rememberTripCreation(response.tripPlanId);
           // Re-bind tracker to the real plan id and navigate immediately —
           // overlay continues on the plan page until first batch is rendered.
           startTracking(response.tripPlanId, estimatedDays);

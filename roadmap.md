@@ -1,3 +1,4 @@
+- [x] Add consent-gated GA4 sign_up, trip_creation_started and trip_created; 17 tests passed and browser event dispatch/deduplication checked. Live authenticated signup/creation and GA report receipt remain unverified (external unmanaged auth); OAuth uses a conservative timestamp check.
 - [x] Connect consent-gated GA4 with sitewide page, visibility and interaction events; browser verified consent, navigation, clicks and withdrawal; six tests passed.
 - [ ] Complete GA4 report configuration — owner must disable Enhanced measurement and register element_id/page_path/language dimensions in GA4; connector cannot manage GA4 settings or verify report receipt.
 - [x] Compact horizontally scrollable home service tiles and translated pages.

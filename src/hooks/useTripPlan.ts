@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api";
 import { Json } from "@/integrations/supabase/types";
 import { useLanguage } from "@/i18n";
+import { useEffect } from 'react';
+import { observeTripCreation } from '@/lib/funnelAnalytics';
 
 export interface MultilanguageContent {
   name: string;
@@ -63,7 +65,7 @@ export interface TripPlan {
 export const useTripPlan = (tripPlanId: string) => {
   const { language } = useLanguage();
 
-  return useQuery({
+  const query = useQuery({
     queryKey: ['tripPlan', tripPlanId, language],
     queryFn: async (): Promise<TripPlan> => {
       const offlineKey = `planvia-offline:${tripPlanId}:${language}`;
@@ -101,4 +103,8 @@ export const useTripPlan = (tripPlanId: string) => {
     },
     refetchOnWindowFocus: false,
   });
+  useEffect(() => {
+    if (query.data) observeTripCreation(query.data.id, query.data.generation_status);
+  }, [query.data?.id, query.data?.generation_status]);
+  return query;
 };

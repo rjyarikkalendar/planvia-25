@@ -2,40 +2,43 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
-import Home from './pages/Home';
-import Index from './pages/Index';
-import Plans from './pages/Plans';
-import RouteView from './pages/Route';
-import AiPlanner from './pages/AiPlanner';
-import Auth from './pages/Auth';
-import Verify from './pages/Verify';
-import AdminSync from './pages/AdminSync';
-import AdminPlans from './pages/AdminPlans';
-import AdminTools from './pages/AdminTools';
-import Booking from './pages/Booking';
-import TripServicePage from './pages/TripServicePage';
-import Cashback from './pages/Cashback';
-import Profile from './pages/Profile';
-import Unsubscribe from './pages/Unsubscribe';
-import PaymentResult from './pages/PaymentResult';
+import { lazy, Suspense } from 'react';
+import { Loader2 } from 'lucide-react';
 import { LanguageProvider } from './i18n';
 import { GenerationProgressProvider } from './contexts/GenerationProgressContext';
 import { PlaceDetailProvider } from './contexts/PlaceDetailContext';
 import PlaceDetailPanel from './components/PlaceDetailPanel';
 import AdminGuard from './components/AdminGuard';
 import AppStorePromo from "./components/AppStorePromo";
-import About from './pages/About';
-import Legal from './pages/Legal';
-import Subscription from './pages/Subscription';
-import ProDashboard from './pages/ProDashboard';
-import ProPlanPage from './pages/ProPlanPage';
 import { PRO_ENABLED } from './config/pro';
 import CookieBanner from './components/CookieBanner';
-import PlanTabPage from './pages/PlanTabPage';
-import ReleaseNote from './pages/ReleaseNote';
 import PageHead from './components/PageHead';
 import { ThemeProvider } from 'next-themes';
 import SiteAnalytics from './components/SiteAnalytics';
+
+const Home = lazy(() => import('./pages/Home'));
+const Index = lazy(() => import('./pages/Index'));
+const Plans = lazy(() => import('./pages/Plans'));
+const RouteView = lazy(() => import('./pages/Route'));
+const AiPlanner = lazy(() => import('./pages/AiPlanner'));
+const Auth = lazy(() => import('./pages/Auth'));
+const Verify = lazy(() => import('./pages/Verify'));
+const AdminSync = lazy(() => import('./pages/AdminSync'));
+const AdminPlans = lazy(() => import('./pages/AdminPlans'));
+const AdminTools = lazy(() => import('./pages/AdminTools'));
+const Booking = lazy(() => import('./pages/Booking'));
+const TripServicePage = lazy(() => import('./pages/TripServicePage'));
+const Cashback = lazy(() => import('./pages/Cashback'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
+const PaymentResult = lazy(() => import('./pages/PaymentResult'));
+const About = lazy(() => import('./pages/About'));
+const Legal = lazy(() => import('./pages/Legal'));
+const Subscription = lazy(() => import('./pages/Subscription'));
+const ProDashboard = lazy(() => import('./pages/ProDashboard'));
+const ProPlanPage = lazy(() => import('./pages/ProPlanPage'));
+const PlanTabPage = lazy(() => import('./pages/PlanTabPage'));
+const ReleaseNote = lazy(() => import('./pages/ReleaseNote'));
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({
@@ -57,6 +60,7 @@ function App() {
         <PlaceDetailProvider>
         <Router>
           <SiteAnalytics />
+          <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-background" role="status" aria-label="Loading"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}>
           <Routes>
             <Route path="/" element={<><PageHead title="planvia — AI travel trip planner" ogTitle="AI travel trip planner" description="Plan your trip in minutes with AI: day-by-day itineraries, maps and hand-picked places for 100+ destinations." path="/" jsonLd={[
               { "@context": "https://schema.org", "@type": "Organization", "@id": "https://yourplanvia.com/#org", name: "planvia", url: "https://yourplanvia.com/", logo: "https://storage.googleapis.com/gpt-engineer-file-uploads/zwZn5J6ikdSFD7lNsRGPEe42K7I2/uploads/1762777373296-planvia.png", email: "rjyarik@gmail.com" },
@@ -93,6 +97,7 @@ function App() {
             <Route path="/admin/tools" element={<AdminGuard><AdminTools /></AdminGuard>} />
             <Route path="/admin/plans" element={<AdminGuard><AdminPlans /></AdminGuard>} />
           </Routes>
+          </Suspense>
           <PlaceDetailPanel />
           <CookieBanner />
           <AppStorePromo />

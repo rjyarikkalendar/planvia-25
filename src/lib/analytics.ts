@@ -66,10 +66,11 @@ function safeReferrer() {
 }
 
 export function trackAnalytics(event: string, properties: Record<string, string | number> = {}) {
-  if (!allowed || !hasAnalyticsConsent() || window.location.pathname.startsWith('/admin')) return;
+  if (!allowed || !hasAnalyticsConsent() || window.location.pathname.startsWith('/admin') || !analyticsWindow.gtag) return false;
   const page = analyticsPath(window.location.pathname);
   analyticsWindow.gtag?.('event', event, {
     ...properties, page_path: page, page_location: `${window.location.origin}${page}`,
     page_title: page, page_referrer: safeReferrer(),
   });
+  return true;
 }

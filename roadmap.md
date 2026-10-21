@@ -1,3 +1,4 @@
+- [ ] Add consent-gated GA4 signup and trip creation funnel events; verify success, failure and deduplication.
 - [x] Connect consent-gated GA4 with sitewide page, visibility and interaction events; browser verified consent, navigation, clicks and withdrawal; six tests passed.
 - [ ] Complete GA4 report configuration — owner must disable Enhanced measurement and register element_id/page_path/language dimensions in GA4; connector cannot manage GA4 settings or verify report receipt.
 - [x] Compact horizontally scrollable home service tiles and translated pages.

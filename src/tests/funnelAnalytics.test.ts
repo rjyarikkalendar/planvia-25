@@ -12,6 +12,7 @@ beforeEach(() => {
   localStorage.setItem(ANALYTICS_CONSENT_KEY, 'all');
   setAnalyticsConsent(true);
   (window as TestWindow).gtag = emit;
+  emit.mockClear();
 });
 
 describe('Consent-gated registration and trip funnel', () => {

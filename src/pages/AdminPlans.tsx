@@ -13,6 +13,7 @@ import MainNav from "@/components/MainNav";
 import { AdminSectionNav } from "@/components/AdminSectionNav";
 import { WarmCachePlansButton } from "@/components/WarmCachePlansButton";
 import { LiveGenerationStatus } from "@/components/LiveGenerationStatus";
+import OptimizedImage from '@/components/OptimizedImage';
 
 
 interface PlaceRow {
@@ -610,7 +611,7 @@ const AdminPlans = () => {
                             {plan.photos && plan.photos.length > 0 && (
                               <div className="mb-3 flex gap-2 overflow-x-auto">
                                 {plan.photos.map((photo, i) => (
-                                  <img
+                                  <OptimizedImage
                                     key={i}
                                     src={photo}
                                     alt={`Cover ${i + 1}`}
@@ -651,8 +652,8 @@ const AdminPlans = () => {
 
                                     {/* Place photo thumbnail */}
                                     {hasPhotos ? (
-                                      <img
-                                        src={pp.place.photos![0]}
+                                      <OptimizedImage
+                                        src={pp.place.photos?.[0]}
                                         alt=""
                                         className="h-8 w-8 rounded object-cover shrink-0"
                                       />

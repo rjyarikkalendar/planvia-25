@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, Globe, MapPin, Phone, Star, X 
 import MiniMap from "./MiniMap";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n";
+import OptimizedImage from './OptimizedImage';
 
 const Gallery = ({ photos, alt }: { photos: string[]; alt: string }) => {
   const [idx, setIdx] = useState(0);
@@ -25,7 +26,7 @@ const Gallery = ({ photos, alt }: { photos: string[]; alt: string }) => {
   const next = () => setIdx((i) => (i + 1) % photos.length);
   return (
     <div className="relative w-full aspect-[4/3] bg-muted overflow-hidden">
-      <img src={photos[idx]} alt={alt} className="w-full h-full object-cover" />
+      <OptimizedImage src={photos[idx]} alt={alt} loading="eager" className="w-full h-full object-cover" />
       {photos.length > 1 && (
         <>
           <button

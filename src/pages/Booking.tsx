@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useLanguage } from "@/i18n";
 import TravelpayoutsWidget from "@/components/booking/TravelpayoutsWidget";
 import RailWidget from "@/components/booking/RailWidget";
+import OptimizedImage from '@/components/OptimizedImage';
 import {
   buildFlightsWidgetSrc,
   buildHotelsWidgetSrc,
@@ -32,7 +33,9 @@ const Booking = () => {
 
       {/* Hero */}
       <section className="relative h-44 sm:h-52 flex items-center justify-center overflow-hidden">
-        <img
+        <OptimizedImage
+          loading="eager"
+          fetchPriority="high"
           src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=2000&auto=format&fit=crop"
           alt={t("booking.title")}
           className="absolute inset-0 w-full h-full object-cover"

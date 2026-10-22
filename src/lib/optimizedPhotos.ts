@@ -7,6 +7,7 @@ import photo5 from "@/assets/optimized/photo-9.jpg.asset.json";
 import photo6 from "@/assets/optimized/photo-10.jpg.asset.json";
 import photo7 from "@/assets/optimized/photo-11.jpg.asset.json";
 import photo8 from "@/assets/optimized/photo-13.jpg.asset.json";
+import catalogVerification from '@/assets/optimized/catalog-verification.json';
 
 // Exact source URL matching prevents stale derivatives from replacing updated photos.
 const optimizedPhotos: Record<string, string> = {
@@ -23,5 +24,7 @@ const optimizedPhotos: Record<string, string> = {
 
 /** Losslessly optimized copies; unknown or updated originals pass through unchanged. */
 export function getOptimizedPhoto(source: string): string {
-  return optimizedPhotos[source] ?? source;
+  return optimizedPhotos[source] ?? catalogPhotos[source] ?? source;
 }
+
+const catalogPhotos: Record<string, string> = Object.fromEntries(catalogVerification.images.map(photo => [photo.source, photo.url]));

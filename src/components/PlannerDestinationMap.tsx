@@ -28,6 +28,7 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
   const [mapZoom, setMapZoom] = useState(1.6);
   const [areaCities, setAreaCities] = useState<MapCity[]>([]);
   const areaReq = useRef(0);
+  const appliedTheme = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
@@ -85,6 +86,7 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
     if (!container.current || !token) return;
     mapboxgl.accessToken = token;
     const map = new mapboxgl.Map({ container: container.current, style: resolvedTheme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12', center: [14, 25], zoom: 1.6 });
+    appliedTheme.current = resolvedTheme;
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
     map.on("zoomend", () => setMapZoom(map.getZoom()));
     map.on("moveend", () => loadArea(map));
@@ -93,7 +95,15 @@ export function PlannerDestinationMap({ onPick, selectedIds }: { onPick: (city: 
   }, []);
 
   useEffect(() => {
-    mapRef.current?.setStyle(resolvedTheme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12');
+    const map = mapRef.current;
+    if (!map || appliedTheme.current === resolvedTheme) return;
+    const applyTheme = () => {
+      appliedTheme.current = resolvedTheme;
+      map.setStyle(resolvedTheme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/streets-v12');
+    };
+    if (map.isStyleLoaded()) applyTheme();
+    else map.once('style.load', applyTheme);
+    return () => { map.off('style.load', applyTheme); };
   }, [resolvedTheme]);
 
   useEffect(() => {

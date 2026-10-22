@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { MapPin, AlertTriangle, LogOut, User, ShieldCheck, ShieldAlert, Trash2, LifeBuoy, Info, FileText, Sparkles, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import OptimizedImage from '@/components/OptimizedImage';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -267,7 +268,7 @@ const Profile = () => {
                       onClick={() => navigate(`/plan/${plan.id}`)}
                       className="group block relative aspect-[3/4] rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-shadow cursor-pointer"
                     >
-                      <img
+                      <OptimizedImage
                         src={planImage}
                         alt={plan.name}
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"

@@ -1,0 +1,59 @@
+{
+  "method": "lossless JPEG optimization or pixel-identical lossless WebP",
+  "images": [
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/places/0c908869-fc2c-4291-9f6b-8f822d43b1ed/1.jpg",
+      "originalBytes": 208550,
+      "compressedBytes": 198708,
+      "width": 800,
+      "height": 532,
+      "pixelsIdentical": true,
+      "url": "/__l5e/assets-v1/3015ae61-fb2d-4501-bf9e-b20cfc44d844/catalog-photo-1.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/places/2aa05706-3522-4f8a-ae29-691038c806f4/1.jpg",
+      "originalBytes": 384480,
+      "compressedBytes": 365400,
+      "width": 800,
+      "height": 1067,
+      "pixelsIdentical": true,
+      "url": "/__l5e/assets-v1/7ee12906-79a7-4573-ac80-c3bd1d18349c/catalog-photo-2.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/places/654723ad-3493-444d-9261-c1d0429544cd/1.jpg",
+      "originalBytes": 168631,
+      "compressedBytes": 164199,
+      "width": 800,
+      "height": 722,
+      "pixelsIdentical": true,
+      "url": "/__l5e/assets-v1/0a117f38-6159-4bc1-b494-c0b79bcf5182/catalog-photo-5.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/places/7d3a1a5c-168c-4bc8-b7fe-8b0e9eef05f9/1.jpg",
+      "originalBytes": 150668,
+      "compressedBytes": 147261,
+      "width": 800,
+      "height": 600,
+      "pixelsIdentical": true,
+      "url": "/__l5e/assets-v1/ee6238f0-934b-4788-98f5-e4e54f7542b3/catalog-photo-6.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/places/df74b79d-3133-48ba-b58c-5768f96a3bb7/1.jpg",
+      "originalBytes": 174526,
+      "compressedBytes": 168255,
+      "width": 800,
+      "height": 600,
+      "pixelsIdentical": true,
+      "url": "/__l5e/assets-v1/2c4c697d-a408-4e0f-88c0-f1fed36dd368/catalog-photo-7.jpg"
+    },
+    {
+      "source": "https://nuhiqahpbaqblcraazwn.supabase.co/storage/v1/object/public/images/places/fefd7331-6c4e-49aa-b0cf-8bfc92267140/1.jpg",
+      "originalBytes": 230726,
+      "compressedBytes": 225657,
+      "width": 800,
+      "height": 1067,
+      "pixelsIdentical": true,
+      "url": "/__l5e/assets-v1/6dadbcfa-f178-40ed-8367-7fdd73c66e0e/catalog-photo-8.jpg"
+    }
+  ]
+}

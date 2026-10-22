@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, MapPin, Flag, Search, X, Map as MapIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { PlannerDestinationMap, type MapCity } from "@/components/PlannerDestinationMap";
+import type { MapCity } from "@/components/PlannerDestinationMap";
+
+const PlannerDestinationMap = lazy(() => import('@/components/PlannerDestinationMap').then(module => ({ default: module.PlannerDestinationMap })));
 
 export type LocationType = "continent" | "country" | "city";
 export interface DestinationLocation { type?: LocationType; city?: string; country?: string; continent?: string; }
@@ -115,6 +117,6 @@ export const DestinationCombobox = ({ onDestinationChange }: Props) => {
       </Button>
     </div>
     {added.length > 0 && <div className="flex flex-wrap gap-2" aria-live="polite">{added.map(d => <Badge key={d.key} variant="secondary" className="flex max-w-full items-center gap-1.5 px-3 py-2 text-sm font-medium"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{d.displayName}</span><Button type="button" size="icon" variant="ghost" className="ml-1 h-6 w-6 shrink-0" onClick={() => remove(d.key)} aria-label={label(`Удалить ${d.displayName}`, `Quitar ${d.displayName}`, `Remove ${d.displayName}`)}><X className="h-3.5 w-3.5" /></Button></Badge>)}</div>}
-    {showMap && <div className="overflow-hidden rounded-md border border-border"><PlannerDestinationMap onPick={pickMapCity} selectedIds={added.filter(d => d.key.startsWith("city:")).map(d => Number(d.key.split(":")[1]))} /></div>}
+    {showMap && <div className="overflow-hidden rounded-md border border-border"><Suspense fallback={<div className="h-[360px] flex items-center justify-center bg-muted" role="status" aria-label="Loading"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}><PlannerDestinationMap onPick={pickMapCity} selectedIds={added.filter(d => d.key.startsWith("city:")).map(d => Number(d.key.split(":")[1]))} /></Suspense></div>}
   </div>;
 };

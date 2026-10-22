@@ -6,8 +6,7 @@ import { lazy, Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { LanguageProvider } from './i18n';
 import { GenerationProgressProvider } from './contexts/GenerationProgressContext';
-import { PlaceDetailProvider } from './contexts/PlaceDetailContext';
-import PlaceDetailPanel from './components/PlaceDetailPanel';
+import { PlaceDetailProvider, usePlaceDetail } from './contexts/PlaceDetailContext';
 import AdminGuard from './components/AdminGuard';
 import AppStorePromo from "./components/AppStorePromo";
 import { PRO_ENABLED } from './config/pro';
@@ -39,6 +38,12 @@ const ProDashboard = lazy(() => import('./pages/ProDashboard'));
 const ProPlanPage = lazy(() => import('./pages/ProPlanPage'));
 const PlanTabPage = lazy(() => import('./pages/PlanTabPage'));
 const ReleaseNote = lazy(() => import('./pages/ReleaseNote'));
+const PlaceDetailPanel = lazy(() => import('./components/PlaceDetailPanel'));
+
+function DeferredPlaceDetail() {
+  const { openPlaceId } = usePlaceDetail();
+  return openPlaceId ? <Suspense fallback={null}><PlaceDetailPanel /></Suspense> : null;
+}
 
 // Create QueryClient instance with better error handling
 const queryClient = new QueryClient({
@@ -98,7 +103,7 @@ function App() {
             <Route path="/admin/plans" element={<AdminGuard><AdminPlans /></AdminGuard>} />
           </Routes>
           </Suspense>
-          <PlaceDetailPanel />
+          <DeferredPlaceDetail />
           <CookieBanner />
           <AppStorePromo />
         </Router>

@@ -107,16 +107,7 @@ const AiPlanner = () => {
   const currentStep = STEPS[stepIndex];
 
   useEffect(() => {
-    const fontLink = document.createElement("link");
-    fontLink.rel = "stylesheet";
-    fontLink.href = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap";
-    document.head.appendChild(fontLink);
-    return () => fontLink.remove();
-  }, []);
-
-  // Bring the active question into view on entry, without yanking a
-  // user who has already scrolled (e.g. back-navigation restore).
-  useEffect(() => {
+    // Bring the active question into view without loading unused non-brand fonts.
     const timer = setTimeout(() => {
       if (window.scrollY > 40) return;
       const el = glassRef.current;

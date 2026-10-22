@@ -34,6 +34,7 @@ import {
 import { api } from "@/api";
 import { useLanguage } from "@/i18n";
 import { toast } from "sonner";
+import OptimizedImage from '@/components/OptimizedImage';
 
 const PAGE_SIZE = 12;
 
@@ -171,7 +172,7 @@ const PlanGridCard = ({ plan, t }: { plan: PlanCard; t: (k: string) => string })
         className="group block bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow"
       >
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-          <img
+          <OptimizedImage
             src={cover}
             alt={plan.name}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"

@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { useLocalizedContent } from "@/hooks/useLocalizedContent";
 import { useLanguage } from "@/i18n";
 import { usePlaceDetail } from "@/contexts/PlaceDetailContext";
+import OptimizedImage from './OptimizedImage';
 
 interface EventProps {
   event: {
@@ -49,7 +50,7 @@ const EventCard = ({ event, isDragging, onDelete }: EventProps) => {
           aria-label={localizedEvent?.name || event.title}
         >
           <div className="w-20 h-20 flex-shrink-0 rounded-xl overflow-hidden">
-            <img
+            <OptimizedImage
               src={event.images?.[0] || "/placeholder.svg"}
               alt={localizedEvent?.name || event.title}
               className="w-full h-full object-cover"

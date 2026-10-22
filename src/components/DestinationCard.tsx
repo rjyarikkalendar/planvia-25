@@ -1,6 +1,7 @@
 
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
+import OptimizedImage from './OptimizedImage';
 
 interface DestinationCardProps {
   id: string;
@@ -23,7 +24,7 @@ const DestinationCard = ({ id, name, image, delay = 0 }: DestinationCardProps) =
     >
       <Link to={`/plan/${id}`} className="block w-full h-full">
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10" />
-        <img
+        <OptimizedImage
           src={image}
           alt={name}
           className="w-full h-full object-cover"

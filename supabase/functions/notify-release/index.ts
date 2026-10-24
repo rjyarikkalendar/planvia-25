@@ -56,18 +56,22 @@ serve(async (req) => {
         }),
       });
       const aiBody = await aiRes.text();
-      if (!aiRes.ok) {
-        console.error("[notify-release] AI error", aiRes.status, aiBody);
-        return new Response(JSON.stringify({ error: "AI summary failed", status: aiRes.status, details: aiBody }), {
-          status: aiRes.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (aiRes.ok) {
+        try {
+          summary = JSON.parse(aiBody)?.choices?.[0]?.message?.content?.trim() || "";
+        } catch { summary = ""; }
+      } else {
+        console.error("[notify-release] AI error, using fallback summary", aiRes.status, aiBody);
       }
-      const aiJson = JSON.parse(aiBody);
-      summary = aiJson?.choices?.[0]?.message?.content?.trim() || "";
       if (!summary) {
-        return new Response(JSON.stringify({ error: "AI returned empty summary", details: aiBody }), {
-          status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        // Fallback: take bullet lines straight from the release note
+        const bullets = markdown
+          .split("\n")
+          .map((l) => l.trim())
+          .filter((l) => /^[-*]\s+/.test(l))
+          .map((l) => "• " + l.replace(/^[-*]\s+/, "").replace(/\*\*|__|`/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"))
+          .slice(0, 10);
+        summary = (bullets.length ? bullets.join("\n") : markdown.replace(/[#*`]/g, "").trim()).slice(0, 1500);
       }
     }
 

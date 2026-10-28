@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import MainNav from '@/components/MainNav';
 import PageHead from '@/components/PageHead';
+import { SERVICE_PAGES, privatePage } from '@/seo/pages';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import TravelpayoutsWidget from '@/components/booking/TravelpayoutsWidget';
@@ -38,7 +39,7 @@ export default function TripServicePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageHead title={`${title} — PlanVIA`} description={t('services.subtitle')} path={`/services/${service}`} />
+      <PageHead meta={SERVICE_PAGES[service] ?? privatePage(`/services/${service}`)} />
       <MainNav />
       <main className="container mx-auto max-w-5xl px-4 py-8 sm:py-12">
         <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8"><ArrowLeft size={16} />{t('services.back')}</Link>

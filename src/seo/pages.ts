@@ -221,5 +221,9 @@ export function applyHeadToHtml(html: string, meta: PageMeta): string {
     .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, '')
     .replace(/<meta\s+property="og:[^"]*"[^>]*>\s*/gi, '')
     .replace(/<meta\s+name="twitter:[^"]*"[^>]*>\s*/gi, '');
-  return stripped.replace(/<head>/i, `<head>\n    ${renderHeadTags(meta)}`);
+  const tags = renderHeadTags(meta);
+  if (/<meta\s+name="viewport"[^>]*>/i.test(stripped)) {
+    return stripped.replace(/(<meta\s+name="viewport"[^>]*>)/i, (m) => `${m}\n    ${tags}`);
+  }
+  return stripped.replace(/<head>/i, `<head>\n    ${tags}`);
 }

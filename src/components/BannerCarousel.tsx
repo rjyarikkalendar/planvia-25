@@ -169,14 +169,14 @@ const BannerCarousel = () => {
           />
           <div className="absolute inset-0 z-20 px-14 py-6">
             <div className="flex flex-col justify-center items-center text-center h-full max-w-full">
-              <motion.h1
+              <motion.h2
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.2 }}
                 className="text-white text-2xl md:text-4xl font-bold drop-shadow-lg mb-2"
               >
                 {currentBanner.title}
-              </motion.h1>
+              </motion.h2>
               {currentBanner.description && (
                 <motion.p
                   initial={{ y: 20, opacity: 0 }}

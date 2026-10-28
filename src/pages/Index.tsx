@@ -33,6 +33,7 @@ import { flightWidgetUrl } from "@/config/tripServices";
 import { useFlightDestination } from "@/hooks/useFlightDestination";
 import { Plane } from "lucide-react";
 import PageHead from "@/components/PageHead";
+import { planPage, planCity, SITE_URL } from "@/seo/pages";
 import PlanPlusTools from "@/components/PlanPlusTools";
 
 const DEMO_TRIP_ID = '11111111-1111-1111-1111-111111111111';
@@ -500,9 +501,9 @@ const Index = () => {
     "@type": "TouristTrip",
     name: seoName,
     description: seoDesc,
-    url: `https://yourplanvia.com${seoPath}`,
+    url: `${SITE_URL}${seoPath}`,
     ...(seoCover ? { image: seoCover } : {}),
-    provider: { "@type": "Organization", name: "PlanVIA", url: "https://yourplanvia.com/" },
+    provider: { "@type": "Organization", name: "PlanVIA", url: `${SITE_URL}/` },
     ...(seoPlace ? { touristType: "Leisure", about: { "@type": "Place", name: seoPlace } } : {}),
     itinerary: {
       "@type": "ItemList",
@@ -524,19 +525,22 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       {tripPlan && (
         <PageHead
-          title={`${seoName} — PlanVIA`}
-          description={seoDesc}
-          path={seoPath}
+          meta={planPage({
+            id: currentTripId,
+            city: planCity(tripPlan.name, tripPlan.location?.city),
+            days: seoDays,
+            places: tripPlan.places?.length ?? 0,
+            cover: seoCover,
+            isPublic: tripPlan.access === "ALL",
+          })}
           type="article"
-          ogTitle={seoName}
-          noindex={tripPlan.access === "TEMPORARY"}
           jsonLd={[seoJsonLd!, {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: "PlanVIA", item: "https://yourplanvia.com/" },
-              { "@type": "ListItem", position: 2, name: "Plans", item: "https://yourplanvia.com/plans" },
-              { "@type": "ListItem", position: 3, name: seoName, item: `https://yourplanvia.com${seoPath}` },
+              { "@type": "ListItem", position: 1, name: "PlanVIA", item: `${SITE_URL}/` },
+              { "@type": "ListItem", position: 2, name: "Plans", item: `${SITE_URL}/plans` },
+              { "@type": "ListItem", position: 3, name: seoName, item: `${SITE_URL}${seoPath}` },
             ],
           }]}
         />

@@ -1,79 +1,79 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://yourplanvia.com/</loc>
+    <loc>https://goplanvia.com/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/plans</loc>
+    <loc>https://goplanvia.com/plans</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/ai-planner</loc>
+    <loc>https://goplanvia.com/ai-planner</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/about</loc>
+    <loc>https://goplanvia.com/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/legal</loc>
+    <loc>https://goplanvia.com/legal</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/releases</loc>
+    <loc>https://goplanvia.com/releases</loc>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/releases/2026-04-18</loc>
+    <loc>https://goplanvia.com/releases/2026-04-18</loc>
     <lastmod>2026-04-18</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/releases/2026-05-12</loc>
+    <loc>https://goplanvia.com/releases/2026-05-12</loc>
     <lastmod>2026-05-12</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/releases/2026-07-07</loc>
+    <loc>https://goplanvia.com/releases/2026-07-07</loc>
     <lastmod>2026-07-07</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/releases/2026-07-10</loc>
+    <loc>https://goplanvia.com/releases/2026-07-10</loc>
     <lastmod>2026-07-10</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/releases/2026-07-14</loc>
+    <loc>https://goplanvia.com/releases/2026-07-14</loc>
     <lastmod>2026-07-14</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/releases/2026-09-27</loc>
+    <loc>https://goplanvia.com/releases/2026-09-27</loc>
     <lastmod>2026-09-27</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/releases/2026-10-03</loc>
+    <loc>https://goplanvia.com/releases/2026-10-03</loc>
     <lastmod>2026-10-03</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://yourplanvia.com/releases/2026-10-04</loc>
+    <loc>https://goplanvia.com/releases/2026-10-04</loc>
     <lastmod>2026-10-04</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>

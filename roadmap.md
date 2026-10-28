@@ -25,6 +25,7 @@
 - [x] Add persistent system-aware dark theme with a radial transition, German interface with English content fallbacks, and English admin management screens.
 
 ## Current account requests
+- [ ] Switch concierge to the owner's OpenRouter account; connection linked, model selection and runtime verification pending.
 - [x] Grant complimentary Plus to the two requested moblha.com accounts; both has_active_subscription checks return true, with no expiry or Stripe subscription.
 - [x] Explain the concierge's configured openai/gpt-6-astra model, Lovable AI funding and itinerary/history token consumption.
 

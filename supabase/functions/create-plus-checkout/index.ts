@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
       })
     }
 
-    const origin = body?.origin || req.headers.get('origin') || 'https://yourplanvia.com'
+    const origin = body?.origin || req.headers.get('origin') || 'https://goplanvia.com'
 
     const params = new URLSearchParams({
       mode: 'subscription',

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { FileText, Image as ImageIcon, Trash2, Upload, Loader2, Ticket } from "lucide-react";
 import Header from "@/components/Header";
+import PageHead from "@/components/PageHead";
+import { planCity, planTabPage } from "@/seo/pages";
 import PlanConcierge from "@/components/PlanConcierge";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -103,11 +105,13 @@ function Wallet({ planId }: { planId: string }) {
 export default function PlanTabPage({ tab }: { tab: "concierge" | "wallet" }) {
   const { tripId = "" } = useParams();
   const [name, setName] = useState<string>();
+  const [city, setCity] = useState<string>();
   useEffect(() => {
-    (supabase as any).from("trip_plans").select("name").eq("id", tripId).maybeSingle().then(({ data }: any) => setName(data?.name));
+    (supabase as any).from("trip_plans").select("name, location").eq("id", tripId).maybeSingle().then(({ data }: any) => { setName(data?.name); setCity(data?.location?.city); });
   }, [tripId]);
   return (
     <div className="min-h-screen bg-background">
+      <PageHead meta={planTabPage(`/${tab}/${tripId}`, planCity(name, city))} />
       <Header title={name} tripId={tripId} />
       <main className="container mx-auto px-4 py-6 max-w-3xl">
         {tab === "concierge" ? <PlanConcierge planId={tripId} /> : <Wallet planId={tripId} />}

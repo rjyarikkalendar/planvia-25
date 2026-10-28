@@ -31,4 +31,4 @@ Disallow: /admin/
 Disallow: /payment/
 Disallow: /profile
 
-Sitemap: https://yourplanvia.com/sitemap.xml
+Sitemap: https://goplanvia.com/sitemap.xml

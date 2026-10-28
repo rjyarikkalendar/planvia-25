@@ -1840,7 +1840,7 @@ async function enrichSinglePlace(
     const photoUrls = await Promise.all(
       sourceUrls.map(async (photoUrl: string, idx: number) => {
         try {
-          const photoRes = await fetch(photoUrl, { headers: { "User-Agent": "PlanVia/1.0 (https://yourplanvia.com)" } });
+          const photoRes = await fetch(photoUrl, { headers: { "User-Agent": "PlanVia/1.0 (https://goplanvia.com)" } });
           if (!photoRes.ok) return null;
           const ct = photoRes.headers.get("content-type") || "image/jpeg";
           if (!ct.startsWith("image/")) return null;
@@ -1916,7 +1916,7 @@ async function findWikimediaPhotoUrls(name: string, ctx: string, limit: number):
   for (const q of queries) {
     try {
       const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=${limit * 2}&gsrsearch=${encodeURIComponent(q)}&prop=imageinfo&iiprop=url|mime&iiurlwidth=1200&origin=*`;
-      const res = await fetch(url, { headers: { "User-Agent": "PlanVia/1.0 (https://yourplanvia.com)" } });
+      const res = await fetch(url, { headers: { "User-Agent": "PlanVia/1.0 (https://goplanvia.com)" } });
       if (!res.ok) continue;
       const json = await res.json();
       const pages = Object.values(json?.query?.pages ?? {}) as any[];

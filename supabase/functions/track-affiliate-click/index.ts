@@ -7,7 +7,7 @@ const ALLOWED_HOSTS = [
   'tpemd.com', 'tp.media', 'tpx.lt', 'klook.tpx.lt', 'aviasales.com', 'hotellook.com',
   'omio.com', 'www.omio.com', 'thetrainline.com', 'www.thetrainline.com', 'raileurope.com',
   'www.raileurope.com', '12go.asia', 'www.klook.com', 'www.wanderu.com', 'airalo.com', 'www.airalo.com',
-  'discovercars.com', 'www.discovercars.com', 'yourplanvia.com',
+  'discovercars.com', 'www.discovercars.com', 'yourplanvia.com', 'goplanvia.com', 'www.goplanvia.com',
 ]
 const UUID = /^[0-9a-f-]{36}$/i
 const HANDLE = /^[a-z0-9][a-z0-9_-]{2,29}$/

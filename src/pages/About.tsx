@@ -22,7 +22,7 @@ const About = () => {
 Торговое название: PlanVIA
 NIE: Z1880067Y
 Налоговый адрес: Аликанте, Испания
-Сайт: yourplanvia.com
+Сайт: goplanvia.com
 Цены подписки включают IVA; платежи обрабатывает Stripe.`
       : isEs
       ? `PlanVIA es un asistente con IA que crea un plan de viaje personalizado en un minuto.
@@ -36,7 +36,7 @@ Titular: RASPOPOV IAROSLAV
 Nombre comercial: PlanVIA
 NIE: Z1880067Y
 Domicilio fiscal: Alicante, España
-Sitio web: yourplanvia.com
+Sitio web: goplanvia.com
 Los precios de la suscripción incluyen IVA; los pagos se procesan a través de Stripe.`
       : isDe ? `PlanVIA ist ein KI-Assistent, der in einer Minute einen persönlichen Reiseplan erstellt.
 Wir helfen Reisenden, Stunden bei der Recherche zu sparen – mit geprüften Orten, Fotos und einer übersichtlichen Karte.
@@ -49,7 +49,7 @@ Inhaber: RASPOPOV IAROSLAV
 Handelsname: PlanVIA
 NIE: Z1880067Y
 Steuerlicher Sitz: Alicante, Spanien
-Website: yourplanvia.com
+Website: goplanvia.com
 Abo-Preise enthalten spanische MwSt. (IVA); Zahlungen werden über Stripe abgewickelt.`
       : `PlanVIA is an AI assistant that builds your personalised trip plan in a minute.
 We save travellers hours of research with verified places, photos and an easy-to-use map.
@@ -62,7 +62,7 @@ Owner: RASPOPOV IAROSLAV
 Trade name: PlanVIA
 NIE: Z1880067Y
 Tax address: Alicante, Spain
-Website: yourplanvia.com
+Website: goplanvia.com
 Subscription prices include Spanish VAT (IVA); payments are processed by Stripe.`,
   };
 

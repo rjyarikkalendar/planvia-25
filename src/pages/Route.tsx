@@ -6,6 +6,8 @@ import RouteDetailsPanel from "@/components/RouteDetailsPanel";
 import { useTripPlan } from "@/hooks/useTripPlan";
 import { useIsMobile } from "@/hooks/use-mobile";
 import Header from "@/components/Header";
+import PageHead from "@/components/PageHead";
+import { planCity, planTabPage } from "@/seo/pages";
 import { useLanguage } from "@/i18n";
 import { Button } from "@/components/ui/button";
 
@@ -62,10 +64,15 @@ const RouteView = () => {
 
 
 
+  const headEl = (
+    <PageHead meta={planTabPage(currentTripId ? `/route/${currentTripId}` : "/route", planCity(tripPlan?.name, (tripPlan as any)?.location?.city))} />
+  );
+
   // Desktop layout: side panel + map
   if (!isMobile) {
     return (
       <div className="h-screen flex flex-col">
+        {headEl}
         <div className="sticky top-0 z-[2000]">
           <Header
             title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}
@@ -109,6 +116,7 @@ const RouteView = () => {
   // Mobile layout: bottom sheet over map
   return (
     <div className="h-screen flex flex-col">
+        {headEl}
       <div className="sticky top-0 z-[2000]">
         <Header
           title={isLoading ? undefined : localizedTripPlan?.name || tripPlan?.name}

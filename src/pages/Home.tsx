@@ -160,14 +160,14 @@ const Home = () => {
       {/* HERO SECTION */}
       <section data-analytics-area="home.hero" ref={heroRef} className="relative h-[520px] flex items-stretch justify-center overflow-hidden">
         <img
-          src={`https://yourplanvia.com${heroPoster.url}`}
+          src={`https://goplanvia.com${heroPoster.url}`}
           alt="Жёлтый автомобиль едет по дороге среди скал"
           className="absolute inset-0 w-full h-full object-cover"
         />
         {heroVisible && !reduceMotion && (
           <video
-            src={`https://yourplanvia.com${heroClip.url}`}
-            poster={`https://yourplanvia.com${heroPoster.url}`}
+            src={`https://goplanvia.com${heroClip.url}`}
+            poster={`https://goplanvia.com${heroPoster.url}`}
             autoPlay
             muted
             loop
@@ -225,7 +225,7 @@ const Home = () => {
               const eager = i < Math.ceil(features.length / 2);
               const playing = !reduceMotion && (!isMobile || eager || visibleTiles.has(to));
               const content = <>
-                {playing && <video key={clip} src={`https://yourplanvia.com${clip}`} autoPlay muted loop playsInline preload="auto" onLoadedMetadata={event => { event.currentTarget.playbackRate = isMobile && !eager ? 0.8 : 1; }} aria-hidden="true" className="service-tile-video absolute inset-0 h-full w-full object-cover pointer-events-none" />}
+                {playing && <video key={clip} src={`https://goplanvia.com${clip}`} autoPlay muted loop playsInline preload="auto" onLoadedMetadata={event => { event.currentTarget.playbackRate = isMobile && !eager ? 0.8 : 1; }} aria-hidden="true" className="service-tile-video absolute inset-0 h-full w-full object-cover pointer-events-none" />}
                 <span className="service-tile-tint absolute inset-0 pointer-events-none" aria-hidden="true" />
                 <div className="relative z-10 w-12 h-12 rounded-md bg-card/80 flex items-center justify-center shrink-0"><Icon className="h-6 w-6" /></div>
                 <div className="relative z-10 mt-auto w-full pr-5"><h3 className="service-tile-title font-semibold text-base text-foreground leading-tight break-words">{t(titleKey)}</h3><p className="service-tile-description mt-1 text-xs opacity-80 leading-snug break-words">{t(descKey)}</p></div>

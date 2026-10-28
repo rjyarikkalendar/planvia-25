@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => ({
     // Serve Lovable CDN assets locally in dev (they are relative URLs in prod/preview).
     proxy: {
       "/__l5e": {
-        target: "https://yourplanvia.com",
+        target: "https://goplanvia.com",
         changeOrigin: true,
       },
     },

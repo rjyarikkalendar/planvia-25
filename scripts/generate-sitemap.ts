@@ -3,7 +3,7 @@
 import { writeFileSync, readdirSync } from "fs"
 import { resolve } from "path"
 
-const BASE_URL = "https://yourplanvia.com"
+const BASE_URL = "https://goplanvia.com"
 
 interface SitemapEntry {
   path: string

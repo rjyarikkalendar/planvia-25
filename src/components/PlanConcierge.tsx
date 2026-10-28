@@ -50,8 +50,8 @@ export default function PlanConcierge({ planId }: { planId: string }) {
   const sendRef = useRef<(q: string) => void>(() => {});
   useEffect(() => {
     const h = (e: Event) => sendRef.current((e as CustomEvent<string>).detail);
-    window.addEventListener("PlanVIA:concierge-ask", h);
-    return () => window.removeEventListener("PlanVIA:concierge-ask", h);
+    window.addEventListener("planvia:concierge-ask", h);
+    return () => window.removeEventListener("planvia:concierge-ask", h);
   }, []);
 
   const send = async (text: string) => {

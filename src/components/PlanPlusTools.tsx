@@ -21,7 +21,7 @@ export default function PlanPlusTools({ planId, plan }: { planId: string; plan: 
   const [saved, setSaved] = useState(() => !!localStorage.getItem(key));
 
   const ask = (q: string) => {
-    window.dispatchEvent(new CustomEvent("PlanVIA:concierge-ask", { detail: q }));
+    window.dispatchEvent(new CustomEvent("planvia:concierge-ask", { detail: q }));
     document.getElementById("plan-concierge")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const saveOffline = () => {

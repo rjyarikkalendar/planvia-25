@@ -306,7 +306,7 @@ const Profile = () => {
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
           </Link>
           <a
-            href="mailto:support@yourplanvia.com?subject=Planvia%20Support"
+            href="mailto:info@yourplanvia.com?subject=Planvia%20Support"
             className="flex items-center justify-between p-4 bg-card rounded-xl border border-border hover:shadow-sm transition"
           >
             <span className="flex items-center gap-3 text-foreground"><LifeBuoy className="h-5 w-5 text-primary" />

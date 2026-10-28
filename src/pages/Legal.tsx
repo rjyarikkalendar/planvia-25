@@ -211,13 +211,13 @@ Puedes cambiar tu elección en cualquier momento desde "Cookies" en el pie.`,
   },
   refund: {
     de: `Nach EU-Verbraucherrecht kannst du innerhalb von 14 Tagen nach dem Kauf vom Abonnement zurücktreten, sofern du die Funktionen von PlanVIA Plus nicht genutzt hast.
-Sende eine Anfrage mit deiner Konto-E-Mail und dem Zahlungsdatum an support@yourplanvia.com. Die Rückzahlung erfolgt innerhalb von 14 Tagen auf das ursprüngliche Zahlungsmittel.`,
+Sende eine Anfrage mit deiner Konto-E-Mail und dem Zahlungsdatum an info@yourplanvia.com. Die Rückzahlung erfolgt innerhalb von 14 Tagen auf das ursprüngliche Zahlungsmittel.`,
     ru: `В соответствии с законом ЕС о правах потребителей вы можете отказаться от подписки в течение 14 дней с момента покупки, если функции PlanVIA Plus не использовались.
-Запросы возврата: support@yourplanvia.com с указанием email и даты оплаты. Возврат — на исходный способ оплаты в течение 14 дней.`,
+Запросы возврата: info@yourplanvia.com с указанием email и даты оплаты. Возврат — на исходный способ оплаты в течение 14 дней.`,
     en: `Under EU consumer law you may withdraw within 14 days of purchase, provided that PlanVIA Plus features have not been used.
-Email support@yourplanvia.com with your account email and payment date. Refunds are issued to the original payment method within 14 days.`,
+Email info@yourplanvia.com with your account email and payment date. Refunds are issued to the original payment method within 14 days.`,
     es: `Conforme al derecho de consumo de la UE, dispones de 14 días para desistir si no has utilizado las funciones de PlanVIA Plus.
-Solicitudes: support@yourplanvia.com indicando email y fecha de pago. El reembolso se realiza al método original en 14 días.`,
+Solicitudes: info@yourplanvia.com indicando email y fecha de pago. El reembolso se realiza al método original en 14 días.`,
   },
   imprint: {
     de: `PlanVIA OÜ

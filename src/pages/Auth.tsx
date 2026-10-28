@@ -358,7 +358,7 @@ const Auth = () => {
             {isRu ? 'О нас' : isEs ? 'Sobre nosotros' : 'About us'}
           </a>
           <a
-            href="mailto:support@yourplanvia.com?subject=Planvia%20Support"
+            href="mailto:info@yourplanvia.com?subject=Planvia%20Support"
             className="hover:text-foreground transition-colors"
           >
             {isRu ? 'Поддержка' : isEs ? 'Soporte' : 'Support'}

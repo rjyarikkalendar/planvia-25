@@ -17,6 +17,7 @@ const About = () => {
 Связаться: info@yourplanvia.com
 
 Правовая информация (LSSI-CE)
+Владелец: RASPOPOV IAROSLAV
 Торговое название: PlanVIA
 NIE: Z1880067Y
 Налоговый адрес: Аликанте, Испания
@@ -30,6 +31,7 @@ Nuestro equipo está en la Unión Europea, cumplimos con el RGPD y la transparen
 Contacto: info@yourplanvia.com
 
 Aviso legal (LSSI-CE)
+Titular: RASPOPOV IAROSLAV
 Nombre comercial: PlanVIA
 NIE: Z1880067Y
 Domicilio fiscal: Alicante, España
@@ -42,6 +44,7 @@ Unser Team sitzt in der Europäischen Union. Wir beachten die DSGVO und setzen a
 Kontakt: info@yourplanvia.com
 
 Impressum (LSSI-CE)
+Inhaber: RASPOPOV IAROSLAV
 Handelsname: PlanVIA
 NIE: Z1880067Y
 Steuerlicher Sitz: Alicante, Spanien
@@ -54,6 +57,7 @@ Our team is based in the European Union and complies with GDPR and data-transpar
 Contact: info@yourplanvia.com
 
 Legal notice (LSSI-CE)
+Owner: RASPOPOV IAROSLAV
 Trade name: PlanVIA
 NIE: Z1880067Y
 Tax address: Alicante, Spain

@@ -76,7 +76,9 @@ Deno.serve(async (req) => {
   ].filter(Boolean);
 
   const h = React.createElement;
-  const clamp2 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" };
+  // satori 0.4 has no line-clamp: cap height at two lines and clip.
+  const hs = headlineSize(title);
+  const clamp2 = (size: number, lh: number) => ({ display: "flex", maxHeight: Math.ceil(size * lh * 2), overflow: "hidden" });
   const img = new ImageResponse(
     h("div", {
       style: {
@@ -93,8 +95,8 @@ Deno.serve(async (req) => {
           h("div", { style: { fontFamily: "Raleway", fontWeight: 800, fontSize: 44, color: PRIMARY } }, "PlanVIA"),
         ),
         h("div", { style: { display: "flex", flexDirection: "column" } },
-          h("div", { style: { ...clamp2, fontFamily: "Raleway", fontWeight: 800, fontSize: headlineSize(title), lineHeight: 1.12 } }, title),
-          h("div", { style: { ...clamp2, fontSize: 32, marginTop: 22, color: "#CBD5E1", lineHeight: 1.3 } }, subtitle),
+          h("div", { style: { ...clamp2(hs, 1.12), fontFamily: "Raleway", fontWeight: 800, fontSize: hs, lineHeight: 1.12 } }, title),
+          h("div", { style: { ...clamp2(32, 1.3), fontSize: 32, marginTop: 22, color: "#CBD5E1", lineHeight: 1.3 } }, subtitle),
         ),
         h("div", { style: { display: "flex", fontSize: 26, color: "#94A3B8" } }, BRAND_LINE),
       ),

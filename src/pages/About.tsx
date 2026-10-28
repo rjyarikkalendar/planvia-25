@@ -14,23 +14,51 @@ const About = () => {
 Мы помогаем путешественникам экономить часы на ресёрче и получать маршрут с проверенными местами, фотографиями и удобной картой.
 
 Команда находится в Европейском союзе, мы соблюдаем GDPR и принципы прозрачности данных.
-Связаться: support@yourplanvia.com`
+Связаться: info@yourplanvia.com
+
+Правовая информация (LSSI-CE)
+Торговое название: PlanVIA
+NIE: Z1880067Y
+Налоговый адрес: Аликанте, Испания
+Сайт: yourplanvia.com
+Цены подписки включают IVA; платежи обрабатывает Stripe.`
       : isEs
       ? `PlanVIA es un asistente con IA que crea un plan de viaje personalizado en un minuto.
 Ayudamos a los viajeros a ahorrar horas de investigación con rutas verificadas, fotos y un mapa cómodo.
 
 Nuestro equipo está en la Unión Europea, cumplimos con el RGPD y la transparencia de datos.
-Contacto: support@yourplanvia.com`
+Contacto: info@yourplanvia.com
+
+Aviso legal (LSSI-CE)
+Nombre comercial: PlanVIA
+NIE: Z1880067Y
+Domicilio fiscal: Alicante, España
+Sitio web: yourplanvia.com
+Los precios de la suscripción incluyen IVA; los pagos se procesan a través de Stripe.`
       : isDe ? `PlanVIA ist ein KI-Assistent, der in einer Minute einen persönlichen Reiseplan erstellt.
 Wir helfen Reisenden, Stunden bei der Recherche zu sparen – mit geprüften Orten, Fotos und einer übersichtlichen Karte.
 
 Unser Team sitzt in der Europäischen Union. Wir beachten die DSGVO und setzen auf Transparenz beim Umgang mit Daten.
-Kontakt: support@yourplanvia.com`
+Kontakt: info@yourplanvia.com
+
+Impressum (LSSI-CE)
+Handelsname: PlanVIA
+NIE: Z1880067Y
+Steuerlicher Sitz: Alicante, Spanien
+Website: yourplanvia.com
+Abo-Preise enthalten spanische MwSt. (IVA); Zahlungen werden über Stripe abgewickelt.`
       : `PlanVIA is an AI assistant that builds your personalised trip plan in a minute.
 We save travellers hours of research with verified places, photos and an easy-to-use map.
 
 Our team is based in the European Union and complies with GDPR and data-transparency principles.
-Contact: support@yourplanvia.com`,
+Contact: info@yourplanvia.com
+
+Legal notice (LSSI-CE)
+Trade name: PlanVIA
+NIE: Z1880067Y
+Tax address: Alicante, Spain
+Website: yourplanvia.com
+Subscription prices include Spanish VAT (IVA); payments are processed by Stripe.`,
   };
 
   return (

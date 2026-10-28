@@ -364,7 +364,7 @@ const Home = () => {
               {language === 'ru' ? 'О нас' : language === 'es' ? 'Sobre nosotros' : 'About us'}
             </Link>
             <a
-              href="mailto:support@yourplanvia.com?subject=Planvia%20Support"
+              href="mailto:info@yourplanvia.com?subject=Planvia%20Support"
               className="hover:text-foreground transition-colors"
             >
               {language === 'ru' ? 'Поддержка' : language === 'es' ? 'Soporte' : 'Support'}

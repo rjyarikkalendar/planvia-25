@@ -192,23 +192,23 @@ export function renderHeadTags(meta: PageMeta, canonicalOverride?: string): stri
   const d = esc(meta.description);
   return [
     `<title>${t}</title>`,
-    `<meta name="description" content="${d}" />`,
-    `<link rel="canonical" href="${url}" />`,
-    meta.noindex ? `<meta name="robots" content="noindex" />` : '',
-    `<meta property="og:site_name" content="${esc(BRAND_LINE)}" />`,
-    `<meta property="og:type" content="website" />`,
-    `<meta property="og:title" content="${t}" />`,
-    `<meta property="og:description" content="${d}" />`,
-    `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:image" content="${esc(img)}" />`,
-    `<meta property="og:image:width" content="1200" />`,
-    `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="${esc(meta.ogTitle)}" />`,
-    `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${t}" />`,
-    `<meta name="twitter:description" content="${d}" />`,
-    `<meta name="twitter:image" content="${esc(img)}" />`,
-    `<meta name="twitter:image:alt" content="${esc(meta.ogTitle)}" />`,
+    `<meta data-rh="true" name="description" content="${d}" />`,
+    `<link data-rh="true" rel="canonical" href="${url}" />`,
+    meta.noindex ? `<meta data-rh="true" name="robots" content="noindex" />` : '',
+    `<meta data-rh="true" property="og:site_name" content="${esc(BRAND_LINE)}" />`,
+    `<meta data-rh="true" property="og:type" content="website" />`,
+    `<meta data-rh="true" property="og:title" content="${t}" />`,
+    `<meta data-rh="true" property="og:description" content="${d}" />`,
+    `<meta data-rh="true" property="og:url" content="${url}" />`,
+    `<meta data-rh="true" property="og:image" content="${esc(img)}" />`,
+    `<meta data-rh="true" property="og:image:width" content="1200" />`,
+    `<meta data-rh="true" property="og:image:height" content="630" />`,
+    `<meta data-rh="true" property="og:image:alt" content="${esc(meta.ogTitle)}" />`,
+    `<meta data-rh="true" name="twitter:card" content="summary_large_image" />`,
+    `<meta data-rh="true" name="twitter:title" content="${t}" />`,
+    `<meta data-rh="true" name="twitter:description" content="${d}" />`,
+    `<meta data-rh="true" name="twitter:image" content="${esc(img)}" />`,
+    `<meta data-rh="true" name="twitter:image:alt" content="${esc(meta.ogTitle)}" />`,
   ].filter(Boolean).join('\n    ');
 }
 
@@ -216,11 +216,9 @@ export function renderHeadTags(meta: PageMeta, canonicalOverride?: string): stri
 export function applyHeadToHtml(html: string, meta: PageMeta): string {
   const stripped = html
     .replace(/<title>[\s\S]*?<\/title>\s*/i, '')
-    .replace(/<meta\s+name="description"[^>]*>\s*/gi, '')
-    .replace(/<meta\s+name="robots"[^>]*>\s*/gi, '')
-    .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, '')
-    .replace(/<meta\s+property="og:[^"]*"[^>]*>\s*/gi, '')
-    .replace(/<meta\s+name="twitter:[^"]*"[^>]*>\s*/gi, '');
+    .replace(/<meta\s+(?:data-rh="true"\s+)?name="(?:description|robots|twitter:[^"]*)"[^>]*>\s*/gi, '')
+    .replace(/<link\s+(?:data-rh="true"\s+)?rel="canonical"[^>]*>\s*/gi, '')
+    .replace(/<meta\s+(?:data-rh="true"\s+)?property="og:[^"]*"[^>]*>\s*/gi, '');
   const tags = renderHeadTags(meta);
   if (/<meta\s+name="viewport"[^>]*>/i.test(stripped)) {
     return stripped.replace(/(<meta\s+name="viewport"[^>]*>)/i, (m) => `${m}\n    ${tags}`);

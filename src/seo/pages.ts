@@ -148,7 +148,11 @@ export function planCity(name: string | null | undefined, city?: string | null):
   const n = (name || '').trim();
   const m = n.match(/^(?:trip|travel|journey|visit)\s+to\s+(.+)$/i);
   const base = m ? m[1] : n;
-  return base.split(/[:–—|(]/)[0].trim() || n || 'your city';
+  let c = base.split(/[:–—|(]/)[0].trim();
+  // Drop trailing theme words from catalog names ("Paris Romance", "Venice Waterways", "Madrid Trip Plan").
+  const theme = /\s+(trip|plan|adventures?|discovery|experience|journey|historical|tour|canals?|modern|marvels?|waterways|romance|harbour|harbor|getaway|escape|highlights|explorer?|city break|weekend|days?)$/i;
+  for (let i = 0; i < 4 && theme.test(c); i++) c = c.replace(theme, '').trim();
+  return c || n || 'your city';
 }
 
 export function planPage(opts: {

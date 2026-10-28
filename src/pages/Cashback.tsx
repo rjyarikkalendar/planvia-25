@@ -11,7 +11,7 @@ const CASHBACK_TIERS = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: CreditCard, title: "Book any trip", desc: "Book flights, trains or hotels through PlanVia" },
+  { icon: CreditCard, title: "Book any trip", desc: "Book flights, trains or hotels through PlanVIA" },
   { icon: Percent, title: "Earn cashback", desc: "Get up to 8% cashback on every booking you make" },
   { icon: Trophy, title: "Unlock rewards", desc: "Reach higher tiers to unlock bigger cashback rates" },
   { icon: Zap, title: "Withdraw anytime", desc: "Transfer your rewards to your bank or use for future trips" },

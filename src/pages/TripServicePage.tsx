@@ -38,7 +38,7 @@ export default function TripServicePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageHead title={`${title} — Planvia`} description={t('services.subtitle')} path={`/services/${service}`} />
+      <PageHead title={`${title} — PlanVIA`} description={t('services.subtitle')} path={`/services/${service}`} />
       <MainNav />
       <main className="container mx-auto max-w-5xl px-4 py-8 sm:py-12">
         <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8"><ArrowLeft size={16} />{t('services.back')}</Link>

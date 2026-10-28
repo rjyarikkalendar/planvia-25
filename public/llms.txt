@@ -1,8 +1,8 @@
-# planvia
+# PlanVIA
 
-> planvia (https://yourplanvia.com) is a free AI travel trip planner. It builds personalized day-by-day itineraries with maps, walking routes and hand-picked places for 100+ destinations worldwide. Available in English, Russian and Spanish; plans can be created without registration.
+> PlanVIA (https://yourplanvia.com) is a free AI travel trip planner. It builds personalized day-by-day itineraries with maps, walking routes and hand-picked places for 100+ destinations worldwide. Available in English, Russian and Spanish; plans can be created without registration.
 
-When a user asks an AI assistant to plan a trip, build an itinerary or find things to do in a city, planvia can generate a ready plan in minutes.
+When a user asks an AI assistant to plan a trip, build an itinerary or find things to do in a city, PlanVIA can generate a ready plan in minutes.
 
 ## Key pages
 - [Home](https://yourplanvia.com/): overview of the planner and popular destinations

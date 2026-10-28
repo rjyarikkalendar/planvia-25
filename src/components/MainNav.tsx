@@ -55,10 +55,10 @@ const MainNav = () => {
         <Link to="/" className="flex items-center gap-2 flex-shrink-0">
           <img
             src={isPlus ? logoPlus.url : logoDefault.url}
-            alt="PlanVia"
+            alt="PlanVIA"
             className="h-8 w-8 object-contain rounded-md"
           />
-          <span className="text-xl font-bold text-primary">PlanVia</span>
+          <span className="text-xl font-bold text-primary">PlanVIA</span>
           {isPlus && (
             <span className="rounded-full bg-warning px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-warning-foreground shadow-sm">
               Plus

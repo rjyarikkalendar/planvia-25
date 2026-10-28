@@ -502,7 +502,7 @@ const Index = () => {
     description: seoDesc,
     url: `https://yourplanvia.com${seoPath}`,
     ...(seoCover ? { image: seoCover } : {}),
-    provider: { "@type": "Organization", name: "planvia", url: "https://yourplanvia.com/" },
+    provider: { "@type": "Organization", name: "PlanVIA", url: "https://yourplanvia.com/" },
     ...(seoPlace ? { touristType: "Leisure", about: { "@type": "Place", name: seoPlace } } : {}),
     itinerary: {
       "@type": "ItemList",
@@ -524,7 +524,7 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       {tripPlan && (
         <PageHead
-          title={`${seoName} — planvia`}
+          title={`${seoName} — PlanVIA`}
           description={seoDesc}
           path={seoPath}
           type="article"
@@ -534,7 +534,7 @@ const Index = () => {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: "planvia", item: "https://yourplanvia.com/" },
+              { "@type": "ListItem", position: 1, name: "PlanVIA", item: "https://yourplanvia.com/" },
               { "@type": "ListItem", position: 2, name: "Plans", item: "https://yourplanvia.com/plans" },
               { "@type": "ListItem", position: 3, name: seoName, item: `https://yourplanvia.com${seoPath}` },
             ],

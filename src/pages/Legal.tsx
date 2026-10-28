@@ -19,14 +19,14 @@ const text: Record<SectionId, { ru: string; en: string; es: string; de: string }
     de: `Letzte Aktualisierung: 1. Mai 2026.
 
 1. Allgemeines
-Mit der Nutzung von Planvia (dem „Dienst“) stimmst du diesen Bedingungen zu. Der Dienst wird von Planvia OÜ (Tallinn, Estland) für Verbraucher und Unternehmen betrieben.
+Mit der Nutzung von PlanVIA (dem „Dienst“) stimmst du diesen Bedingungen zu. Der Dienst wird von PlanVIA OÜ (Tallinn, Estland) für Verbraucher und Unternehmen betrieben.
 
 2. Konto
 Für die meisten Funktionen ist ein Konto erforderlich. Du verpflichtest dich, korrekte Angaben zu machen und deine Zugangsdaten sicher aufzubewahren.
 
 3. Abonnement und Zahlung
 Kostenlos: 1 Plan für Gäste, 5 Pläne für registrierte Nutzer.
-Planvia Plus: 4,99 € für 1 Monat, 10,99 € für 3 Monate oder 29,99 € für 1 Jahr, unbegrenzt viele Pläne. Der gesamte Betrag wird zu Beginn jedes gewählten Abrechnungszeitraums abgebucht.
+PlanVIA Plus: 4,99 € für 1 Monat, 10,99 € für 3 Monate oder 29,99 € für 1 Jahr, unbegrenzt viele Pläne. Der gesamte Betrag wird zu Beginn jedes gewählten Abrechnungszeitraums abgebucht.
 Zahlungen werden über Stripe abgewickelt. Das Abonnement verlängert sich automatisch bis zur Kündigung.
 
 4. Widerrufsrecht (14 Tage)
@@ -40,15 +40,15 @@ Es gilt estnisches und EU-Recht. Streitigkeiten werden vor den Gerichten am Sitz
     ru: `Последнее обновление: 1 мая 2026 г.
 
 1. Общие положения
-Используя сервис Planvia (далее — «Сервис»), вы соглашаетесь с настоящими Условиями.
-Сервис предоставляется компанией Planvia OÜ (Эстония, Tallinn) физическим и юридическим лицам.
+Используя сервис PlanVIA (далее — «Сервис»), вы соглашаетесь с настоящими Условиями.
+Сервис предоставляется компанией PlanVIA OÜ (Эстония, Tallinn) физическим и юридическим лицам.
 
 2. Аккаунт
 Для большинства функций требуется регистрация. Вы обязуетесь предоставлять достоверные данные и нести ответственность за сохранность пароля.
 
 3. Подписка и оплата
 Бесплатный план: 1 план для гостей, 5 планов для зарегистрированных пользователей.
-Подписка Planvia Plus: 4,99€ за 1 месяц, 10,99€ за 3 месяца или 29,99€ за 1 год, безлимитное количество планов. Полная сумма списывается в начале каждого выбранного периода подписки.
+Подписка PlanVIA Plus: 4,99€ за 1 месяц, 10,99€ за 3 месяца или 29,99€ за 1 год, безлимитное количество планов. Полная сумма списывается в начале каждого выбранного периода подписки.
 Оплата проводится через Stripe. Подписка продлевается автоматически до отмены.
 
 4. Право на отказ (14 дней)
@@ -62,14 +62,14 @@ Es gilt estnisches und EU-Recht. Streitigkeiten werden vor den Gerichten am Sitz
     en: `Last updated: May 1, 2026.
 
 1. General
-By using Planvia (the "Service") you agree to these Terms. The Service is operated by Planvia OÜ (Estonia, Tallinn) for both consumers and businesses.
+By using PlanVIA (the "Service") you agree to these Terms. The Service is operated by PlanVIA OÜ (Estonia, Tallinn) for both consumers and businesses.
 
 2. Account
 Most features require an account. You agree to provide accurate information and keep your credentials secure.
 
 3. Subscription & payment
 Free tier: 1 plan for guests, 5 plans for registered users.
-Planvia Plus: €4.99 for 1 month, €10.99 for 3 months or €29.99 for 1 year, unlimited plans. The full amount is charged at the start of each selected subscription period.
+PlanVIA Plus: €4.99 for 1 month, €10.99 for 3 months or €29.99 for 1 year, unlimited plans. The full amount is charged at the start of each selected subscription period.
 Payments are processed by Stripe. Subscriptions renew automatically until cancelled.
 
 4. Right of withdrawal (14 days)
@@ -83,14 +83,14 @@ Estonian and EU law applies. Disputes are settled in courts at the company's sea
     es: `Última actualización: 1 de mayo de 2026.
 
 1. General
-Al usar Planvia (el "Servicio") aceptas estos Términos. El Servicio lo opera Planvia OÜ (Estonia, Tallinn).
+Al usar PlanVIA (el "Servicio") aceptas estos Términos. El Servicio lo opera PlanVIA OÜ (Estonia, Tallinn).
 
 2. Cuenta
 La mayoría de funciones requieren cuenta. Debes proporcionar datos veraces y mantener tus credenciales seguras.
 
 3. Suscripción y pago
 Gratis: 1 plan para invitados, 5 para usuarios registrados.
-Planvia Plus: 4,99€ por 1 mes, 10,99€ por 3 meses o 29,99€ por 1 año, planes ilimitados. El importe total se cobra al inicio de cada período de suscripción elegido.
+PlanVIA Plus: 4,99€ por 1 mes, 10,99€ por 3 meses o 29,99€ por 1 año, planes ilimitados. El importe total se cobra al inicio de cada período de suscripción elegido.
 Los pagos se procesan con Stripe y se renuevan automáticamente hasta su cancelación.
 
 4. Derecho de desistimiento (14 días)
@@ -105,7 +105,7 @@ Se aplican las leyes de Estonia y la UE.`,
   privacy: {
     de: `Letzte Aktualisierung: 1. Mai 2026.
 
-Verantwortlicher: Planvia OÜ, Tallinn, Estland. E-Mail: privacy@yourplanvia.com.
+Verantwortlicher: PlanVIA OÜ, Tallinn, Estland. E-Mail: privacy@yourplanvia.com.
 
 Erhobene Daten:
 • Konto: E-Mail, Name, optionale Telefonnummer.
@@ -127,7 +127,7 @@ Anfragen: privacy@yourplanvia.com. Beschwerden: bei der zuständigen nationalen 
 Dein Konto kannst du im Profil oder per Anfrage an privacy@yourplanvia.com löschen.`,
     ru: `Последнее обновление: 1 мая 2026 г.
 
-Контролёр данных: Planvia OÜ, Tallinn, Estonia. Email: privacy@yourplanvia.com.
+Контролёр данных: PlanVIA OÜ, Tallinn, Estonia. Email: privacy@yourplanvia.com.
 
 Какие данные мы собираем:
 • Аккаунт: email, имя, опциональный телефон.
@@ -150,7 +150,7 @@ Dein Konto kannst du im Profil oder per Anfrage an privacy@yourplanvia.com lösc
 Удаление аккаунта доступно в Профиле, либо по запросу на privacy@yourplanvia.com.`,
     en: `Last updated: May 1, 2026.
 
-Data Controller: Planvia OÜ, Tallinn, Estonia. Email: privacy@yourplanvia.com.
+Data Controller: PlanVIA OÜ, Tallinn, Estonia. Email: privacy@yourplanvia.com.
 
 Data we collect:
 • Account: email, name, optional phone.
@@ -172,7 +172,7 @@ Requests: privacy@yourplanvia.com. Complaint: your national supervisory authorit
 Account deletion is available in Profile or via privacy@yourplanvia.com.`,
     es: `Última actualización: 1 de mayo de 2026.
 
-Responsable: Planvia OÜ, Tallinn, Estonia. Email: privacy@yourplanvia.com.
+Responsable: PlanVIA OÜ, Tallinn, Estonia. Email: privacy@yourplanvia.com.
 
 Datos que recopilamos:
 • Cuenta: email, nombre, teléfono opcional.
@@ -210,32 +210,32 @@ You may change your choice anytime via the "Cookies" link in the footer.`,
 Puedes cambiar tu elección en cualquier momento desde "Cookies" en el pie.`,
   },
   refund: {
-    de: `Nach EU-Verbraucherrecht kannst du innerhalb von 14 Tagen nach dem Kauf vom Abonnement zurücktreten, sofern du die Funktionen von Planvia Plus nicht genutzt hast.
+    de: `Nach EU-Verbraucherrecht kannst du innerhalb von 14 Tagen nach dem Kauf vom Abonnement zurücktreten, sofern du die Funktionen von PlanVIA Plus nicht genutzt hast.
 Sende eine Anfrage mit deiner Konto-E-Mail und dem Zahlungsdatum an support@yourplanvia.com. Die Rückzahlung erfolgt innerhalb von 14 Tagen auf das ursprüngliche Zahlungsmittel.`,
-    ru: `В соответствии с законом ЕС о правах потребителей вы можете отказаться от подписки в течение 14 дней с момента покупки, если функции Planvia Plus не использовались.
+    ru: `В соответствии с законом ЕС о правах потребителей вы можете отказаться от подписки в течение 14 дней с момента покупки, если функции PlanVIA Plus не использовались.
 Запросы возврата: support@yourplanvia.com с указанием email и даты оплаты. Возврат — на исходный способ оплаты в течение 14 дней.`,
-    en: `Under EU consumer law you may withdraw within 14 days of purchase, provided that Planvia Plus features have not been used.
+    en: `Under EU consumer law you may withdraw within 14 days of purchase, provided that PlanVIA Plus features have not been used.
 Email support@yourplanvia.com with your account email and payment date. Refunds are issued to the original payment method within 14 days.`,
-    es: `Conforme al derecho de consumo de la UE, dispones de 14 días para desistir si no has utilizado las funciones de Planvia Plus.
+    es: `Conforme al derecho de consumo de la UE, dispones de 14 días para desistir si no has utilizado las funciones de PlanVIA Plus.
 Solicitudes: support@yourplanvia.com indicando email y fecha de pago. El reembolso se realiza al método original en 14 días.`,
   },
   imprint: {
-    de: `Planvia OÜ
+    de: `PlanVIA OÜ
 Adresse: Tallinn, Estland
 Registernummer: (wird ergänzt)
 USt-IdNr.: (wird ergänzt)
 E-Mail: hello@yourplanvia.com`,
-    ru: `Planvia OÜ
+    ru: `PlanVIA OÜ
 Адрес: Tallinn, Estonia
 Регистрационный №: (будет указан)
 НДС: (будет указан)
 Email: hello@yourplanvia.com`,
-    en: `Planvia OÜ
+    en: `PlanVIA OÜ
 Address: Tallinn, Estonia
 Registry No.: (TBD)
 VAT: (TBD)
 Email: hello@yourplanvia.com`,
-    es: `Planvia OÜ
+    es: `PlanVIA OÜ
 Dirección: Tallinn, Estonia
 Nº Registro: (pendiente)
 IVA: (pendiente)

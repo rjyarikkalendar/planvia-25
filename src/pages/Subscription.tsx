@@ -55,7 +55,7 @@ const Subscription = () => {
   const isDe = language === "de";
 
   const t = {
-    title: "PlanVia Plus",
+    title: "PlanVIA Plus",
     subtitle: isRu
       ? "Безлимитное планирование путешествий"
       : isEs
@@ -157,7 +157,7 @@ const Subscription = () => {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10">
             <Sparkles className="h-7 w-7 text-primary" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground">{tier === "plus" ? t.title : tier === "creator" ? "PlanVia Pro Creator" : "PlanVia Pro Agency"}</h1>
+          <h1 className="text-3xl font-bold text-foreground">{tier === "plus" ? t.title : tier === "creator" ? "PlanVIA Pro Creator" : "PlanVIA Pro Agency"}</h1>
           <p className="text-muted-foreground">{tier === "plus" ? t.subtitle : L("For travel creators and agencies", "Для блогеров и турагентств", "Para creadores y agencias de viajes", "Für Reise-Creator und Reisebüros")}</p>
           <p className="text-sm text-muted-foreground">{L("Recurring subscription · renews automatically until cancelled", "Подписка · автоматическое продление до отмены", "Suscripción · renovación automática hasta su cancelación", "Abonnement · automatische Verlängerung bis zur Kündigung")}</p>
         </div>

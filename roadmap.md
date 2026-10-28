@@ -1,4 +1,5 @@
 - [x] Update frontend-only PlanVIA branding, matching homepage metadata and four-language homepage copy; database content preserved, desktop/mobile checks passed for en/es/ru/de, not published.
+- [x] Correct legal update dates to 28 October 2026 and Spanish owner disclosures in four languages; shared About/policy navigation and preserved homepage footer link verified in browser, with no runtime errors.
 - [x] Extend lossless photo delivery/lazy loading to catalogue, profile, itinerary, gallery, booking and admin thumbnails; split all route pages and defer planner map/place panel. Six additional pixel-identical photos saved 48,101 bytes; 17 tests and mobile browser checks passed with no runtime errors.
 - [ ] Verify the 2.5-second mobile target after owner publication — production baseline on throttled 4G: /auth LCP 10.50s, /plans 17.20s, /ai-planner 10.37s. Updated production bundles are not published, so post-change speed is unverified; private profile/admin flows cannot be tested with external unmanaged auth.
 - [x] Add consent-gated GA4 sign_up, trip_creation_started and trip_created; 17 tests passed and browser event dispatch/deduplication checked. Live authenticated signup/creation and GA report receipt remain unverified (external unmanaged auth); OAuth uses a conservative timestamp check.
@@ -25,7 +26,7 @@
 
 ## PlanVia Plus
 - [x] Update Plus prices in the page and Stripe checkout, label recurring billing, link and verify all five legal pages (Oct 8; three price tests passed).
-- [ ] Finalize legal company disclosures — blocked on verified legal name, registration, address, VAT status and contact details from the owner.
+- [ ] Complete full legal postal address — owner name, NIE, Alicante, VAT status and email supplied and displayed; street address and postcode have not been supplied.
 - [x] AI-консьерж на странице плана (чат, история в аккаунте, 3 бесплатных вопроса) — заработает после принятия драфта и развёртывания функции
 - [ ] Stripe (свой аккаунт): create-checkout, customer-portal, stripe-webhook — ждёт подтверждения пользователя
 - [x] Карточки советов по дням, чек-лист сборов (Plus-инструменты → консьерж)

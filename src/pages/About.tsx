@@ -1,5 +1,6 @@
 import MainNav from "@/components/MainNav";
 import { useLanguage } from "@/i18n";
+import PolicyNav from "@/components/PolicyNav";
 
 const About = () => {
   const { language } = useLanguage();
@@ -68,11 +69,14 @@ Subscription prices include Spanish VAT (IVA); payments are processed by Stripe.
   return (
     <div className="min-h-screen bg-background">
       <MainNav />
-      <main className="container mx-auto px-4 py-10 max-w-3xl">
+      <main className="container mx-auto px-4 py-10 max-w-5xl grid md:grid-cols-[220px_1fr] gap-8">
+        <PolicyNav current="about" />
+        <div>
         <h1 className="text-3xl font-bold text-foreground mb-6">{content.title}</h1>
         <article className="prose prose-slate max-w-none whitespace-pre-line text-foreground">
           {content.body}
         </article>
+        </div>
       </main>
     </div>
   );

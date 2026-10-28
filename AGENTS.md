@@ -1,4 +1,5 @@
 - Keep partner widget URLs in `src/config/tripServices.ts` and service screens in `src/pages/TripServicePage.tsx`; a single locale-aware configuration prevents divergent translations and attribution.
+- Share legal-page navigation through PolicyNav, including the existing /about page; one navigation model keeps all policy tabs consistent without duplicating About content.
 - Embed Omio rail search without claiming a partner ID until the account is approved; a public widget does not establish affiliate attribution.
 - Run city ingestion through the admin-only `bulk-sync-cities` orchestrator, one country+language step per invocation that re-invokes itself, with jobs auto-closed after 10 min without progress; no worker can hit the wall-clock limit and leave a phantom running job.
 - Restrict job-table reads with additive restrictive RLS policies and validate admin calls in edge functions; draft database policy changes only apply when accepted.

@@ -1,0 +1,3 @@
+INSERT INTO public.user_subscriptions (user_id,status,plan_tier,current_period_start,current_period_end,cancel_at_period_end)
+SELECT id,'active','plus',now(),NULL,false FROM auth.users WHERE id IN ('28d3eb0c-741c-4450-bace-25cbd6869f6d'::uuid,'3576baea-8780-408e-a42e-0a8dc7df7c2c'::uuid) AND lower(email) IN ('jiboj58061@moblha.com','daxone2845@moblha.com')
+ON CONFLICT (user_id) DO UPDATE SET status='active',plan_tier='plus',current_period_start=now(),current_period_end=NULL,cancel_at_period_end=false,updated_at=now() WHERE public.user_subscriptions.stripe_subscription_id IS NULL;

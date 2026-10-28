@@ -25,8 +25,8 @@
 - [x] Add persistent system-aware dark theme with a radial transition, German interface with English content fallbacks, and English admin management screens.
 
 ## Current account requests
-- [ ] Grant complimentary Plus to the two requested moblha.com accounts and verify subscription checks.
-- [ ] Explain the concierge's currently configured model and resource consumption.
+- [x] Grant complimentary Plus to the two requested moblha.com accounts; both has_active_subscription checks return true, with no expiry or Stripe subscription.
+- [x] Explain the concierge's configured openai/gpt-6-astra model, Lovable AI funding and itinerary/history token consumption.
 
 ## PlanVia Plus
 - [x] Update Plus prices in the page and Stripe checkout, label recurring billing, link and verify all five legal pages (Oct 8; three price tests passed).

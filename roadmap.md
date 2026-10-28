@@ -24,6 +24,10 @@
 - [x] Autoplay visible mobile service tiles at 0.8× speed; autoplay all desktop tiles and dissolve their tint on hover.
 - [x] Add persistent system-aware dark theme with a radial transition, German interface with English content fallbacks, and English admin management screens.
 
+## Current account requests
+- [ ] Grant complimentary Plus to the two requested moblha.com accounts and verify subscription checks.
+- [ ] Explain the concierge's currently configured model and resource consumption.
+
 ## PlanVia Plus
 - [x] Update Plus prices in the page and Stripe checkout, label recurring billing, link and verify all five legal pages (Oct 8; three price tests passed).
 - [ ] Complete full legal postal address — owner name, NIE, Alicante, VAT status and email supplied and displayed; street address and postcode have not been supplied.

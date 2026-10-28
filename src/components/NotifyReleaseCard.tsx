@@ -39,7 +39,7 @@ export const NotifyReleaseCard = () => {
     setLoading(true);
     setLastSummary(null);
     try {
-      const url = `https://yourplanvia.com/releases/${latest.date}`;
+      const url = `https://goplanvia.com/releases/${latest.date}`;
       const { data, error } = await supabase.functions.invoke("notify-release", {
         body: { version: latest.date, url, markdown: latest.content },
       });
@@ -111,11 +111,11 @@ export const NotifyReleaseCard = () => {
                 Link:{" "}
                 <a
                   className="text-primary hover:underline"
-                  href={`https://yourplanvia.com/releases/${latest.date}`}
+                  href={`https://goplanvia.com/releases/${latest.date}`}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  yourplanvia.com/releases/{latest.date}
+                  goplanvia.com/releases/{latest.date}
                 </a>
               </div>
               <div className="mt-1">An AI summary will be generated from the release note.</div>

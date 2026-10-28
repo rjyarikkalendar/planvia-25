@@ -1,9 +1,7 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
-
-const MODEL = "openai/gpt-6-astra";
-const GATEWAY = "https://ai.gateway.lovable.dev/v1/responses";
+import { CONCIERGE_ENDPOINT, conciergeRequest } from "./provider.ts";
 const FREE_TRIAL_QUESTIONS = 3;
 
 const Body = z.object({
@@ -24,7 +22,10 @@ Deno.serve(async (req) => {
   const token = req.headers.get("Authorization")?.replace("Bearer ", "");
   if (!token) return json({ error: "auth_required" }, 401);
 
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) return json({ error: "service_not_configured" }, 500);
+  const admin = createClient(supabaseUrl, serviceKey);
   const { data: userData, error: userErr } = await admin.auth.getUser(token);
   const user = userData?.user;
   if (userErr || !user) return json({ error: "auth_required" }, 401);
@@ -102,24 +103,17 @@ Deno.serve(async (req) => {
     { role: "user", content: message },
   ];
 
-  const apiKey = Deno.env.get("LOVABLE_API_KEY");
-  if (!apiKey) return json({ error: "ai_not_configured" }, 500);
+  const request = conciergeRequest(
+    Deno.env.get("LOVABLE_API_KEY"),
+    Deno.env.get("UDC_OPENROUTER_API_KEY"),
+    input,
+    req.signal,
+  );
+  if (!request) return json({ error: "ai_not_configured" }, 500);
 
   let upstream: Response;
   try {
-    upstream = await fetch(GATEWAY, {
-      method: "POST",
-      signal: req.signal,
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "fetch" },
-      body: JSON.stringify({
-        model: MODEL,
-        input,
-        stream: true,
-        store: false,
-        reasoning: { effort: "low", summary: "auto" },
-        include: ["reasoning.encrypted_content"],
-      }),
-    });
+    upstream = await fetch(CONCIERGE_ENDPOINT, request);
   } catch (e) {
     if (req.signal.aborted) return new Response(null, { status: 499, headers: corsHeaders });
     throw e;
@@ -139,7 +133,12 @@ Deno.serve(async (req) => {
 
   const stream = new ReadableStream({
     async start(controller) {
-      const reader = upstream.body!.getReader();
+      const body = upstream.body;
+      if (!body) {
+        controller.close();
+        return;
+      }
+      const reader = body.getReader();
       let buf = "";
       const send = (obj: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
       try {

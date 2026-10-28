@@ -62,12 +62,12 @@ const AppStorePromo = () => {
   if (!visible || hiddenRoute) return null;
 
   const t = language === "ru"
-    ? { title: "PlanVia для iPhone", sub: "Планы всегда под рукой", cta: "Скачать", close: "Закрыть" }
+    ? { title: "PlanVIA для iPhone", sub: "Планы всегда под рукой", cta: "Скачать", close: "Закрыть" }
     : language === "es"
-    ? { title: "PlanVia para iPhone", sub: "Tus planes siempre contigo", cta: "Descargar", close: "Cerrar" }
+    ? { title: "PlanVIA para iPhone", sub: "Tus planes siempre contigo", cta: "Descargar", close: "Cerrar" }
     : language === "de"
-    ? { title: "PlanVia für iPhone", sub: "Deine Reisen immer dabei", cta: "App laden", close: "Schließen" }
-    : { title: "PlanVia for iPhone", sub: "Your trips in your pocket", cta: "Get app", close: "Close" };
+    ? { title: "PlanVIA für iPhone", sub: "Deine Reisen immer dabei", cta: "App laden", close: "Schließen" }
+    : { title: "PlanVIA for iPhone", sub: "Your trips in your pocket", cta: "Get app", close: "Close" };
 
   const dismiss = () => {
     try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch {/* ignore */}
@@ -80,7 +80,7 @@ const AppStorePromo = () => {
       <div className="flex items-center gap-3 rounded-2xl border border-border bg-card/95 backdrop-blur px-3 py-2.5 shadow-lg sm:max-w-xs">
         <img
           src={appIcon.url}
-          alt="PlanVia app icon"
+          alt="PlanVIA app icon"
           className="h-9 w-9 shrink-0 rounded-xl object-cover"
         />
         <div className="min-w-0 flex-1 leading-tight">

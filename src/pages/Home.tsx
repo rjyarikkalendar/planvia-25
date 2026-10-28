@@ -190,7 +190,7 @@ const Home = () => {
             {t('home.heroTitle1')} {t('home.heroTitle2')}
           </h1>
 
-          <p className="text-[hsl(var(--hero-subtitle))] text-base sm:text-lg md:text-xl font-medium max-w-3xl mx-auto whitespace-nowrap max-md:whitespace-normal mt-2 sm:mt-6">
+          <p className="text-[hsl(var(--hero-subtitle))] text-base sm:text-lg md:text-xl font-medium max-w-3xl mx-auto mt-2 sm:mt-6">
             {t('home.heroSubtitle')}
           </p>
 
@@ -256,7 +256,7 @@ const Home = () => {
       <section className="relative z-10 container mx-auto px-4 py-8 pb-16 bg-background rounded-b-3xl shadow-[0_20px_40px_-20px_hsl(var(--foreground)/0.25)]">
         <div className="flex items-end justify-between mb-6 gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-foreground">{t('popularDestinations')}</h2>
+            <h2 className="text-2xl font-bold text-foreground">{t('home.popularPlansTitle')}</h2>
             <p className="text-muted-foreground mt-1 text-sm">{t('home.trendingSubtitle')}</p>
           </div>
           <Button asChild variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/10 shrink-0">
@@ -358,7 +358,7 @@ const Home = () => {
       {/* FOOTER */}
       <footer className="border-t border-border bg-background">
         <div className="container mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
-          <div>© {new Date().getFullYear()} Planvia</div>
+          <div>© {new Date().getFullYear()} PlanVIA</div>
           <nav className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link to="/about" className="hover:text-foreground transition-colors">
               {language === 'ru' ? 'О нас' : language === 'es' ? 'Sobre nosotros' : 'About us'}

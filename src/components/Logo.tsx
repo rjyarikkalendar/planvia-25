@@ -20,7 +20,7 @@ const Logo = ({ size = "md" }: LogoProps) => {
     <Link to="/" className="flex items-center justify-center">
       <img
         src={isPlus ? logoPlus.url : logoDefault.url}
-        alt="PlanVia Logo"
+        alt="PlanVIA Logo"
         className={`${sizeClasses[size]} object-contain rounded-md`}
       />
     </Link>

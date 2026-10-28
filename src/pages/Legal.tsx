@@ -1,25 +1,16 @@
-import { useParams, NavLink } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import MainNav from "@/components/MainNav";
 import { useLanguage } from "@/i18n";
 import { Button } from '@/components/ui/button';
 import { openCookieSettings } from '@/lib/analyticsConsent';
-
-type SectionId = "terms" | "privacy" | "cookies" | "refund" | "imprint";
-
-const SECTIONS: { id: SectionId; ru: string; en: string; es: string; de: string }[] = [
-  { id: "terms",   ru: "Условия использования", en: "Terms of Service",   es: "Términos de servicio", de: 'Nutzungsbedingungen' },
-  { id: "privacy", ru: "Политика конфиденциальности", en: "Privacy Policy", es: "Política de privacidad", de: 'Datenschutzerklärung' },
-  { id: "cookies", ru: "Политика cookies",      en: "Cookie Policy",      es: "Política de cookies", de: 'Cookie-Richtlinie' },
-  { id: "refund",  ru: "Возвраты",              en: "Refund Policy",      es: "Política de reembolso", de: 'Rückerstattungen' },
-  { id: "imprint", ru: "Импринт",               en: "Imprint",            es: "Imprenta", de: 'Impressum' },
-];
+import PolicyNav, { POLICY_SECTIONS, usePolicyLanguage, type SectionId } from '@/components/PolicyNav';
 
 const text: Record<SectionId, { ru: string; en: string; es: string; de: string }> = {
   terms: {
-    de: `Letzte Aktualisierung: 1. Mai 2026.
+    de: `Letzte Aktualisierung: 28. Oktober 2026.
 
 1. Allgemeines
-Mit der Nutzung von PlanVIA (dem „Dienst“) stimmst du diesen Bedingungen zu. Der Dienst wird von PlanVIA OÜ (Tallinn, Estland) für Verbraucher und Unternehmen betrieben.
+Mit der Nutzung von PlanVIA (dem „Dienst“) stimmst du diesen Bedingungen zu. Der Dienst wird von RASPOPOV IAROSLAV unter dem Handelsnamen PlanVIA mit steuerlichem Sitz in Alicante, Spanien, für Verbraucher und Unternehmen betrieben.
 
 2. Konto
 Für die meisten Funktionen ist ein Konto erforderlich. Du verpflichtest dich, korrekte Angaben zu machen und deine Zugangsdaten sicher aufzubewahren.
@@ -36,12 +27,12 @@ Gemäß EU-Richtlinie 2011/83/EU können Verbraucher binnen 14 Tagen nach dem Ka
 Der Dienst wird „wie besehen“ bereitgestellt. Wir garantieren nicht die Richtigkeit sämtlicher Ortsdaten und übernehmen keine Haftung für Entscheidungen anhand vorgeschlagener Reiserouten.
 
 6. Anwendbares Recht
-Es gilt estnisches und EU-Recht. Streitigkeiten werden vor den Gerichten am Sitz des Unternehmens verhandelt.`,
-    ru: `Последнее обновление: 1 мая 2026 г.
+Es gelten spanisches Recht und EU-Recht. Zwingende Verbraucherschutzrechte und die gesetzlich zuständigen Gerichte bleiben unberührt.`,
+    ru: `Последнее обновление: 28 октября 2026 г.
 
 1. Общие положения
 Используя сервис PlanVIA (далее — «Сервис»), вы соглашаетесь с настоящими Условиями.
-Сервис предоставляется компанией PlanVIA OÜ (Эстония, Tallinn) физическим и юридическим лицам.
+Сервис предоставляется RASPOPOV IAROSLAV под торговым названием PlanVIA, налоговый адрес: Аликанте, Испания, физическим и юридическим лицам.
 
 2. Аккаунт
 Для большинства функций требуется регистрация. Вы обязуетесь предоставлять достоверные данные и нести ответственность за сохранность пароля.
@@ -58,11 +49,11 @@ Es gilt estnisches und EU-Recht. Streitigkeiten werden vor den Gerichten am Sitz
 Сервис предоставляется «как есть». Мы не гарантируем актуальность всех данных о местах и не несём ответственности за решения, принятые на основе предложенных маршрутов.
 
 6. Применимое право
-Применяется законодательство Эстонии и ЕС. Споры решаются в судах по месту нахождения компании.`,
-    en: `Last updated: May 1, 2026.
+Применяется законодательство Испании и ЕС. Обязательные права потребителей и установленная законом подсудность сохраняются.`,
+    en: `Last updated: October 28, 2026.
 
 1. General
-By using PlanVIA (the "Service") you agree to these Terms. The Service is operated by PlanVIA OÜ (Estonia, Tallinn) for both consumers and businesses.
+By using PlanVIA (the "Service") you agree to these Terms. The Service is operated by RASPOPOV IAROSLAV under the trade name PlanVIA, with tax address in Alicante, Spain, for both consumers and businesses.
 
 2. Account
 Most features require an account. You agree to provide accurate information and keep your credentials secure.
@@ -79,11 +70,11 @@ Under EU Directive 2011/83/EU consumers have 14 days to withdraw from a purchase
 The Service is provided "as is". We do not warrant the accuracy of all place data and accept no liability for decisions made based on suggested itineraries.
 
 6. Governing law
-Estonian and EU law applies. Disputes are settled in courts at the company's seat.`,
-    es: `Última actualización: 1 de mayo de 2026.
+Spanish and EU law applies. Mandatory consumer protections and legally competent courts remain unaffected.`,
+    es: `Última actualización: 28 de octubre de 2026.
 
 1. General
-Al usar PlanVIA (el "Servicio") aceptas estos Términos. El Servicio lo opera PlanVIA OÜ (Estonia, Tallinn).
+Al usar PlanVIA (el "Servicio") aceptas estos Términos. El Servicio lo presta RASPOPOV IAROSLAV bajo el nombre comercial PlanVIA, con domicilio fiscal en Alicante, España.
 
 2. Cuenta
 La mayoría de funciones requieren cuenta. Debes proporcionar datos veraces y mantener tus credenciales seguras.
@@ -100,12 +91,12 @@ Conforme a la Directiva UE 2011/83/UE, los consumidores tienen 14 días para des
 El Servicio se presta "tal cual". No garantizamos la exactitud total de los datos y no asumimos responsabilidad por decisiones basadas en los itinerarios.
 
 6. Ley aplicable
-Se aplican las leyes de Estonia y la UE.`,
+Se aplican las leyes de España y la UE, sin perjuicio de los derechos imperativos de los consumidores y de los tribunales legalmente competentes.`,
   },
   privacy: {
-    de: `Letzte Aktualisierung: 1. Mai 2026.
+    de: `Letzte Aktualisierung: 28. Oktober 2026.
 
-Verantwortlicher: PlanVIA OÜ, Tallinn, Estland. E-Mail: privacy@yourplanvia.com.
+Verantwortlicher: RASPOPOV IAROSLAV (PlanVIA), Alicante, Spanien. NIE: Z1880067Y. E-Mail: info@yourplanvia.com.
 
 Erhobene Daten:
 • Konto: E-Mail, Name, optionale Telefonnummer.
@@ -122,12 +113,12 @@ Aufbewahrung: Kontodaten bis zur Löschung; Protokolle zu Limits 90 Tage.
 Unterauftragsverarbeiter: Supabase (Hosting in der EU), Google Maps, OpenAI, Stripe.
 
 Deine Rechte (Art. 15–22 DSGVO): Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerspruch.
-Anfragen: privacy@yourplanvia.com. Beschwerden: bei der zuständigen nationalen Aufsichtsbehörde.
+Anfragen: info@yourplanvia.com. Beschwerden: bei der zuständigen nationalen Aufsichtsbehörde.
 
-Dein Konto kannst du im Profil oder per Anfrage an privacy@yourplanvia.com löschen.`,
-    ru: `Последнее обновление: 1 мая 2026 г.
+Dein Konto kannst du im Profil oder per Anfrage an info@yourplanvia.com löschen.`,
+    ru: `Последнее обновление: 28 октября 2026 г.
 
-Контролёр данных: PlanVIA OÜ, Tallinn, Estonia. Email: privacy@yourplanvia.com.
+Контролёр данных: RASPOPOV IAROSLAV (PlanVIA), Аликанте, Испания. NIE: Z1880067Y. Email: info@yourplanvia.com.
 
 Какие данные мы собираем:
 • Аккаунт: email, имя, опциональный телефон.
@@ -145,12 +136,12 @@ Dein Konto kannst du im Profil oder per Anfrage an privacy@yourplanvia.com lösc
 
 Ваши права (GDPR ст. 15-22):
 доступ, исправление, удаление, ограничение, переносимость, возражение.
-Запросы: privacy@yourplanvia.com. Жалоба — в национальный надзорный орган.
+Запросы: info@yourplanvia.com. Жалоба — в национальный надзорный орган.
 
-Удаление аккаунта доступно в Профиле, либо по запросу на privacy@yourplanvia.com.`,
-    en: `Last updated: May 1, 2026.
+Удаление аккаунта доступно в Профиле, либо по запросу на info@yourplanvia.com.`,
+    en: `Last updated: October 28, 2026.
 
-Data Controller: PlanVIA OÜ, Tallinn, Estonia. Email: privacy@yourplanvia.com.
+Data Controller: RASPOPOV IAROSLAV (PlanVIA), Alicante, Spain. NIE: Z1880067Y. Email: info@yourplanvia.com.
 
 Data we collect:
 • Account: email, name, optional phone.
@@ -167,12 +158,12 @@ Retention: account data until deletion; limit logs 90 days.
 Sub-processors: Supabase (EU hosting), Google Maps, OpenAI, Stripe.
 
 Your rights (GDPR Art. 15-22): access, rectification, erasure, restriction, portability, objection.
-Requests: privacy@yourplanvia.com. Complaint: your national supervisory authority.
+Requests: info@yourplanvia.com. Complaint: your national supervisory authority.
 
-Account deletion is available in Profile or via privacy@yourplanvia.com.`,
-    es: `Última actualización: 1 de mayo de 2026.
+Account deletion is available in Profile or via info@yourplanvia.com.`,
+    es: `Última actualización: 28 de octubre de 2026.
 
-Responsable: PlanVIA OÜ, Tallinn, Estonia. Email: privacy@yourplanvia.com.
+Responsable: RASPOPOV IAROSLAV (PlanVIA), Alicante, España. NIE: Z1880067Y. Email: info@yourplanvia.com.
 
 Datos que recopilamos:
 • Cuenta: email, nombre, teléfono opcional.
@@ -185,7 +176,7 @@ Conservación: datos de cuenta hasta eliminación; logs 90 días.
 Subencargados: Supabase, Google Maps, OpenAI, Stripe.
 
 Derechos (RGPD art. 15-22): acceso, rectificación, supresión, oposición, portabilidad.
-Solicitudes: privacy@yourplanvia.com.`,
+Solicitudes: info@yourplanvia.com.`,
   },
   cookies: {
     de: `Wir verwenden nur wenige Cookies:
@@ -220,58 +211,49 @@ Email info@yourplanvia.com with your account email and payment date. Refunds are
 Solicitudes: info@yourplanvia.com indicando email y fecha de pago. El reembolso se realiza al método original en 14 días.`,
   },
   imprint: {
-    de: `PlanVIA OÜ
-Adresse: Tallinn, Estland
-Registernummer: (wird ergänzt)
-USt-IdNr.: (wird ergänzt)
-E-Mail: hello@yourplanvia.com`,
-    ru: `PlanVIA OÜ
-Адрес: Tallinn, Estonia
-Регистрационный №: (будет указан)
-НДС: (будет указан)
-Email: hello@yourplanvia.com`,
-    en: `PlanVIA OÜ
-Address: Tallinn, Estonia
-Registry No.: (TBD)
-VAT: (TBD)
-Email: hello@yourplanvia.com`,
-    es: `PlanVIA OÜ
-Dirección: Tallinn, Estonia
-Nº Registro: (pendiente)
-IVA: (pendiente)
-Email: hello@yourplanvia.com`,
+    de: `Impressum (LSSI-CE)
+Inhaber: RASPOPOV IAROSLAV
+Handelsname: PlanVIA
+NIE: Z1880067Y
+Steuerlicher Sitz: Alicante, Spanien
+E-Mail: info@yourplanvia.com
+Abonnementpreise enthalten spanische MwSt. (IVA); Zahlungen werden über Stripe abgewickelt.`,
+    ru: `Правовая информация (LSSI-CE)
+Владелец: RASPOPOV IAROSLAV
+Торговое название: PlanVIA
+NIE: Z1880067Y
+Налоговый адрес: Аликанте, Испания
+Email: info@yourplanvia.com
+Цены подписки включают IVA; платежи обрабатывает Stripe.`,
+    en: `Legal notice (LSSI-CE)
+Owner: RASPOPOV IAROSLAV
+Trade name: PlanVIA
+NIE: Z1880067Y
+Tax address: Alicante, Spain
+Email: info@yourplanvia.com
+Subscription prices include Spanish VAT (IVA); payments are processed by Stripe.`,
+    es: `Aviso legal (LSSI-CE)
+Titular: RASPOPOV IAROSLAV
+Nombre comercial: PlanVIA
+NIE: Z1880067Y
+Domicilio fiscal: Alicante, España
+Email: info@yourplanvia.com
+Los precios de la suscripción incluyen IVA; los pagos se procesan a través de Stripe.`,
   },
 };
 
 const Legal = () => {
   const { section } = useParams<{ section?: string }>();
   const { language } = useLanguage();
-  const lang = language === "ru" ? "ru" : language === "es" ? "es" : "en";
-  const navLang = language === 'de' ? 'de' : lang;
-  const current = (SECTIONS.find((s) => s.id === section)?.id || "terms") as SectionId;
-  const sec = SECTIONS.find((s) => s.id === current);
+  const navLang = usePolicyLanguage();
+  const current = (POLICY_SECTIONS.find((s) => s.id === section && s.id !== "about")?.id || "terms") as SectionId;
+  const sec = POLICY_SECTIONS.find((s) => s.id === current);
   if (!sec) return null;
   return (
     <div className="min-h-screen bg-background">
       <MainNav />
       <main className="container mx-auto px-4 py-10 max-w-5xl grid md:grid-cols-[220px_1fr] gap-8">
-        <nav className="space-y-1">
-          {SECTIONS.map((s) => (
-            <NavLink
-              key={s.id}
-              to={`/legal/${s.id}`}
-              className={({ isActive }) =>
-                `block px-3 py-2 rounded-lg text-sm transition ${
-                  isActive || s.id === current
-                    ? "bg-primary/10 text-primary font-medium"
-                    : "text-muted-foreground hover:bg-muted"
-                }`
-              }
-            >
-              {s[navLang]}
-            </NavLink>
-          ))}
-        </nav>
+        <PolicyNav current={current} />
         <article>
           <h1 className="text-3xl font-bold text-foreground mb-6">{sec[navLang]}</h1>
           <div className="whitespace-pre-line text-foreground/90 leading-relaxed">

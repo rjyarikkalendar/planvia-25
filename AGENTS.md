@@ -8,6 +8,7 @@
 - Autoplay all home service WebM tiles on desktop and dissolve their existing tint radially on hover; on mobile, keep the first half eager and the rest visibility-triggered at 0.8× speed, with reduced-motion fallback.
 - Keep the home hero video visibility-triggered with its original image as poster and reduced-motion fallback; this avoids loading motion when the scene is offscreen.
 - Use semantic palette tokens and a system-aware persisted theme for all site surfaces; this keeps light and dark interfaces consistent and accessible.
+- Render site notifications through the shared themed Sonner host; read-only failures may offer retry, while ambiguous AI failures restore input for review instead of automatically replaying billed requests.
 - Translate interface strings to German with English fallback for missing content, while keeping partner forms on supported locales and admin tools in English; this avoids translating trip data or breaking attribution.
 - Keep plan days contiguous from 1 via statement-level triggers on trip_plan_places (normalize_plan_days); every client and edge function stays consistent without its own renumbering.
 - Run the plan concierge through the plan-concierge edge function with per-user, per-plan history in concierge_messages; the server enforces the free-question trial so clients cannot bypass it.

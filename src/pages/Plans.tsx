@@ -217,6 +217,7 @@ const Plans = () => {
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [reload, setReload] = useState(0);
 
   // Debounce search
   const [debouncedQ, setDebouncedQ] = useState(search);
@@ -261,7 +262,11 @@ const Plans = () => {
         setTotalPages(res.data.totalPages);
         setTotal(res.data.total);
       } else {
-        toast.error(res.error || t('plans.failedLoad'));
+        toast.error(t('plans.failedLoad'), {
+          id: 'catalog-load-error',
+          duration: 12000,
+          action: { label: t('tryAgain'), onClick: () => setReload((n) => n + 1) },
+        });
         setPlans([]);
       }
       setLoading(false);
@@ -270,7 +275,7 @@ const Plans = () => {
     return () => {
       cancelled = true;
     };
-  }, [page, debouncedQ, region, daysRange, selectedTypes, sort, language]);
+  }, [page, debouncedQ, region, daysRange, selectedTypes, sort, language, reload]);
 
   const toggleType = (t: string) => {
     setPage(1);

@@ -9,6 +9,7 @@ import { usePlus } from "@/hooks/usePlus";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n";
+import { toast } from "sonner";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -30,6 +31,18 @@ export default function PlanConcierge({ planId }: { planId: string }) {
   const [upsell, setUpsell] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const notices = {
+    en: { unavailable: "The concierge is temporarily unavailable", budget: "The AI service's spending limit or balance has been reached. Please come back later.", review: "Review message" },
+    ru: { unavailable: "Консьерж временно недоступен", budget: "Достигнут лимит расходов или исчерпан баланс AI-сервиса. Пожалуйста, вернитесь позже.", review: "К сообщению" },
+    es: { unavailable: "El conserje no está disponible temporalmente", budget: "Se ha alcanzado el límite de gasto o agotado el saldo del servicio de IA. Vuelve más tarde.", review: "Revisar mensaje" },
+    de: { unavailable: "Der Concierge ist vorübergehend nicht verfügbar", budget: "Das Ausgabenlimit oder Guthaben des KI-Dienstes wurde erreicht. Bitte komm später wieder.", review: "Nachricht prüfen" },
+  }[language] ?? { unavailable: "The concierge is temporarily unavailable", budget: "The AI service's spending limit or balance has been reached. Please come back later.", review: "Review message" };
+  const notifyError = (description: string, q: string, recover = true) => {
+    toast.error(notices.unavailable, {
+      id: 'concierge-error', description, duration: 12000,
+      ...(recover ? { action: { label: notices.review, onClick: () => { setInput(q); inputRef.current?.focus(); } } } : {}),
+    });
+  };
 
   useEffect(() => {
     supabase.auth.getUser().then(async ({ data }) => {
@@ -77,7 +90,11 @@ export default function PlanConcierge({ planId }: { planId: string }) {
         const body = await res.json().catch(() => ({}));
         setMessages((m) => m.slice(0, -2));
         if (body?.error === "upgrade_required") setUpsell(true);
-        else setError(typeof body?.error === "string" && res.status !== 500 ? body.error : t.err);
+        else {
+          const message = res.status === 402 ? notices.budget : t.err;
+          setError(message);
+          notifyError(message, q, res.status !== 402);
+        }
         setInput(q);
         return;
       }
@@ -95,12 +112,14 @@ export default function PlanConcierge({ planId }: { planId: string }) {
           try {
             const ev = JSON.parse(chunk);
             if (ev.t) setMessages((m) => { const c = [...m]; c[c.length - 1] = { role: "assistant", content: c[c.length - 1].content + ev.t }; return c; });
-            if (ev.error) setError(t.err);
+            if (ev.error) { setError(t.err); notifyError(t.err, q); }
           } catch { /* ignore */ }
         }
       }
     } catch {
       setError(t.err);
+      setInput(q);
+      notifyError(t.err, q);
     } finally {
       setBusy(false);
       inputRef.current?.focus();

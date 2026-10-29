@@ -25,6 +25,9 @@
 - [x] Add persistent system-aware dark theme with a radial transition, German interface with English content fallbacks, and English admin management screens.
 
 ## Current account requests
+- [ ] Set OpenRouter spending cap to EUR 15 per week — current key is non-management; verify supported authorization and USD conversion.
+- [ ] Report current OpenRouter model rates and measured key usage.
+- [ ] Restyle site notifications as compact top banners with meaningful recovery actions; verify desktop/mobile and light/dark states.
 - [x] Switch concierge to the owner's OpenRouter connector, preserving the current model and Responses stream; credential check and model call return 200, two tests pass, function deployed.
 - [ ] Verify authenticated concierge response and saved history in the UI — external unmanaged Supabase has no usable test session; deployed endpoint correctly returns auth_required without one. Connector still relies on Lovable transport; direct-HTTP independence is not established.
 - [x] Grant complimentary Plus to the two requested moblha.com accounts; both has_active_subscription checks return true, with no expiry or Stripe subscription.

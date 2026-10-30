@@ -5,8 +5,10 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join, resolve } from "path"
 import type { Plugin } from "vite"
 import { PAGES, applyHeadToHtml, planPage, releaseNotePage, type PageMeta } from "../src/seo/pages"
+import { BLOG_META, articleMeta, blogStaticHtml, type BlogArticle } from "../src/seo/blog"
 
 export const CATALOG_CACHE = "node_modules/.cache/planvia-seo/catalog-plans.json"
+export const BLOG_CACHE = "node_modules/.cache/planvia-seo/blog-articles.json"
 
 export interface CatalogPlan {
   id: string
@@ -18,7 +20,7 @@ export interface CatalogPlan {
 }
 
 export function staticRouteMetas(root: string): PageMeta[] {
-  const metas: PageMeta[] = Object.values(PAGES).filter((p) => p.path !== "/")
+  const metas: PageMeta[] = [...Object.values(PAGES).filter((p) => p.path !== "/"), BLOG_META]
   try {
     for (const f of readdirSync(join(root, "docs/releases"))) {
       if (/^\d{4}-\d{2}-\d{2}[\w.-]*\.md$/.test(f)) metas.push(releaseNotePage(f.replace(/\.md$/, "")))
@@ -49,6 +51,16 @@ export function seoStaticHeads(): Plugin {
         const dir = join(outDir, m.path.replace(/^\//, ""))
         mkdirSync(dir, { recursive: true })
         writeFileSync(join(dir, "index.html"), applyHeadToHtml(base, m))
+      }
+      const blogCache = join(root, BLOG_CACHE)
+      if (existsSync(blogCache)) {
+        const articles = JSON.parse(readFileSync(blogCache, "utf8")) as BlogArticle[]
+        for (const article of articles) {
+          const meta = articleMeta(article)
+          const dir = join(outDir, meta.path.replace(/^\//, ""))
+          mkdirSync(dir, { recursive: true })
+          writeFileSync(join(dir, "index.html"), blogStaticHtml(applyHeadToHtml(base, meta), article))
+        }
       }
       console.log(`[seo-static-heads] wrote ${metas.length + 1} static heads`)
     },

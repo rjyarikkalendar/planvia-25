@@ -25,7 +25,7 @@ function ArticleHead({ article }: { article: BlogArticle }) {
 }
 export default function Blog() {
   const { slug } = useParams();
-  const query = useQuery({ queryKey: ['blog', slug ?? 'index'], queryFn: () => slug ? fetchBlogArticle(slug) : fetchBlogArticles() });
+  const query = useQuery<BlogArticle[] | BlogArticle | null>({ queryKey: ['blog', slug ?? 'index'], queryFn: () => slug ? fetchBlogArticle(slug) : fetchBlogArticles() });
   const article = slug && query.data && !Array.isArray(query.data) ? query.data : null;
   const articles = !slug && Array.isArray(query.data) ? query.data : [];
   if (article && article.slug !== slug) return <Navigate to={`/blog/${encodeURIComponent(article.slug)}`} replace />;

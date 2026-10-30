@@ -4,7 +4,8 @@
 import { writeFileSync, readdirSync, mkdirSync } from "fs"
 import { resolve, dirname } from "path"
 import { SITE_URL, planCity } from "../src/seo/pages"
-import { CATALOG_CACHE, type CatalogPlan } from "./seo-static-heads"
+import { BLOG_CACHE, CATALOG_CACHE, type CatalogPlan } from "./seo-static-heads"
+import type { BlogArticle } from "../src/seo/blog"
 
 const BASE_URL = SITE_URL
 const API = "https://nuhiqahpbaqblcraazwn.supabase.co/functions/v1/api-plans"
@@ -37,6 +38,17 @@ async function fetchCatalog(): Promise<CatalogPlan[]> {
   return out
 }
 
+async function fetchBlog(): Promise<BlogArticle[]> {
+  const out: BlogArticle[] = []
+  for (let offset = 0; ; offset += 1000) {
+    const res = await fetch(`https://nuhiqahpbaqblcraazwn.supabase.co/rest/v1/blg_articles?select=*&order=article_created_at.desc.nullslast,id.desc&offset=${offset}&limit=1000`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` }, signal: AbortSignal.timeout(15000) })
+    if (!res.ok) throw new Error(`Blog snapshot unavailable: ${res.status}`)
+    const articles = await res.json() as BlogArticle[]
+    out.push(...articles)
+    if (articles.length < 1000) return out
+  }
+}
+
 interface SitemapEntry {
   path: string
   lastmod?: string
@@ -48,6 +60,7 @@ interface SitemapEntry {
 const entries: SitemapEntry[] = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
   { path: "/plans", changefreq: "daily", priority: "0.9" },
+  { path: "/blog", changefreq: "daily", priority: "0.8" },
   { path: "/ai-planner", changefreq: "weekly", priority: "0.8" },
   { path: "/booking", changefreq: "monthly", priority: "0.6" },
   { path: "/services/flights", changefreq: "monthly", priority: "0.5" },
@@ -99,6 +112,10 @@ const plans = await fetchCatalog()
 for (const p of plans) entries.push({ path: `/plan/${p.id}`, lastmod: p.updated, changefreq: "weekly", priority: "0.7" })
 mkdirSync(dirname(resolve(CATALOG_CACHE)), { recursive: true })
 writeFileSync(resolve(CATALOG_CACHE), JSON.stringify(plans, null, 2))
+
+const articles = await fetchBlog()
+for (const article of articles) entries.push({ path: `/blog/${encodeURIComponent(article.slug)}`, lastmod: article.article_updated_at || undefined, changefreq: "weekly", priority: "0.7" })
+writeFileSync(resolve(BLOG_CACHE), JSON.stringify(articles))
 
 writeFileSync(resolve("public/sitemap.xml"), generateSitemap(entries))
 console.log(`sitemap.xml written (${entries.length} entries)`)

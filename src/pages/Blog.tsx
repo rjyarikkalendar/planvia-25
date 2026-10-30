@@ -1,4 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, ArrowUpRight, Loader2, Newspaper } from 'lucide-react';
@@ -13,6 +14,11 @@ import '@/styles/blog.css';
 const dateLabel = (date: string | null, language: string | null) => date ? new Date(date).toLocaleDateString(language || 'en', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
 function ArticleHead({ article }: { article: BlogArticle }) {
   const meta = articleMeta(article), url = articleUrl(article);
+  useEffect(() => {
+    const inherited = Array.from(document.head.querySelectorAll('script[type="application/ld+json"]:not([data-rh])'));
+    inherited.forEach(script => script.remove());
+    return () => inherited.forEach(script => document.head.appendChild(script));
+  }, []);
   return <Helmet prioritizeSeoTags htmlAttributes={{ lang: article.language_code || 'en' }}>
     <title>{meta.title}</title><meta name="description" content={meta.description} /><link rel="canonical" href={url} />
     <meta property="og:site_name" content={BRAND_LINE} /><meta property="og:type" content="article" />

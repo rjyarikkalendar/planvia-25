@@ -42,6 +42,7 @@ Deno.serve(async req => {
   const state = claim.data?.[0];
   if (!state) return json({ skipped: 'locked' });
   let synced = 0, calls = 0, details = 0, remaining = 0, progress = false, limited = false, fatal = false;
+  const started = Date.now();
   let errorStatus = 200;
   let errorCode: string | undefined;
   let offset = state.list_offset;
@@ -75,7 +76,8 @@ Deno.serve(async req => {
   try {
     if (!admin && !continuation && state.last_run_at && Date.now() - Date.parse(state.last_run_at) < 55 * 60000) return json({ skipped: 'hourly_cooldown' });
     await update({ list_complete: false, ...(chain === 0 ? { last_run_at: new Date().toISOString() } : {}) });
-    while (calls < 25 && details < 20) {
+    if (next - Date.now() > 90000) return json({ synced: 0, remaining: 0, listComplete: state.list_complete, done: false, cooldown: true });
+    while (calls < 25 && details < 20 && Date.now() - started < 90000) {
       const response = await apiFetch(`/v1/articles?limit=50&offset=${offset}`);
       if (limited) break;
       if (!response.ok) { errorStatus = response.status; errorCode = `provider_${response.status}`; fatal = true; break; }
@@ -92,7 +94,7 @@ Deno.serve(async req => {
       });
       remaining = needed.length;
       for (const summary of needed) {
-        if (calls >= 25 || details >= 20) break;
+        if (calls >= 25 || details >= 20 || Date.now() - started >= 90000) break;
         details++;
         const detail = await apiFetch(`/v1/articles/${summary.id}`);
         if (limited) break;

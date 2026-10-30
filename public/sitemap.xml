@@ -11,6 +11,11 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://goplanvia.com/blog</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://goplanvia.com/ai-planner</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -315,6 +320,24 @@
   <url>
     <loc>https://goplanvia.com/plan/cfedf43f-3adc-4806-9b81-f64ed07648c0</loc>
     <lastmod>2026-09-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://goplanvia.com/blog/curated-travel-experiences</loc>
+    <lastmod>2026-10-29T01:20:16.836+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://goplanvia.com/blog/family-vacation-itinerary</loc>
+    <lastmod>2026-10-27T00:56:16.231+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://goplanvia.com/blog/last-minute-trip-planning</loc>
+    <lastmod>2026-10-27T00:55:58.074+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>

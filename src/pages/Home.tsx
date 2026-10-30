@@ -360,6 +360,7 @@ const Home = () => {
         <div className="container mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
           <div>© {new Date().getFullYear()} PlanVIA</div>
           <nav className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link to="/blog" className="hover:text-foreground transition-colors">Blog</Link>
             <Link to="/about" className="hover:text-foreground transition-colors">
               {language === 'ru' ? 'О нас' : language === 'es' ? 'Sobre nosotros' : 'About us'}
             </Link>

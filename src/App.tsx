@@ -18,6 +18,7 @@ import { ThemeProvider } from 'next-themes';
 import SiteAnalytics from './components/SiteAnalytics';
 
 const Home = lazy(() => import('./pages/Home'));
+const Blog = lazy(() => import('./pages/Blog'));
 const Index = lazy(() => import('./pages/Index'));
 const Plans = lazy(() => import('./pages/Plans'));
 const RouteView = lazy(() => import('./pages/Route'));
@@ -88,6 +89,8 @@ function App() {
             <Route path="/auth" element={<><PageHead meta={privatePage("/auth")} /><Auth /></>} />
             <Route path="/verify" element={<><PageHead meta={privatePage("/verify")} /><Verify /></>} />
             <Route path="/plans" element={<><PageHead meta={PAGES.plans} /><Plans /></>} />
+            <Route path="/blog" element={<Blog />} />
+            <Route path="/blog/:slug" element={<Blog />} />
             <Route path="/plan/:tripId" element={<Index />} />
             {PRO_ENABLED && <Route path="/p/:handle/:tripId" element={<ProPlanPage />} />}
             {PRO_ENABLED && <Route path="/pro" element={<><PageHead meta={privatePage("/pro")} /><ProDashboard /></>} />}

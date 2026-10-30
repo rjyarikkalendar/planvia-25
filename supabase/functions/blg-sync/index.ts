@@ -4,6 +4,7 @@ import { z } from 'npm:zod@3';
 import { cleanHtml } from './clean.ts';
 
 const API = 'https://api.babylovegrowth.ai/api/integrations';
+const PROJECT_PUBLIC_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51aGlxYWhwYmFxYmxjcmFhenduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Mzk4OTgxMTMsImV4cCI6MjA1NTQ3NDExM30.iDGhNvIpdWWDP8Q2BbWBHX7siQJ2G6NHj45MLvH1cAA';
 const Body = z.object({ chain: z.number().int().min(0).max(25).default(0), signature: z.string().optional() });
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, Math.max(0, ms)));
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -35,7 +36,7 @@ Deno.serve(async req => {
   }
   // Public scheduled kickoff performs only this fixed, globally hour-gated import;
   // signed continuations cannot be forged with the publishable key.
-  if (!continuation && !admin && (chain !== 0 || req.headers.get('apikey') !== anon)) return json({ error: 'forbidden' }, 403);
+  if (!continuation && !admin && (chain !== 0 || ![anon, PROJECT_PUBLIC_KEY].includes(req.headers.get('apikey') ?? ''))) return json({ error: 'forbidden' }, 403);
   const claim = await db.rpc('blg_claim_lease');
   if (claim.error) return json({ error: 'lease_failed' }, 500);
   const state = claim.data?.[0];

@@ -30,6 +30,7 @@
 - [x] Switch concierge OpenRouter model to openai/gpt-5-mini; deployed, real provider response 200 and both existing provider tests passed. Authenticated account/history verification remains blocked by external unmanaged auth.
 
 ## Current account requests
+- [ ] Configure Google OAuth credentials in external Supabase Authentication → Providers → Google — live goplanvia.com/auth returns "Unsupported provider: missing OAuth secret"; uploaded Web OAuth JSON contains both credentials, but hosted provider settings cannot be edited by available tools. Owner must save them there and configure Google callback plus Supabase /auth redirect, then retry login.
 - [ ] Set OpenRouter spending cap to EUR 15 per week — blocked: linked inference key cannot manage limits; owner must set weekly USD 16.70 cap in OpenRouter or provide management authorization. This fixed USD approximation is not a strict EUR cap as exchange rates change.
 - [x] Report current OpenRouter model rates and measured key usage: current key limit USD 50 monthly, usage USD 0.14175; rates read from current model catalogue.
 - [x] Restyle site notifications as compact themed top banners; catalogue retry triggers another request, desktop light/mobile dark screenshots verified without horizontal overflow. Concierge budget errors explain unavailability, ambiguous failures restore message for review; authenticated flow remains unavailable on external Supabase.

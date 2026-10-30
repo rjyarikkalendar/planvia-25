@@ -1,0 +1,3 @@
+CREATE OR REPLACE FUNCTION public.blg_claim_lease() RETURNS SETOF public.blg_sync_state LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$ UPDATE public.blg_sync_state SET lease_until = now() + interval '3 minutes' WHERE id = 1 AND (lease_until IS NULL OR lease_until < now()) RETURNING *; $$;
+REVOKE ALL ON FUNCTION public.blg_claim_lease() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.blg_claim_lease() TO service_role;

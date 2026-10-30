@@ -24,6 +24,10 @@
 - [x] Autoplay visible mobile service tiles at 0.8× speed; autoplay all desktop tiles and dissolve their tint on hover.
 - [x] Add persistent system-aware dark theme with a radial transition, German interface with English content fallbacks, and English admin management screens.
 
+## Blog and concierge
+- [ ] Add BabyLoveGrowth blog, secure importer, hourly schedule, real articles and static SEO.
+- [ ] Switch concierge OpenRouter model to openai/gpt-5-mini and verify the provider call.
+
 ## Current account requests
 - [ ] Set OpenRouter spending cap to EUR 15 per week — blocked: linked inference key cannot manage limits; owner must set weekly USD 16.70 cap in OpenRouter or provide management authorization. This fixed USD approximation is not a strict EUR cap as exchange rates change.
 - [x] Report current OpenRouter model rates and measured key usage: current key limit USD 50 monthly, usage USD 0.14175; rates read from current model catalogue.

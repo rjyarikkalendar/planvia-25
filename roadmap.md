@@ -25,8 +25,9 @@
 - [x] Add persistent system-aware dark theme with a radial transition, German interface with English content fallbacks, and English admin management screens.
 
 ## Blog and concierge
-- [ ] Add BabyLoveGrowth blog, secure importer, hourly schedule, real articles and static SEO.
-- [ ] Switch concierge OpenRouter model to openai/gpt-5-mini and verify the provider call.
+- [x] Add BabyLoveGrowth blog: all 3 English articles imported; secure sequential importer, renewable lease, cooldown and hourly job enabled; browser index/post/images checked, static HTML and sitemap generated. Provider supplies no JSON-LD for these articles; null blocks omitted. Not published.
+- [ ] Confirm published blog crawler source after owner publication; static per-post heads are prepared but live hosting of clean article URLs cannot be verified before publishing. Refresh sitemap/static snapshot when more articles arrive.
+- [x] Switch concierge OpenRouter model to openai/gpt-5-mini; deployed, real provider response 200 and both existing provider tests passed. Authenticated account/history verification remains blocked by external unmanaged auth.
 
 ## Current account requests
 - [ ] Set OpenRouter spending cap to EUR 15 per week — blocked: linked inference key cannot manage limits; owner must set weekly USD 16.70 cap in OpenRouter or provide management authorization. This fixed USD approximation is not a strict EUR cap as exchange rates change.

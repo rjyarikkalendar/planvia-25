@@ -8,7 +8,7 @@ Deno.test("concierge routes to the owner's OpenRouter connection, preserving mod
   assertEquals(request?.method, "POST");
   assertEquals(new Headers(request?.headers).get("X-Connection-Api-Key"), "fixture-connection");
   const body = JSON.parse(String(request?.body));
-  assertEquals(body.model, "openai/gpt-6-astra");
+  assertEquals(body.model, "openai/gpt-5-mini");
   assertEquals(body.input, input);
   assertEquals(body.stream, true);
   assertEquals(body.store, false);

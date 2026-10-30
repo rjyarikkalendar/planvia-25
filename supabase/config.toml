@@ -62,3 +62,6 @@ project_id = "nuhiqahpbaqblcraazwn"
 
 [functions.og-image]
   verify_jwt = false
+
+[functions.blg-sync]
+  verify_jwt = false

@@ -161,6 +161,87 @@ export type Database = {
         }
         Relationships: []
       }
+      blg_articles: {
+        Row: {
+          article_created_at: string | null
+          article_updated_at: string | null
+          content_html: string | null
+          faq_json_ld: Json | null
+          hero_image_url: string | null
+          id: number
+          json_ld: Json | null
+          language_code: string | null
+          meta_description: string | null
+          previous_slugs: string[]
+          slug: string
+          synced_at: string
+          title: string
+        }
+        Insert: {
+          article_created_at?: string | null
+          article_updated_at?: string | null
+          content_html?: string | null
+          faq_json_ld?: Json | null
+          hero_image_url?: string | null
+          id: number
+          json_ld?: Json | null
+          language_code?: string | null
+          meta_description?: string | null
+          previous_slugs?: string[]
+          slug: string
+          synced_at?: string
+          title: string
+        }
+        Update: {
+          article_created_at?: string | null
+          article_updated_at?: string | null
+          content_html?: string | null
+          faq_json_ld?: Json | null
+          hero_image_url?: string | null
+          id?: number
+          json_ld?: Json | null
+          language_code?: string | null
+          meta_description?: string | null
+          previous_slugs?: string[]
+          slug?: string
+          synced_at?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      blg_sync_state: {
+        Row: {
+          consecutive_429: number
+          gone_ids: number[]
+          id: number
+          last_run_at: string | null
+          lease_until: string | null
+          list_complete: boolean
+          list_offset: number
+          next_allowed_at: string | null
+        }
+        Insert: {
+          consecutive_429?: number
+          gone_ids?: number[]
+          id?: number
+          last_run_at?: string | null
+          lease_until?: string | null
+          list_complete?: boolean
+          list_offset?: number
+          next_allowed_at?: string | null
+        }
+        Update: {
+          consecutive_429?: number
+          gone_ids?: number[]
+          id?: number
+          last_run_at?: string | null
+          lease_until?: string | null
+          list_complete?: boolean
+          list_offset?: number
+          next_allowed_at?: string | null
+        }
+        Relationships: []
+      }
       bulk_sync_jobs: {
         Row: {
           countries: Json
@@ -1029,6 +1110,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      blg_claim_lease: {
+        Args: never
+        Returns: {
+          consecutive_429: number
+          gone_ids: number[]
+          id: number
+          last_run_at: string | null
+          lease_until: string | null
+          list_complete: boolean
+          list_offset: number
+          next_allowed_at: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "blg_sync_state"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       can_create_plan: {
         Args: { _fingerprint: string; _ip_hash: string; _user_id: string }
         Returns: Json

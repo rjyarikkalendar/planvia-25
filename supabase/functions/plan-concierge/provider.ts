@@ -1,4 +1,4 @@
-export const CONCIERGE_MODEL = "openai/gpt-6-astra";
+export const CONCIERGE_MODEL = "openai/gpt-5-mini";
 export const CONCIERGE_ENDPOINT = "https://connector-gateway.lovable.dev/udc_openrouter/responses";
 
 export function conciergeRequest(

@@ -13,6 +13,10 @@ project_id = "nuhiqahpbaqblcraazwn"
     verify_jwt = false
   [functions.api-ios-subscription]
     verify_jwt = false
+  [functions.verify-app-store-purchase]
+    verify_jwt = false
+  [functions.app-store-notifications]
+    verify_jwt = false
   [functions.auth-email-hook]
     verify_jwt = false
   [functions.bulk-sync-cities]

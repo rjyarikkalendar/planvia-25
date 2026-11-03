@@ -37,6 +37,7 @@ async function upsertSubscription(opts: {
     .from('user_subscriptions')
     .select('id')
     .eq('user_id', opts.userId)
+    .eq('source', 'stripe')
     .maybeSingle()
 
   const row = {

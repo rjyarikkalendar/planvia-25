@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
   if (balance < 1) return json({ error: 'balance_too_low', balance }, 400)
 
   const { data: sub } = await admin.from('user_subscriptions').select('stripe_customer_id')
-    .eq('user_id', user.id).maybeSingle()
+    .eq('user_id', user.id).eq('source', 'stripe').maybeSingle()
   if (!sub?.stripe_customer_id) return json({ error: 'no_subscription' }, 400)
 
   const res = await fetch(`https://api.stripe.com/v1/customers/${sub.stripe_customer_id}/balance_transactions`, {

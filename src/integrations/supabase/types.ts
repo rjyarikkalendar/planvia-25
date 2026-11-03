@@ -62,6 +62,48 @@ export type Database = {
         }
         Relationships: []
       }
+      app_store_transactions: {
+        Row: {
+          created_at: string
+          environment: string
+          expires_date: string
+          original_transaction_id: string
+          payload: Json
+          product_id: string
+          purchase_date: string
+          revocation_date: string | null
+          transaction_id: string
+          user_id: string
+          web_order_line_item_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          environment: string
+          expires_date: string
+          original_transaction_id: string
+          payload: Json
+          product_id: string
+          purchase_date: string
+          revocation_date?: string | null
+          transaction_id: string
+          user_id: string
+          web_order_line_item_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          environment?: string
+          expires_date?: string
+          original_transaction_id?: string
+          payload?: Json
+          product_id?: string
+          purchase_date?: string
+          revocation_date?: string | null
+          transaction_id?: string
+          user_id?: string
+          web_order_line_item_id?: string | null
+        }
+        Relationships: []
+      }
       backup_places: {
         Row: {
           address: string | null
@@ -999,12 +1041,19 @@ export type Database = {
       }
       user_subscriptions: {
         Row: {
+          apple_environment: string | null
+          apple_original_transaction_id: string | null
+          apple_product_id: string | null
+          apple_signed_date: string | null
+          apple_transaction_id: string | null
           cancel_at_period_end: boolean
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
           id: string
           plan_tier: string
+          revoked_at: string | null
+          source: string
           status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -1012,12 +1061,19 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          apple_environment?: string | null
+          apple_original_transaction_id?: string | null
+          apple_product_id?: string | null
+          apple_signed_date?: string | null
+          apple_transaction_id?: string | null
           cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
           id?: string
           plan_tier?: string
+          revoked_at?: string | null
+          source?: string
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -1025,12 +1081,19 @@ export type Database = {
           user_id: string
         }
         Update: {
+          apple_environment?: string | null
+          apple_original_transaction_id?: string | null
+          apple_product_id?: string | null
+          apple_signed_date?: string | null
+          apple_transaction_id?: string | null
           cancel_at_period_end?: boolean
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
           id?: string
           plan_tier?: string
+          revoked_at?: string | null
+          source?: string
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null

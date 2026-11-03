@@ -25,3 +25,4 @@
 - Restrict og-image `image` backgrounds to own storage, goplanvia.com and known place-photo hosts; the function must never act as an open image proxy.
 - Import BabyLoveGrowth solely through blg-sync into public read-only blg_articles; durable exclusive lease, cooldown, missing-ID tracking and bounded signed continuations prevent concurrent quota spending.
 - Blog metadata/schema helpers live in src/seo/blog.ts and are shared by the blog and existing static-head generator; prebuild caches the same database snapshot used for article sitemap timestamps and crawler HTML.
+- Grant App Store Plus via `verify-app-store-purchase` (user JWT + StoreKit JWS) and `app-store-notifications` (V2), both verifying the x5c chain against the pinned Apple Root CA - G3 in `_shared/appStore.ts`; they write only `source=app_store` rows in user_subscriptions keyed by originalTransactionId, so has_active_subscription stays the single check and Stripe rows are never touched.

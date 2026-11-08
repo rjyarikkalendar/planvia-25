@@ -156,14 +156,20 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://goplanvia.com/releases/2026-11-04-1.10</loc>
+    <lastmod>2026-11-04</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://goplanvia.com/plan/9e379c0e-00c7-4e76-8279-52da0124e4cb</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/c60f314b-a9e9-43ba-87fd-7241c8d80851</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -175,13 +181,13 @@
   </url>
   <url>
     <loc>https://goplanvia.com/plan/fbf3d39d-ab73-42cc-a53a-a1e94501292d</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/f7077a3a-e888-4047-abfb-15c3b3a62fc5</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -193,19 +199,19 @@
   </url>
   <url>
     <loc>https://goplanvia.com/plan/19d9e2a6-e36b-4916-a04a-24eb6b75d8bb</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-11-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/14c351a6-92df-423b-996e-71d2988fe893</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-11-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/3fa407a2-33cd-4469-9267-633567a0f32a</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-11-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -223,43 +229,61 @@
   </url>
   <url>
     <loc>https://goplanvia.com/plan/af01152d-d22e-4726-adcc-92d818f1db25</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/0950e8c3-2511-404b-8b65-8fb64fda3430</loc>
-    <lastmod>2026-04-19</lastmod>
+    <lastmod>2026-11-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/95046144-e59c-4234-9fef-4a61f0dc024c</loc>
-    <lastmod>2026-10-06</lastmod>
+    <lastmod>2026-11-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/e0c4b236-8e0a-4b92-b92a-2cdb65749ad0</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/a10d8ba0-52c8-480e-bebe-c98a1cf05752</loc>
-    <lastmod>2026-06-03</lastmod>
+    <lastmod>2026-11-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/99284829-ffd7-46a2-b0c7-b641123fbff7</loc>
-    <lastmod>2026-05-12</lastmod>
+    <lastmod>2026-11-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/4c3d872e-a87a-412a-ad78-97e6d0730430</loc>
-    <lastmod>2026-04-19</lastmod>
+    <lastmod>2026-11-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://goplanvia.com/plan/069b619b-7505-4124-94a7-4add1c7c0cb7</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://goplanvia.com/plan/5238391f-9f96-4089-9e26-a0ecef35f05a</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://goplanvia.com/plan/140adcc1-f041-4d6a-819e-e732b88727ad</loc>
+    <lastmod>2026-11-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -270,56 +294,38 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://goplanvia.com/plan/140adcc1-f041-4d6a-819e-e732b88727ad</loc>
-    <lastmod>2026-10-10</lastmod>
+    <loc>https://goplanvia.com/plan/26ada48f-2bb1-4f7b-93f6-12057085fe52</loc>
+    <lastmod>2026-11-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/ffc59066-845d-4396-8be1-a4e2efc72db7</loc>
-    <lastmod>2026-10-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://goplanvia.com/plan/069b619b-7505-4124-94a7-4add1c7c0cb7</loc>
-    <lastmod>2026-10-26</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://goplanvia.com/plan/5238391f-9f96-4089-9e26-a0ecef35f05a</loc>
-    <lastmod>2026-09-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://goplanvia.com/plan/2bec0e75-5b73-45f2-9aca-71004100a5bb</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://goplanvia.com/plan/26ada48f-2bb1-4f7b-93f6-12057085fe52</loc>
-    <lastmod>2026-10-23</lastmod>
+    <lastmod>2026-11-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/d3e70ce4-baca-428c-aa84-0152dc2ae78d</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-11-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://goplanvia.com/plan/2bec0e75-5b73-45f2-9aca-71004100a5bb</loc>
+    <lastmod>2026-11-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/05fb2db8-8878-4060-9969-90bd8eac5fe0</loc>
-    <lastmod>2026-10-12</lastmod>
+    <lastmod>2026-11-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://goplanvia.com/plan/cfedf43f-3adc-4806-9b81-f64ed07648c0</loc>
-    <lastmod>2026-09-07</lastmod>
+    <lastmod>2026-11-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>

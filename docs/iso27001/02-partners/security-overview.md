@@ -1,0 +1,7 @@
+# PV-PART-001 — Security overview
+Partner Restricted | v0.1 | 2026-12-13 | Draft — not authorized for external release
+Sources: D01, PV-ISMS-001–009.
+Planvia PRO is developing an information security management system aligned with ISO/IEC 27001:2022 and its 2024 amendment. Planvia is not independently certified. The proposed scope covers development, operation, support and supplier management for corporate travel and event planning and tourism partner services.
+Our security programme prioritizes access governance, separation of corporate customer data, secure document handling, secure development, supplier oversight, continuity, incident management and evidence-based verification. These are programme objectives; implementation and operating effectiveness are not yet verified.
+Founder-reported cloud services are Lovable and Supabase; specific processing regions, contractual safeguards and subprocessors are pending validation. The intended AI design limits data supplied for trip recommendations and excludes stored travel documents from AI processing; technical verification is pending. External booking execution is intended to occur with third-party providers; exact interfaces are under review.
+Approved evidence and security questionnaire responses may be shared on request after review and, where appropriate, NDA. No certification, audit completion, GDPR compliance or SLA guarantee is asserted.

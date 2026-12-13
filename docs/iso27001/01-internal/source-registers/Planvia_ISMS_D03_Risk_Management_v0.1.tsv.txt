@@ -1,0 +1,110 @@
+INTERNAL — extracted workbook text; source workbook formatting and formulas are not preserved.
+Source: Planvia_ISMS_D03_Risk_Management_v0.1.xlsx
+
+006 Methodology
+	Topic	Proposed method
+	PV-ISMS-006 / v0.1	Draft | 2026-12-13 | Planvia only
+	Scope	Planvia PRO; Spanish self-employed operator reported by founder; legal details and controller/processor roles pending. ERRE JOTA excluded.
+	Process	Identify asset, threat, weakness, CIA consequence, owner and existing controls; assess consistently; prioritize; select treatment; compare with Annex A; obtain owner approval; monitor.
+	Likelihood 1–5	1 rare; 2 unlikely; 3 plausible; 4 likely; 5 expected/recurrent. Use exposure, threat history and verified controls; document rationale.
+	Impact 1–5	1 negligible; 2 limited; 3 material; 4 severe; 5 major disclosure, prolonged outage or serious legal/business harm. Use maximum of confidentiality, integrity and availability impacts.
+	Scoring	Likelihood × impact. Initial scores assume no verified mitigation; they are planning estimates, not measured current risk. Residual scores entered only after evidence.
+	Review	Quarterly and after major changes, incidents, new suppliers, material legal changes or scope changes. Owner records date, evidence and rationale.
+	Treatment	Reduce, avoid, share or retain; sharing does not remove accountability. Proposed Annex A references require Day 4 review.
+	Approval	Risk owner approves treatment and residual risk; operator authorizes exceptions. No approval inferred from this draft.
+	Evidence	Use redacted configuration exports, synthetic tests and dated records; never store live secrets or traveler documents in ISMS workbook.
+
+
+007 Risk register
+	Risk ID	Day 2 asset / flow IDs	Scenario	Potential cause / consequence	CIA	Initial L	Initial I	Initial score	Priority	Proposed owner	Control evidence	Rating rationale	Residual L	Residual I	Residual score	Residual priority	Acceptance
+	R-01	A-01,A-09,A-10; F-01,F-05	Cross-tenant disclosure	Incorrect tenant authorization exposes another company’s records or files	C	4	5	20	Critical	Technical owner	Unverified	Planning estimate: high exposure or broad impact					Pending
+	R-02	A-04,A-10,A-18; F-03,F-05	Documents reach AI	Prompt construction or attachment handling sends travel documents to AI	C	4	5	20	Critical	Technical owner	Unverified	Planning estimate: high exposure or broad impact					Pending
+	R-03	A-11,A-14; F-01	Founder account takeover	Privileged account compromise enables broad access	CIA	4	5	20	Critical	ISMS owner	Unverified	Planning estimate: high exposure or broad impact					Pending
+	R-04	A-14,A-12,A-13	Secret exposure	Service credentials appear in client bundle, repository or logs	CIA	4	5	20	Critical	Technical owner	Unverified	Planning estimate: high exposure or broad impact					Pending
+	R-05	A-09,A-17; F-09	Unrecoverable data loss	Deletion or corruption cannot be restored within business tolerance	IA	3	5	15	High	Technical owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-06	A-08,A-11; F-01	Broken API authorization	Endpoint trusts user-supplied role or company ID	CI	4	5	20	Critical	Technical owner	Unverified	Planning estimate: high exposure or broad impact					Pending
+	R-07	A-09,A-10,A-18	Unknown processing region	Data location or transfers conflict with obligations	C	3	5	15	High	Compliance owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-08	A-15,A-09	Cloud outage	Lovable or Supabase outage interrupts trip access	A	3	4	12	High	Technical owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-09	A-16; F-08	Sensitive logs	Errors or telemetry retain personal data or tokens	C	3	4	12	High	Technical owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-10	A-04,A-10; F-05	Public document links	Public bucket or long-lived link discloses tickets	C	3	5	15	High	Technical owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-11	A-02,A-04; F-12	Excessive retention	Records persist after legitimate retention period	C	3	4	12	High	Compliance owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-12	A-12,A-13	Unsafe deployment	Unreviewed change introduces security regression	CIA	3	4	12	High	Technical owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-13	A-08,A-12	Vulnerable dependency	Known flaw in package compromises application	CIA	3	4	12	High	Technical owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-14	A-18,A-05; F-03	AI re-identification	Travel preferences identify individuals despite removal of names	C	3	4	12	High	Compliance owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-15	A-03,A-05; F-04	Unreliable AI output	Incorrect or manipulated itinerary causes operational disruption	I	3	3	9	Medium	Operations owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-16	A-19,A-06; F-06,F-07	Partner interface abuse	Untrusted redirect or forged callback alters referral data	CI	3	4	12	High	Technical owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-17	A-21,A-11	Lost founder device	Unprotected endpoint exposes privileged sessions	C	3	4	12	High	ISMS owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-18	A-16,A-11	Undetected privileged misuse	Insufficient audit trail delays investigation	CIA	3	4	12	High	ISMS owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-19	A-15,A-19	Climate-related disruption	Extreme weather affects provider or travel partner availability	A	2	4	8	Medium	Operations owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-20	A-22,A-01	Unclear accountability	Autonomo operator and founders have undefined decision authority	CIA	3	4	12	High	ISMS owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-21	A-20,A-24; F-10,F-11	Support/email disclosure	Sensitive trip information sent to wrong recipient or retained in support	C	3	4	12	High	Operations owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+	R-22	A-23	Unexpected payment data	Future payment integration expands sensitive data scope	C	2	5	10	High	Compliance owner	Unverified	Planning estimate: plausible scenario; actual exposure unknown					Pending
+
+
+008 Treatment plan
+	Action ID	Risk ID	Option	Candidate Annex A	Proposed action	Proposed owner	Target date	Acceptance evidence	Status	Evidence link	Owner approval
+	T-01	R-01	Reduce	A.5.15; A.8.3; A.8.26	Test two synthetic tenants against DB, storage and server endpoints; deny cross-tenant access	Technical owner	2026-12-16	Negative test results and policy export	Proposed		Pending
+	T-02	R-02	Reduce	A.5.34; A.8.12	Trace outbound payloads with synthetic markers; exclude documents and identifiers	Technical owner	2026-12-16	Redacted trace and regression test	Proposed		Pending
+	T-03	R-03	Reduce	A.5.17; A.8.2; A.8.5	Verify individual accounts, MFA, recovery and privilege inventory	ISMS owner	2026-12-16	Redacted MFA and access review records	Proposed		Pending
+	T-04	R-04	Reduce	A.8.4; A.8.12; A.8.28	Scan repo and built assets; verify server-only secret handling; plan rotation if exposed	Technical owner	2026-12-16	Scan report without secret values	Proposed		Pending
+	T-05	R-05	Reduce	A.8.13; A.5.30	Confirm backup coverage including objects; test restore in isolated environment	Technical owner	2026-12-16	Restore record with elapsed time and data checks	Proposed		Pending
+	T-06	R-06	Reduce	A.8.3; A.8.26; A.8.29	Review server-side authorization and test unauthorized requests	Technical owner	2026-12-16	Endpoint inventory and negative tests	Proposed		Pending
+	T-07	R-07	Reduce	A.5.23; A.5.31; A.5.34	Inventory regions, subprocessors, contracts and transfer safeguards	Compliance owner	2026-12-16	Region settings and supplier assessment	Proposed		Pending
+	T-08	R-08	Reduce	A.5.23; A.5.30	Define RTO/RPO and fallback communications; document provider dependencies	Technical owner	2026-12-20	Continuity exercise and dependency map	Proposed		Pending
+	T-09	R-09	Reduce	A.8.11; A.8.15	Review log fields, retention and access using synthetic requests	Technical owner	2026-12-20	Redacted log samples and retention settings	Proposed		Pending
+	T-10	R-10	Reduce	A.8.3; A.8.12	Verify private buckets and scoped expiring links; test anonymous access	Technical owner	2026-12-16	Storage policy and negative tests	Proposed		Pending
+	T-11	R-11	Reduce	A.5.34; A.8.10	Define retention by category and verify deletion/export workflow	Compliance owner	2026-12-20	Approved schedule and synthetic deletion test	Proposed		Pending
+	T-12	R-12	Reduce	A.8.25; A.8.32	Define review, staging and rollback process; inspect repository settings	Technical owner	2026-12-20	Review history and rollback exercise	Proposed		Pending
+	T-13	R-13	Reduce	A.8.8; A.8.28	Inventory dependencies and run read-only vulnerability scan	Technical owner	2026-12-20	Dated scan and remediation tickets	Proposed		Pending
+	T-14	R-14	Reduce	A.5.34; A.8.11	Assess linkability, minimize fields, review provider retention and training terms	Compliance owner	2026-12-20	Payload schema and privacy assessment	Proposed		Pending
+	T-15	R-15	Reduce	A.8.26; A.8.29	Validate output schema and distinguish recommendations from confirmed bookings	Operations owner	2026-12-20	Synthetic validation tests and UI review	Proposed		Pending
+	T-16	R-16	Reduce	A.5.19; A.8.26	If integration exists, verify destinations, signatures and replay protection	Technical owner	2026-12-20	Integration inventory and tests	Proposed		Pending
+	T-17	R-17	Reduce	A.8.1; A.7.9	Verify device encryption, lock, updates and session revocation	ISMS owner	2026-12-20	Device checklist without personal details	Proposed		Pending
+	T-18	R-18	Reduce	A.8.15; A.8.16	Review admin event coverage and alert routing; exercise incident escalation	ISMS owner	2026-12-20	Sample audit events and exercise record	Proposed		Pending
+	T-19	R-19	Reduce	A.5.29; A.5.30	Assess provider resilience and relevant stakeholder expectations; document relevance	Operations owner	2026-12-20	Context decision and continuity scenario	Proposed		Pending
+	T-20	R-20	Reduce	A.5.2; A.5.31	Document legal operator, responsibilities and risk acceptance authority	ISMS owner	2026-12-20	Approved role matrix and operator confirmation	Proposed		Pending
+	T-21	R-21	Reduce	A.5.14; A.5.34	Minimize notifications; verify recipient and support access/retention	Operations owner	2026-12-20	Synthetic email test and support procedure	Proposed		Pending
+	T-22	R-22	Avoid / reassess	A.5.31; A.8.26	Confirm no direct card handling; reassess before enabling payments	Compliance owner	2026-12-20	Data flow and provider confirmation	Proposed		Pending
+
+
+009 Acceptance
+	Band / rule	Criteria and decision
+	Low 1–4	May retain with documented owner approval and review date.
+	Medium 5–9	Owner documents treatment or justified retention and review date.
+	High 10–16	Treatment required; temporary exception only with operator approval, expiry and compensating measures.
+	Critical 17–25	Escalate immediately; no routine acceptance. Restrict affected release or processing pending approved mitigation.
+	Override	Legal/contractual noncompliance cannot be accepted by score alone. Escalate to operator.
+	Residual acceptance	Require verified evidence, residual rating, rationale, owner approval, date and next review.
+	Status	Draft criteria; no risk accepted.
+
+
+Context updates
+	Item	Current basis	Verification needed
+	Legal operator	Spanish autonomo in founder name; user reported	Legal identity and authority; no NIE required for draft
+	Team	Three founders with full access; user reported	Account inventory, MFA, role assignments
+	Infrastructure	Lovable hosting, Supabase and Lovable Cloud; user reported	Separate vs embedded Supabase, regions, backups
+	Product	goplanvia.com; travel and corporate events	Repository, live data schema, privacy notice
+	Integrations	List pending; external booking and AI are intended flows	Provider list and payloads; payment risk conditional
+	Scope	Planvia only; ERRE JOTA excluded	Operator approval of Day 2 scope
+
+
+Sources
+	Source	URL / reference	Use
+	ISO 27001	https://www.iso.org/standard/27001	Clauses 6.1.2, 6.1.3, 8.2, 8.3; full licensed text not reviewed
+	ISO amendment	https://www.iso.org/standard/88435.html	Climate context
+	Supabase	https://supabase.com/docs/guides/security/production-checklist	Candidate technical verification
+	Lovable	https://lovable.dev/security/	Provider claims, not Planvia evidence
+	Day 2	Planvia_ISMS_D02_Context_and_Assets_v0.1.xlsx	Asset and flow identifiers
+	User disclosures	Conversation, December 2026	Operator, founders and infrastructure; not independently verified
+
+
+Dashboard
+	Metric	Value
+	Risk scenarios	22
+	Critical	5
+	High	15
+	Medium	2
+	Low	0
+	Residual assessed	0
+	Accepted	0
+	Status	Draft; no technical verification

@@ -1,0 +1,122 @@
+INTERNAL — extracted workbook text; source workbook formatting and formulas are not preserved.
+Source: Planvia_ISMS_D02_Context_and_Assets_v0.1.xlsx
+
+001 Scope
+	PV-ISMS-001 | ISMS scope
+	Planvia PRO | v0.1 | 2026-12-12 | INTERNAL • DRAFT • Not approved
+	Topic	Draft statement	Status	Approval / evidence
+	Purpose	Protect confidentiality, integrity and availability of Planvia PRO information and services throughout their lifecycle.	Proposed	Management approval
+	Legal entity	Registered name, jurisdiction, registration number and contracting entity: TBD. Planvia is a product name, not a verified legal entity.	Open	Registration extract; contract entity
+	Scope statement	Design, development, operation, support and supplier management of Planvia PRO for corporate travel, events and tourism partner services, including supporting information, people, technology and facilities under organizational control.	Proposed	Signed scope; architecture and organization chart
+	Product boundary	AI-assisted trip recommendations; corporate travel/event planning; ticket and document storage; partner referrals. Actual live modules versus roadmap TBD.	User-described / unverified	Product demo; release inventory
+	Environments	Production, staging, development, CI/CD and administrative endpoints supporting Planvia, where present.	Proposed	Environment inventory and deployment map
+	Physical boundary	Work locations, endpoints and hosting facilities relevant to Planvia; locations and remote work arrangements TBD.	Open	Work location and hosting records
+	External interfaces	AI providers, cloud hosting, identity, travel/booking sites, partner APIs and communication services where used; supplier controls remain in scope.	Proposed	Supplier register and contracts
+	Exclusions	ERRE JOTA business activities and unrelated products excluded; shared services included only where necessary and evidenced. External booking/payment execution outside direct control, but interfaces and risks remain in scope.	Proposed	Dependency mapping and management approval
+	Data boundary	Travel preferences, itinerary metadata, corporate accounts, tickets/documents and operational logs where present. Documents intended for storage, not AI processing; verify actual flows.	User-described / unverified	Data map, code/config review
+	Approval	Accountable executive TBD; ISMS owner TBD; approval date and signature pending. Review annually and after material change.	Open	Signed approval and change record
+
+
+002 Context
+	PV-ISMS-002 | Organizational context
+	Planvia PRO | v0.1 | 2026-12-12 | INTERNAL • DRAFT • Not approved
+	ID	Type	Issue / assumption	ISMS impact	Proposed response / evidence	Proposed owner
+	CTX-01	Internal	Early-stage product; live versus planned features unclear	Scope drift; incomplete control coverage	Product inventory and release gate	Product owner
+	CTX-02	Internal	Small team / roles not verified	Concentrated privileges; audit impartiality	Role assignment and independent review arrangements	Management
+	CTX-03	Internal	AI recommendations and document storage	Unintended disclosure or inaccurate itineraries	Separate document and AI paths; test payloads	Engineering
+	CTX-04	External	Corporate procurement security expectations	Loss of contracts if evidence insufficient	Track contractual security requirements	Commercial
+	CTX-05	External	GDPR potentially applicable; legal roles TBD	Unlawful processing or transfers	Determine roles, records, contracts and safeguards	Privacy lead
+	CTX-06	External	Third-party booking and cloud dependencies	Availability and supply-chain exposure	Supplier due diligence and contingency plans	Engineering
+	CTX-07	External	Climate change: heat, flooding, power/network disruption may affect hosting and travel support	Availability and continuity impacts	Provisional relevant; validate regions, supplier resilience and customer requirements	Management
+	CTX-08	External	Travel information changes and external service failures	Stale recommendations and service disruption	Freshness indicators, error handling and escalation	Product owner
+	CTX-09	Internal	Budget target EUR 0 additional	Resource limitations	Prioritize existing controls; record residual risks	Management
+
+
+003 Parties
+	PV-ISMS-003 | Interested parties
+	Planvia PRO | v0.1 | 2026-12-12 | INTERNAL • DRAFT • Not approved
+	ID	Party	Candidate requirement	Basis / status	Evidence needed
+	P-01	Corporate customers	Tenant isolation, access control, availability, contractual confidentiality	Contractual / candidate	Customer contracts; security questionnaires
+	P-02	Travelers / employees	Privacy, secure access, accurate itinerary, document availability	Legal / candidate	Privacy notices; rights process
+	P-03	Tourism partners	Secure interfaces, accurate referral records, limited disclosure	Contractual / candidate	Partner agreements and API specs
+	P-04	Management	Risk visibility, budget control, accountability	Internal / candidate	Approved objectives and roles
+	P-05	Engineering / support	Least privilege, clear procedures, secure tooling	Internal / candidate	Role matrix and training records
+	P-06	Cloud / AI / identity suppliers	Agreed security duties, data handling, incident notification	Contractual / candidate	DPA, terms, subprocessors, SLA
+	P-07	Data protection authorities	Applicable GDPR duties and incident handling	Legal / applicability TBD	Legal entity and jurisdiction; legal register
+	P-08	External booking/payment providers	Secure redirects or APIs; allocation of responsibility	Contractual / candidate	Integration diagram and terms
+	P-09	Customers and suppliers (climate)	Potential continuity and resilience requirements; none evidenced yet	Candidate	Contracts, SLA and stakeholder review
+
+
+004 Assets
+	PV-ISMS-004 | Information asset register
+	Planvia PRO | v0.1 | 2026-12-12 | INTERNAL • DRAFT • Not approved
+	Asset ID	Asset / category	Type	Proposed class	Proposed owner	Purpose / data	Location / provider	Status	Evidence needed
+	A-01	Corporate accounts	Information	Confidential	Product	Tenant and role data	TBD	Candidate	Inventory/config or contract; no secrets
+	A-02	Traveler profiles	Information	Restricted	Product	Personal identifiers and preferences	TBD	Candidate	Inventory/config or contract; no secrets
+	A-03	Trip/event itineraries	Information	Confidential	Product	Dates, locations and plans	TBD	Candidate	Inventory/config or contract; no secrets
+	A-04	Tickets and travel documents	Information	Restricted	Product	Files may contain identity details	TBD	Candidate	Inventory/config or contract; no secrets
+	A-05	AI prompt and response data	Information	Confidential	Engineering	Preferences and generated recommendations	TBD	Candidate	Inventory/config or contract; no secrets
+	A-06	Partner/referral records	Information	Confidential	Commercial	Referral attribution and partner records	TBD	Candidate	Inventory/config or contract; no secrets
+	A-07	Web frontend	Software	Internal	Engineering	User interface	TBD	Candidate	Inventory/config or contract; no secrets
+	A-08	Backend/API	Software	Internal	Engineering	Business logic and access enforcement	TBD	Candidate	Inventory/config or contract; no secrets
+	A-09	Database	Infrastructure	Restricted	Engineering	Tenant and application data	TBD	Candidate	Inventory/config or contract; no secrets
+	A-10	Document/object storage	Infrastructure	Restricted	Engineering	Uploaded files	TBD	Candidate	Inventory/config or contract; no secrets
+	A-11	Identity and sessions	Service	Restricted	Engineering	Credentials, tokens and roles	TBD	Candidate	Inventory/config or contract; no secrets
+	A-12	Source code repository	Software	Confidential	Engineering	Code and configuration	TBD	Candidate	Inventory/config or contract; no secrets
+	A-13	CI/CD pipeline	Service	Restricted	Engineering	Build and deployment	TBD	Candidate	Inventory/config or contract; no secrets
+	A-14	Secrets and keys	Information	Restricted	Engineering	API keys and credentials	TBD	Candidate	Inventory/config or contract; no secrets
+	A-15	Hosting/network/DNS	Infrastructure	Internal	Engineering	Compute and routing	TBD	Candidate	Inventory/config or contract; no secrets
+	A-16	Logs and monitoring	Information	Confidential	Engineering	Operational and security events	TBD	Candidate	Inventory/config or contract; no secrets
+	A-17	Backups	Information	Restricted	Engineering	Copies of data and configuration	TBD	Candidate	Inventory/config or contract; no secrets
+	A-18	AI provider	Supplier	Confidential	Engineering	External inference	TBD	Candidate	Inventory/config or contract; no secrets
+	A-19	Booking/partner interfaces	Supplier	Confidential	Commercial	External travel services	TBD	Candidate	Inventory/config or contract; no secrets
+	A-20	Support communications	Information	Confidential	Support	Requests and attachments	TBD	Candidate	Inventory/config or contract; no secrets
+	A-21	Staff endpoints	Hardware	Confidential	Management	Administrative access	TBD	Candidate	Inventory/config or contract; no secrets
+	A-22	ISMS records	Information	Confidential	ISMS owner	Risk and evidence documents	TBD	Candidate	Inventory/config or contract; no secrets
+	A-23	Payment integration (if any)	Supplier	Restricted	Commercial	No card processing assumed; verify	TBD	Candidate	Inventory/config or contract; no secrets
+	A-24	Email/notification service	Supplier	Confidential	Engineering	Travel and account notifications	TBD	Candidate	Inventory/config or contract; no secrets
+
+
+005 Data flows
+	PV-ISMS-005 | Data flow register
+	Planvia PRO | v0.1 | 2026-12-12 | INTERNAL • DRAFT • Not approved
+	Flow ID	Source	Destination	Data / proposed boundary	Purpose	Asset IDs	Class	Region / retention	Status / evidence
+	F-01	Traveler / admin	Planvia frontend/API	Account, identity and role data	Authentication / access	A-01, A-02, A-07, A-08, A-11	Restricted	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-02	Traveler / admin	Planvia backend / database	Travel preferences, dates, destination	Trip planning	A-02, A-03, A-08, A-09	Confidential	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-03	Planvia backend	AI provider	Minimized preferences; no documents or direct identifiers intended	Generate recommendations	A-05, A-08, A-18	Confidential	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-04	AI provider	Planvia backend / UI	Generated itinerary suggestions	Present recommendations	A-03, A-05, A-18	Confidential	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-05	Traveler / admin	Planvia document storage	Tickets and travel documents	Store and retrieve; no AI use intended	A-04, A-10	Restricted	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-06	Planvia UI	External booking platform	Redirect/referral parameters; exact payload TBD	External purchase	A-06, A-19	Confidential	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-07	External partner	Planvia backend	Referral or booking metadata if integrated	Attribution / status	A-06, A-19	Confidential	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-08	Planvia services	Logging/monitoring	Events, IDs, errors; no document content intended	Security / operations	A-16	Confidential	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-09	Database / storage	Backup service	Data and configuration copies	Recovery	A-09, A-10, A-17	Restricted	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-10	Planvia backend	Notification provider	Email and limited trip/account details	Notify users	A-24	Confidential	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-11	User / support	Support channel	Contact and issue details, possible attachments	Support	A-20	Confidential	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+	F-12	Planvia data stores	Deletion / export process	Account and travel data	Retention and rights requests	A-01, A-02, A-03, A-04	Restricted	TBD / TBD	Unverified; trace code, config and sample redacted metadata
+
+
+Discovery
+	Open decisions | Evidence collection
+	Planvia PRO | v0.1 | 2026-12-12 | INTERNAL • DRAFT • Not approved
+	ID	Decision / gap	Requested evidence	Proposed owner	Priority	Status
+	D-01	Legal entity and accountable executive	Registration extract, contracting entity, named ISMS owner	Management	Critical	Open
+	D-02	Live modules and environments	Product release list, architecture diagram	Product	Critical	Open
+	D-03	Hosting, database, storage, regions	Provider inventory and region screenshots	Engineering	Critical	Open
+	D-04	AI boundary and document isolation	Redacted outbound payload schema; upload/download path; no actual documents	Engineering	Critical	Open
+	D-05	Tenant isolation and identity	Role matrix and redacted configuration	Engineering	Critical	Open
+	D-06	Supplier and booking/payment boundaries	Contracts, API specs, DPA, transfer locations	Commercial	High	Open
+	D-07	Retention and deletion	Retention schedule and deletion test evidence	Privacy lead	High	Open
+	D-08	Climate relevance and continuity	Region risks, supplier continuity and customer requirements	Management	High	Open
+	D-09	Physical and shared services	Endpoint inventory and confirmed shared dependencies	Management	High	Open
+
+
+Sources
+	Reference basis | Document control
+	Planvia PRO | v0.1 | 2026-12-12 | INTERNAL • DRAFT • Not approved
+	Reference	URL / provenance	Use / limitation
+	ISO/IEC 27001:2022	https://www.iso.org/standard/27001	Official edition metadata; full licensed text not reviewed
+	Amd 1:2024	https://www.iso.org/standard/88435.html	Climate relevance and stakeholder considerations
+	GDPR	https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng	Articles 28, 30, 32; applicability and legal roles require confirmation
+	Day 1 workbook	Planvia_ISMS_D01_Requirements_v0.1.xlsx	Discovery items reviewed; no controls verified
+	Product description	User-provided project description	Intended features only; no architecture evidence
+	Version	v0.1 / 2026-12-12	Draft; approval pending; next review after discovery

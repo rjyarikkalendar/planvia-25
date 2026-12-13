@@ -1,0 +1,62 @@
+INTERNAL — extracted workbook text; source workbook formatting and formulas are not preserved.
+Source: Planvia_ISMS_D01_Requirements_v0.1.xlsx
+
+Overview
+	PLANVIA | ISMS baseline	v0.1 • 2026-12-11
+	Purpose	Internal implementation tracker; not a certification or audit report
+	Scope	Planvia PRO only; legal entity and actual boundaries pending
+	Total work items	30
+	Not assessed	30
+	Gap identified	0
+	Drafted	0
+	Implemented	0
+	Verified	0
+	Verified share	0%
+	Source standard	https://www.iso.org/standard/27001
+	Amendment	https://www.iso.org/standard/88435.html
+
+
+Requirements
+	Clause	Topic	Planvia implementation action	Expected evidence	Target day	Proposed role	Status	Evidence link	Assigned person	Notes
+	4.1	Context and climate relevance	Record business and security conditions; assess climate-related disruption to hosting and travel operations.	Context register; climate relevance decision	2	Management	Not assessed
+	4.2	Stakeholder obligations	Identify corporate customers, travellers, suppliers and regulators; record applicable security and climate-related expectations.	Stakeholder and obligations register	2	Management	Not assessed
+	4.3	ISMS boundary	Define legal entity, services, locations, interfaces and dependencies; document exclusions.	Approved scope statement	2	Management	Not assessed
+	4.4	ISMS processes	Define interacting security processes, responsibilities and improvement cycle.	Process map and ISMS register	5	ISMS lead	Not assessed
+	5.1	Leadership	Obtain management commitment, resources and integration into business decisions.	Approval and resource decisions	5	Management	Not assessed
+	5.2	Security policy	Draft and approve a policy aligned with business objectives and ongoing improvement; communicate it.	Approved policy and communication record	5	Management	Not assessed
+	5.3	Accountability	Assign security responsibilities and reporting authority.	Role matrix and appointments	5	Management	Not assessed
+	6.1.1	Planning risks and opportunities	Identify ISMS-level risks and opportunities; plan actions and evaluation.	Action register and evaluation criteria	3	ISMS lead	Not assessed
+	6.1.2	Security risk assessment	Define repeatable scoring and acceptance criteria; identify CIA risks, owners, likelihood and impact; prioritize.	Methodology and assessed risk register	3	ISMS lead	Not assessed
+	6.1.3	Risk treatment	Select treatment and controls; compare with Annex A; justify inclusions/exclusions and implementation status; obtain owner approval and residual risk acceptance.	Treatment plan, SoA, approval records	4	Risk owners	Not assessed
+	6.2	Security objectives	Set measurable objectives, owners, resources, deadlines and evaluation methods; track and communicate.	Objectives register and KPI results	5	Management	Not assessed
+	6.3	Planned ISMS changes	Assess and plan changes to the management system.	Change register and approvals	5	ISMS lead	Not assessed
+	7.1	Resources	Determine staffing, tools and time required to operate ISMS.	Resource plan	5	Management	Not assessed
+	7.2	Competence	Identify required skills, assess gaps, train and evaluate effectiveness.	Competence and training records	5	ISMS lead	Not assessed
+	7.3	Awareness	Communicate policy, individual contribution and consequences of noncompliance.	Awareness materials and acknowledgements	5	ISMS lead	Not assessed
+	7.4	Communication	Define what, when, to whom and how security matters are communicated.	Communication matrix	5	ISMS lead	Not assessed
+	7.5.1	Required records	Identify mandatory and necessary ISMS documentation.	Document inventory	5	ISMS lead	Not assessed
+	7.5.2	Document lifecycle	Define identification, format, review and approval rules.	Version history and approvals	5	ISMS lead	Not assessed
+	7.5.3	Document protection	Control access, distribution, retrieval, retention, changes and disposal; identify external documents.	Access rules and retention register	5	ISMS lead	Not assessed
+	8.1	Operational control	Define process criteria, manage changes and externally provided services; retain operating evidence.	Operating procedures and supplier records	7	Engineering lead	Not assessed
+	8.2	Risk reassessment	Reassess risks periodically and after significant changes; retain results.	Dated risk assessments	8	ISMS lead	Not assessed
+	8.3	Treatment execution	Implement approved treatment and record results.	Treatment evidence and tickets	8	Engineering lead	Not assessed
+	9.1	Performance measurement	Define measures, methods, timing, owners and evaluation; retain results.	KPI register and measurement records	8	ISMS lead	Not assessed
+	9.2.1	Audit purpose	Assess conformity to internal and standard requirements and effective operation.	Audit scope and findings	9	Auditor	Not assessed
+	9.2.2	Audit programme	Plan frequency, methods, criteria and scope; ensure impartiality, report and retain evidence.	Audit programme and report	9	Auditor	Not assessed
+	9.3.1	Management review cycle	Schedule leadership reviews of suitability and effectiveness.	Review calendar and minutes	9	Management	Not assessed
+	9.3.2	Review inputs	Review prior actions, context, stakeholder changes, performance, audits, objectives, risks and improvements.	Review agenda and input pack	9	Management	Not assessed
+	9.3.3	Review decisions	Record decisions on improvements and ISMS changes.	Approved minutes and action log	9	Management	Not assessed
+	10.1	Continuous improvement	Maintain a cycle of improvement based on evidence.	Improvement backlog and closure records	10	ISMS lead	Not assessed
+	10.2	Corrective action	Contain nonconformities, assess causes and recurrence, implement actions, verify effectiveness and update ISMS.	Corrective action register and verification	9	ISMS lead	Not assessed
+
+
+Discovery
+	Discovery item	Current assumption / known fact	Evidence needed	Status
+	Legal entity	Unknown	Registered legal name, jurisdiction, controller/processor role	Open
+	Product boundary	B2B travel and corporate events platform	Product modules, environments, scope approval	Open
+	Infrastructure	No provider confirmed	Hosting, regions, database, repositories, deployment inventory	Open
+	Data flows	Traveller and corporate data may be processed	Data flow diagram, categories, retention, transfers	Open
+	External integrations	Tourism partners expected	API inventory, contracts, supplier roles	Open
+	Payments	Unknown whether payment data enters platform	Payment provider and flow; no card data samples	Open
+	Accountability	Roles proposed, no people assigned	Named management, engineering and impartial audit roles	Open
+	Climate relevance	Potential hosting outages and travel disruption	Document relevance decision and stakeholder requirements	Open

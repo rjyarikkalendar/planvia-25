@@ -1,0 +1,3 @@
+# PV-EVD-004 — Applicability review evidence record
+Internal / auditor restricted | v0.1 | 2026-12-14 | Draft
+Source: PV-ISMS-010, ../01-internal/D04-PV-ISMS-010-SoA.tsv. Evidence of document preparation only: 93 unique IDs, groups 37/8/14/34; 86 proposed applicable, 7 pending applicability review, zero approved exclusions, zero verified implementations. Required evidence is specified per row. Next: validate risk mapping, actual scope, supplier responsibilities, implementation status and additional necessary controls; obtain dated management approval and risk owner acceptance. Record reviewer, date, version/commit, evidence reference and result. No certificate or audit report established.

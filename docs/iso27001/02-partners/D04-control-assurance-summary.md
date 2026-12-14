@@ -1,0 +1,3 @@
+# PV-PART-004 — Control assurance summary
+Partner Restricted | v0.1 | 2026-12-14 | Draft, not approved for release
+Source: PV-ISMS-010. Planvia has prepared a preliminary applicability review covering organizational, personnel, physical and technology safeguards. The review links proposed safeguards to risk treatment and expected evidence. Applicability, implementation and operating effectiveness remain subject to validation and management approval. No independent certification or completed audit is claimed. Reviewed control summaries may be provided on request under appropriate confidentiality arrangements. Do not distribute the internal matrix or risk references.

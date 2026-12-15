@@ -1,0 +1,3 @@
+# PV-PART-005 — Policy assurance summary
+Partner Restricted | v0.1 | 2026-12-15 | Draft, not released
+Sources PV-ISMS-011–019. Planvia has drafted policies covering governance, access, data handling, acceptable use, AI, suppliers, development, remote work and document control. Proposed requirements include individual access, appropriate authentication, data minimization, supplier assessment, secure development and controlled disclosures. Stored travel documents are intended to remain outside AI processing. Policies await management approval and operating evidence. No certification, verified control effectiveness or GDPR compliance claim. Reviewed evidence may be shared on request after approval and NDA where appropriate.

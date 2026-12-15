@@ -1,0 +1,3 @@
+# PV-PUB-005 — Security principles
+Public candidate | v0.1 | 2026-12-15 | Draft, do not publish
+Sources PV-ISMS-011–019. Planvia is developing its security programme around responsible access, careful handling of information, secure development and supplier oversight. Our intended AI design limits information used for recommendations and separates stored travel documents from AI processing. These principles are being validated; Planvia does not claim independent ISO/IEC 27001 certification. Approved privacy notices will describe actual processing. Security documentation may be requested through an approved contact channel once established.

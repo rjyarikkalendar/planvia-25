@@ -1,0 +1,3 @@
+# PV-PART-005 — Technical assurance update
+Partner Restricted | v0.1 | 2026-12-16 | Draft, not approved for release
+Sources PV-ISMS-020–022. A limited source review has begun and identified areas requiring remediation and validation before technical assurance can be offered. Planned verification covers identity, authorization, data separation, AI data handling, infrastructure and secure releases. No deployed-system tests or independent certification have been completed. Do not represent planned safeguards as operating controls. Material findings relevant to contractual disclosure must be assessed by management and disclosed appropriately through an approved secure channel; this summary is not a substitute for that duty.

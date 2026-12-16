@@ -1,0 +1,16 @@
+ID	Priority	Risk	Annex A	Requirement	Acceptance test	Evidence	Owner	Status
+T01	P0	R-06,R-01	A.8.2,A.8.3,A.8.5	Authenticate and authorize admin-plans before privileged work	Anonymous and ordinary users denied; authorized admin succeeds on synthetic record	Test report and reviewed diff	Technical Owner	Open
+T02	P0	R-01,R-06	A.8.3,A.8.26	Restrict get-trip-plans to approved public projection or authorized tenant	Private synthetic records absent from anonymous and other tenant lists	Negative and positive test report	Technical Owner	Open
+T03	P0	R-01,R-06	A.8.3,A.8.26	Enforce object access in api-plans before reading or returning plan data	Owner allowed; other user denied; public plan limited projection	API tests	Technical Owner	Open
+T04	P0	R-06,R-14,R-09	A.8.11,A.8.12,A.8.15,A.8.26	Bind AI request identity to verified session; fail closed on quota error; redact logs	Forged identity rejected; quota failure blocks paid call; no synthetic PII in logs	Mocked provider and log tests	Technical Owner	Open
+T05	P0	R-01,R-10	A.8.3,A.8.12	Inventory exposed tables and storage; tenant membership authorization for each operation	Two synthetic tenants and anonymous role tested for read/write/delete/list/download	RLS and storage tests	Technical Owner	Pending schema
+T06	P0	R-02,R-14	A.8.11,A.8.12	Separate document storage from AI payloads; allowlist fields	Synthetic document marker never reaches mocked AI provider	Payload capture redacted	Technical Owner	Pending schema
+T07	P1	R-06,R-16	A.8.5,A.8.26	Classify all 32 configured functions and validate auth or signed webhook controls	Each endpoint has documented allowed principals and negative tests	Endpoint inventory	Technical Owner	Open
+T08	P1	R-01,R-14	A.8.3,A.8.12	Concierge deny by default for unknown access or missing ownership; minimize history	Private or unknown access denied; payload matches allowlist	Mock tests	Technical Owner	Open
+T09	P1	R-03,R-18	A.5.18,A.8.2,A.8.5	Inventory founder access and MFA	All privileged accounts individually identified and MFA verified	Redacted settings evidence	ISMS Owner	Pending access
+T10	P1	R-04,R-13	A.8.8,A.8.28	Scan dependencies and secrets including history; triage findings	Reviewed scan with no unresolved critical findings or approved treatment	Redacted scan reports	Technical Owner	Not run
+T11	P1	R-07,R-08	A.5.23,A.8.24	Confirm regions, TLS and supplier data terms	Documented configuration and contracts	Supplier evidence	Compliance Owner	Pending
+T12	P1	R-05	A.8.13	Verify backup coverage and isolated restore	Synthetic restore meets approved RPO/RTO	Restore report	Technical Owner	Pending
+T13	P1	R-11,R-21	A.8.10,A.8.15	Define retention and deletion across DB storage logs and AI	Synthetic account deletion and retention tests pass	Test report	Compliance Owner	Pending
+T14	P1	R-12	A.8.29,A.8.31,A.8.32	Separate staging and production; require review and release gate	Reviewed change and passing staging security suite before release	CI and approval record	Technical Owner	Pending
+T15	P1	R-09,R-18	A.8.15,A.8.16	Log security events without sensitive payloads; alert on privileged changes	Synthetic denied action and admin change logged and reviewed	Redacted event report	Technical Owner	Pending

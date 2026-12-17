@@ -1,0 +1,12 @@
+Document ID	PV-ISMS-027
+Version	0.1
+Date	2026-12-17
+Classification	Internal
+Approval	Draft
+Sources	PV-ISMS-023–026
+Register	ID	Scenario or event	Owner	Detected UTC	Awareness UTC	Severity	Status	Evidence	Actual RTO	Actual RPO	Decision or next action
+Exercise	EX-01	Synthetic cross-tenant disclosure tabletop	Unassigned			SEV1 simulated	Planned				Test breach escalation and role decision
+Exercise	EX-02	Database and object recovery	Unassigned			SEV1 simulated	Planned				Restore isolated synthetic dataset and validate checksums
+Exercise	EX-03	Cloud outage and travel disruption	Unassigned			SEV1 simulated	Planned				Test fallback and customer communications
+Exercise	EX-04	Founder account loss	Unassigned			SEV1 simulated	Planned				Test alternate authorized access and escalation
+Incident	TEMPLATE						Not an actual incident				Record facts, custody, notifications, approvals and corrective actions

@@ -1,0 +1,4 @@
+# Incident and continuity assurance
+PV-PART-006 | v0.1 | 2026-12-17 | Partner Restricted | Draft — approval pending
+Sources: PV-ISMS-023–027. Planvia PRO only; ERRE JOTA excluded.
+Planvia has drafted procedures for incident triage, escalation, recovery, personal data breach assessment and business continuity. The intended process includes timely controller notification where Planvia acts as processor and applicable regulatory notification where it acts as controller. Contractual responsibilities and contact channels require confirmation. Backup coverage and recovery objectives are being assessed; no tested recovery times, uptime guarantee or independent certification is asserted. Reviewed exercise evidence and agreed service objectives may be supplied after approval. No external release authorized.

@@ -1,0 +1,7 @@
+# PV-EVD-009 — Evidence acceptance and reconciliation
+Internal / auditor restricted | v0.1 | 2026-12-18 | Draft
+Sources: E-001–013, PV-EVD-005,006,007, PV-ISMS-010,020–027.
+Evidence levels: requested; draft/design; observed static configuration; tested in isolated environment; verified operation in defined scope. A higher level requires dated artifacts, scope, environment, commit/config version, expected and actual outcome, collector, independent reviewer where feasible, hash or immutable reference, and approval. Failed tests remain failed; unknown is not a pass. Reassess after changes.
+Existing E-001–004 and E-011: preparation artifacts only; E-005 repository access and sampled code observation; E-006–010 pending operating evidence; E-012 pending audit/review; E-013 no certificate. E-D06-01 static observation; 02–03 planning; 04–06 pending. E07-01/05 draft; 02/07 not run; 03/04 template; 06/08/09 pending. PV-EVD-005 nine policy approvals pending.
+Store redacted references, not secrets, raw customer records or unredacted logs. Evidence collection record: ID | control/clause | risk | UTC date | scope | source | hash | collector | reviewer | expected | actual | result | approval | expiry | classification.
+No certification claim. Source: https://www.iso.org/standard/27001 ; https://www.iso.org/standard/88435.html ; https://supabase.com/docs/guides/security/production-checklist ; https://supabase.com/docs/guides/platform/backups (checked 2026-12-18).
